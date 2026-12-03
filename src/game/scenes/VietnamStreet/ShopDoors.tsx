@@ -14,9 +14,11 @@ const ACTIONS = Object.fromEntries(
   SHOP_ROOM_LIST.map((r): [string, SpotAction[]] => [r.id, [{ id: 'enter', labelKey: LABEL[r.enter], icon: 'door', action: 'shop.enter', arg: r.id, primary: true }]]),
 )
 const ZONES = Object.fromEntries(
-  SHOP_ROOM_LIST.map((r) => {
-    const turned = Math.abs(Math.sin(r.door.yaw)) > 0.5
-    return [r.id, { x: r.door.x, z: r.door.z, halfX: turned ? r.door.halfD : r.door.halfW, halfZ: turned ? r.door.halfW : r.door.halfD }]
+  SHOP_ROOM_LIST.flatMap((r) => {
+    const { door } = r
+    if (!door) return []
+    const turned = Math.abs(Math.sin(door.yaw)) > 0.5
+    return [[r.id, { x: door.x, z: door.z, halfX: turned ? door.halfD : door.halfW, halfZ: turned ? door.halfW : door.halfD }]]
   }),
 )
 
@@ -27,7 +29,7 @@ function Door({ r }: { r: ShopRoomDef }) {
 export const ShopDoors = memo(function ShopDoors() {
   return (
     <>
-      {SHOP_ROOM_LIST.filter((r) => !r.spot).map((r) => (
+      {SHOP_ROOM_LIST.filter((r) => !r.spot && r.door).map((r) => (
         <Door key={r.id} r={r} />
       ))}
     </>

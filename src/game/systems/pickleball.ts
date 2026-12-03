@@ -1,4 +1,6 @@
 import { leaveRoom, setMatchStarter, startPickleNet, type PbMatch } from '../../net/pickleball'
+import { HN } from '../../data/cities'
+import { currentCity } from './city'
 import { say } from './say'
 import { useFlags } from '../../store/flagsStore'
 import { useMinigame, type MinigameResult } from '../../store/minigameStore'
@@ -46,7 +48,7 @@ export function playBot(level: number) {
 }
 
 /** The match is played on the court in Hà Nội (the 3D view needs it): not from Germany. */
-export const canPlayHere = () => SCENES[useWorld.getState().scene].country === 'vn'
+export const canPlayHere = () => SCENES[useWorld.getState().scene].country === 'vn' && currentCity() === 'hanoi'
 
 function startOnline(_m: PbMatch) {
   const mg = useMinigame.getState()
@@ -60,7 +62,7 @@ function startOnline(_m: PbMatch) {
   if (useWorld.getState().scene === 'vietnam') return begin()
   if (!canPlayHere()) {
     leaveRoom()
-    say({ vi: 'Sân pickleball ở Hà Nội — bạn đang ở Đức nên không vào trận được.', en: 'The court is in Hà Nội.' }, 'bad')
+    say({ vi: `Sân pickleball ở ${HN} — bạn phải ở ${HN} mới vào trận được.`, en: 'The court is in Hanoi.' }, 'bad')
     return
   }
   travelTo('vietnam', 'pickleball', { label: { vi: 'Ra sân pickleball Hàng Khay', en: 'To the pickleball court' }, onArrive: begin })
@@ -80,7 +82,7 @@ export function goToCourt() {
     placeAtSpawn('vietnam', 'pickleball')
     return
   }
-  if (SCENES[scene].country === 'vn') travelTo('vietnam', 'pickleball', { label: { vi: 'Ra sân pickleball Hàng Khay', en: 'To the pickleball court' } })
+  if (canPlayHere()) travelTo('vietnam', 'pickleball', { label: { vi: 'Ra sân pickleball Hàng Khay', en: 'To the pickleball court' } })
 }
 
 registerActions({

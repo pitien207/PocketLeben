@@ -1,4 +1,5 @@
 import { EATERY_DEFS, EATERY_IDS, type EateryId } from '../../data/eateries'
+import { CITY_EATERIES, CITY_EATERY_IDS, type CityEateryId } from '../../data/cityEateries'
 import type { ShopId } from '../../data/shops'
 import type { Localized } from '../../i18n/localized'
 import { useDialogue } from '../../store/dialogueStore'
@@ -32,7 +33,7 @@ const RESTAURANT: Counter = {
 
 export const eateryByOwner = (npcId: string | null): Counter | null => {
   if (npcId === 'chuNhaHang') return RESTAURANT
-  return EATERY_IDS.map((id) => EATERY_DEFS[id]).find((e) => e.owner === npcId) ?? null
+  return EATERY_IDS.map((id) => EATERY_DEFS[id]).find((e) => e.owner === npcId) ?? CITY_EATERY_IDS.map((id) => CITY_EATERIES[id]).find((e) => e.owner === npcId) ?? null
 }
 
 /**
@@ -49,7 +50,8 @@ export const eateryOfOwner = () => {
 const hourNow = () => useTime.getState().minutes / 60
 const within = ([from, to]: [number, number], h = hourNow()) => h >= from && h < to
 
-export const eateryOpen = (id: EateryId, h = hourNow()) => within(EATERY_DEFS[id].hours, h)
+export const eateryOpen = (id: EateryId | CityEateryId, h = hourNow()) => within((id in CITY_EATERIES ? CITY_EATERIES[id as CityEateryId] : EATERY_DEFS[id as EateryId]).hours, h)
+export const ordersOf = (id: EateryId | CityEateryId) => (id in CITY_EATERIES ? CITY_EATERIES[id as CityEateryId] : EATERY_DEFS[id as EateryId]).orders
 
 function openMenu() {
   const e = eateryOfOwner()

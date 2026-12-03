@@ -10,14 +10,22 @@ export type Accessory =
   | 'nonLa' | 'glasses' | 'helmet' | 'beanie' | 'cap' | 'bow' | 'flowerCrown' | 'catEars' | 'headphones' | 'sunglasses' | 'beret' | 'tyrolean'
   // 1.42
   | 'mask' | 'earrings' | 'hairClip' | 'bucketHat' | 'strawHat' | 'headband' | 'flowerPin'
+  // 1.52 chibi/hatsMore.ts
+  | 'crown' | 'tiara' | 'topHat' | 'cowboy' | 'chef' | 'gradCap' | 'witch' | 'santaHat' | 'partyHat' | 'bunnyEars' | 'bearEars' | 'foxEars' | 'deer' | 'devil' | 'halo' | 'unicorn' | 'sprout' | 'duckling' | 'sunflower' | 'butterflyClip' | 'ribbonBig' | 'heartGlasses' | 'starGlasses' | 'monocle' | 'eyePatch' | 'goggles' | 'earmuffs' | 'ninja' | 'starBand' | 'khanDong' | 'khanVan' | 'quaiThao' | 'nonBaiTho' | 'pirate' | 'viking' | 'policeCap' | 'frogHat' | 'pandaHat' | 'sharkHat' | 'visor' | 'sunHat' | 'furHat' | 'sailorCap' | 'propeller' | 'turban' | 'mushroom' | 'strawberry' | 'watermelon' | 'sombrero' | 'bandanaHead' | 'mustache' | 'clownNose' | 'chopsticks' | 'feather' | 'angelBow'
   | null
 /** Cut of the top: short sleeves, long sleeves, or none. */
 export type TopStyle = 'tee' | 'long' | 'sleeveless' | 'hoodie' | 'jacket' | 'dress' | 'aoDai' | 'puffer' | 'scrubs' | 'baba' | 'dirndl' | 'polo' | 'cardigan' | 'sweater'
+  // 1.52 chibi/clothMore.ts
+  | 'crop' | 'offShoulder' | 'turtleneck' | 'blouse' | 'vest' | 'trench' | 'denim' | 'varsity' | 'raincoat' | 'kimono' | 'hanbok' | 'qipao' | 'sailor' | 'jersey' | 'track' | 'gown' | 'tuThan' | 'yem' | 'nhatBinh' | 'santa' | 'onesie'
 /** Cut of the bottom. */
 export type BottomStyle = 'shorts' | 'pants' | 'skirt' | 'widePants' | 'lederhosen' | 'overalls' | 'longSkirt'
+  // 1.52
+  | 'miniSkirt' | 'tutu' | 'tiered' | 'pinafore' | 'sarong' | 'leggings' | 'jogger' | 'cargo' | 'bell' | 'ripped' | 'capri' | 'culottes'
 /** Something around the neck. */
-export type NeckStyle = 'scarf' | 'tie' | 'redScarf' | null
-export type ShoeType = 'sneaker' | 'sandal' | 'boot' | 'loafer'
+export type NeckStyle = 'scarf' | 'tie' | 'redScarf' | 'bowtie' | 'pearls' | 'pendant' | 'bandana' | 'lei' | 'medal' | 'camera' | 'stethoscope' | 'bell' | null
+/** 1.52 what hangs on the back or the shoulder (default: a backpack), in the colour of `bag`. */
+export type BagType = 'backpack' | 'tote' | 'crossbody' | 'angel' | 'bat' | 'fairy' | 'cape' | 'teddy' | 'guitar' | 'turtle' | 'balloon' | 'jetpack'
+export type ShoeType = 'sneaker' | 'sandal' | 'boot' | 'loafer' | 'heel' | 'highTop' | 'rainBoot' | 'tallBoot' | 'slipper' | 'guoc' | 'mary' | 'skate' | 'geta'
 /** Face expression painted on the head (game/components/chibi/face.ts). */
 export type Expression = 'neutral' | 'happy' | 'happy-closed' | 'surprised' | 'sad'
 /** 1.42 Eye shape painted on the face (default round anime eyes). */
@@ -34,6 +42,7 @@ export interface Outfit {
   shoe: string
   /** Backpack colour, or null for none. */
   bag: string | null
+  bagType?: BagType
   accessory: Accessory
   /** Helmet colour etc. */
   accent?: string
@@ -290,6 +299,54 @@ export const NPCS = {
     dialogueId: 'circleK',
   },
   // 1.40 the eateries (data/eateries.ts, dialogue 'quanAn')
+  tiepVienBay: {
+    id: 'tiepVienBay',
+    name: { vi: 'Chị Trâm', en: 'Trâm' },
+    title: { vi: 'Quầy vé máy bay', en: 'Ticket desk' },
+    outfit: { skin: '#f7d6bd', hair: '#2b2222', hairStyle: 'bun', shirt: '#2f8c9f', shorts: '#2f8c9f', shoe: '#2a2626', bag: null, accessory: null, top: 'aoDai', bottom: 'pants', neck: 'scarf', neckColor: '#f4c04e', shoeType: 'loafer', expression: 'happy', lashes: true },
+  },
+  baMua: {
+    id: 'baMua',
+    name: { vi: 'Bà Mua', en: 'Bà Mua' },
+    title: { vi: 'Mì Quảng', en: 'Mì Quảng' },
+    outfit: { skin: '#e8b994', hair: '#d9d6dc', hairStyle: 'elderBun', shirt: '#c96d5a', shorts: '#2a2628', shoe: '#7aa6c9', bag: null, accessory: null, top: 'baba', bottom: 'pants', pattern: 'flowers', patternColor: '#ffe9b0', apron: '#f4c04e', shoeType: 'sandal', expression: 'happy', lashes: true },
+    dialogueId: 'quanAn',
+  },
+  coDuong: {
+    id: 'coDuong',
+    name: { vi: 'Cô Dưỡng', en: 'Cô Dưỡng' },
+    title: { vi: 'Bánh xèo', en: 'Bánh xèo' },
+    outfit: { skin: '#f0c8a8', hair: '#2b2222', hairStyle: 'bun', shirt: '#3fae72', shorts: '#3f4a5c', shoe: '#ff9b8f', bag: null, accessory: null, top: 'baba', bottom: 'pants', apron: '#ffffff', shoeType: 'sandal', expression: 'happy', lashes: true },
+    dialogueId: 'quanAn',
+  },
+  chuTuBien: {
+    id: 'chuTuBien',
+    name: { vi: 'Chú Tư Biển', en: 'Chú Tư Biển' },
+    title: { vi: 'Hải sản', en: 'Hải sản' },
+    outfit: { skin: '#d9a07a', hair: '#1f1a1a', hairStyle: 'short', shirt: '#2f8c9f', shorts: '#4f4a40', shoe: '#5d4a3e', bag: null, accessory: 'strawHat', accent: '#2f8c9f', top: 'sleeveless', bottom: 'shorts', apron: '#ffffff', shoeType: 'sandal', expression: 'happy' },
+    dialogueId: 'quanAn',
+  },
+  diNam: {
+    id: 'diNam',
+    name: { vi: 'Dì Năm', en: 'Dì Năm' },
+    title: { vi: 'Cơm tấm', en: 'Cơm tấm' },
+    outfit: { skin: '#eec39f', hair: '#2b2222', hairStyle: 'curly', shirt: '#ffb3c7', shorts: '#2f3a4d', shoe: '#ff9b8f', bag: null, accessory: 'earrings', accent: '#f4c04e', top: 'tee', bottom: 'pants', apron: '#c8322b', shoeType: 'sandal', expression: 'happy', lashes: true },
+    dialogueId: 'quanAn',
+  },
+  chuHoaMa: {
+    id: 'chuHoaMa',
+    name: { vi: 'Chú Ba Hòa Mã', en: 'Chú Ba Hòa Mã' },
+    title: { vi: 'Bánh mì', en: 'Bánh mì' },
+    outfit: { skin: '#e8b994', hair: '#9a9298', hairStyle: 'short', shirt: '#ffffff', shorts: '#5d6b8a', shoe: '#5d6170', bag: null, accessory: 'glasses', top: 'tee', bottom: 'pants', apron: '#f4c04e', shoeType: 'sandal', expression: 'happy' },
+    dialogueId: 'quanAn',
+  },
+  ongBa: {
+    id: 'ongBa',
+    name: { vi: 'Ông Ba Cà Phê', en: 'Ông Ba Cà Phê' },
+    title: { vi: 'Cà phê vợt', en: 'Cà phê vợt' },
+    outfit: { skin: '#e3b08c', hair: '#e6e3e8', hairStyle: 'buzz', shirt: '#efe0bd', shorts: '#4f4a40', shoe: '#5d4a3e', bag: null, accessory: null, top: 'long', bottom: 'pants', apron: '#5b3a2a', shoeType: 'sandal', expression: 'happy-closed' },
+    dialogueId: 'quanAn',
+  },
   chuPho: {
     id: 'chuPho',
     name: { vi: 'Chú Hùng', en: 'Hùng' },

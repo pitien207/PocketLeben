@@ -271,10 +271,47 @@ export const QUESTS: QuestDef[] = [
     ],
   },
   {
+    // 1.50 the three cities (data/cities.ts, data/citySights.ts)
+    id: 'baMien',
+    chapter: 1,
+    title: L('Dạo chơi ba miền', 'Three cities'),
+    side: true,
+    steps: [
+      step('bm.fly', 'Nhờ xe ôm chở ra sân bay, mua vé ở quầy trong nước và bay sang một thành phố khác', 'Fly to another city (xe ôm → airport → domestic counter)', { flag: 'stats.flights', atLeast: 1 }),
+      step('bm.three', 'Đặt chân tới cả ba: Hà Nội, Đà Nẵng, TP. Hồ Chí Minh', 'Visit all three cities', { test: 'city.allSeen' }),
+    ],
+  },
+  {
+    id: 'daNang',
+    chapter: 1,
+    title: L('Khám phá Đà Nẵng', 'Exploring Đà Nẵng'),
+    side: true,
+    steps: [
+      step('dn.rong', 'Đà Nẵng: xem Cầu Rồng (phun lửa lúc 21h)', 'See the Dragon Bridge (fire at 21:00)', { flag: 'sight.danang.cauRong' }),
+      step('dn.bien', 'Tắm biển Mỹ Khê', 'Mỹ Khê beach', { flag: 'sight.danang.myKhe' }),
+      step('dn.phat', 'Viếng chùa Linh Ứng', 'Linh Ứng pagoda', { flag: 'sight.danang.linhUng' }),
+      step('dn.vang', 'Đi cáp treo lên Bà Nà, dạo Cầu Vàng', 'Cable car to the Golden Bridge', { flag: 'sight.danang.cauVang' }),
+      step('dn.all', 'Ngắm hết các địa danh của Đà Nẵng', 'See every sight', { test: 'sights.danang.all' }),
+    ],
+  },
+  {
+    id: 'saiGon',
+    chapter: 1,
+    title: L('Khám phá Sài Gòn', 'Exploring Sài Gòn'),
+    side: true,
+    steps: [
+      step('sg.cho', 'Sài Gòn: ghé chợ Bến Thành', 'Bến Thành market', { flag: 'sight.saigon.benThanh' }),
+      step('sg.ducba', 'Ngắm Nhà thờ Đức Bà và Bưu điện', 'Notre-Dame', { flag: 'sight.saigon.ducBa' }),
+      step('sg.hue', 'Dạo phố đi bộ Nguyễn Huệ', 'Nguyễn Huệ street', { flag: 'sight.saigon.nguyenHue' }),
+      step('sg.lm', 'Ra bến Bạch Đằng ngắm Landmark 81', 'Landmark 81 from the river', { flag: 'sight.saigon.landmark81' }),
+      step('sg.all', 'Ngắm hết các địa danh của Sài Gòn', 'See every sight', { test: 'sights.saigon.all' }),
+    ],
+  },
+  {
     // 1.44 München (data/munich.ts sights, systems/munich.ts)
     id: 'muenchen',
     chapter: 4,
-    title: L('Khám phá München', 'Exploring Munich'),
+    title: L('Khám phá München', 'Exploring Munich'),
     after: 'arrival',
     side: true,
     steps: [
@@ -283,7 +320,47 @@ export const QUESTS: QuestDef[] = [
       step('muc.markt', 'Dạo chợ Viktualienmarkt, xem cây Maibaum', 'Walk round the Viktualienmarkt and its maypole', { flag: 'muc.seen.viktualienmarkt' }),
       step('muc.eisbach', 'Englischer Garten: xem lướt sóng Eisbach', 'Englischer Garten: watch the Eisbach surfers', { flag: 'muc.seen.eisbach' }),
       step('muc.isar', 'Ra bãi sỏi bờ sông Isar', 'Go down to the gravel banks of the Isar', { flag: 'muc.seen.isar' }),
-      step('muc.all', 'Ngắm hết các địa danh của München', 'See every sight of Munich', { test: 'muc.allSeen' }),
+      step('muc.all', 'Ngắm hết các địa danh của München', 'See every sight of Munich', { test: 'muc.allSeen' }),
+    ],
+  },
+  {
+    // 1.51 the three German cities (data/deCities.ts)
+    id: 'dreiStaedte',
+    chapter: 4,
+    title: L('Ba thành phố nước Đức', 'Three German cities'),
+    after: 'arrival',
+    side: true,
+    steps: [
+      step('ds.trip', 'Ra ga trung tâm (Hbf), mua vé ICE hoặc vé máy bay sang một thành phố khác', 'Take an ICE or a plane to another city', { flag: 'stats.deTrips', atLeast: 1 }),
+      step('ds.three', 'Đặt chân tới cả ba: München, Berlin, Hamburg', 'Visit all three cities', { test: 'de.allSeen' }),
+    ],
+  },
+  {
+    id: 'berlin',
+    chapter: 4,
+    title: L('Khám phá Berlin', 'Exploring Berlin'),
+    after: 'arrival',
+    side: true,
+    steps: [
+      step('be.tor', 'Berlin: ngắm Cổng Brandenburg', 'See the Brandenburg Gate', { flag: 'sight.berlin.tor' }),
+      step('be.reichstag', 'Thăm mái vòm kính Reichstag', 'The Reichstag dome', { flag: 'sight.berlin.reichstag' }),
+      step('be.turm', 'Alexanderplatz: tháp truyền hình', 'The TV tower', { flag: 'sight.berlin.fernsehturm' }),
+      step('be.wall', 'Xem tranh trên Bức tường ở East Side Gallery', 'East Side Gallery', { flag: 'sight.berlin.eastSide' }),
+      step('be.all', 'Ngắm hết các địa danh của Berlin', 'See every sight', { test: 'sights.berlin.all' }),
+    ],
+  },
+  {
+    id: 'hamburg',
+    chapter: 4,
+    title: L('Khám phá Hamburg', 'Exploring Hamburg'),
+    after: 'arrival',
+    side: true,
+    steps: [
+      step('hh.elphi', 'Hamburg: lên Plaza của Elbphilharmonie', 'The Elbphilharmonie', { flag: 'sight.hamburg.elphi' }),
+      step('hh.speicher', 'Dạo khu kho gạch Speicherstadt', 'Speicherstadt', { flag: 'sight.hamburg.speicher' }),
+      step('hh.hafen', 'Đi tàu vòng quanh cảng ở Landungsbrücken', 'A harbour trip', { flag: 'sight.hamburg.landung' }),
+      step('hh.alster', 'Ngắm hồ Alster và đài phun nước', 'The Alster', { flag: 'sight.hamburg.alster' }),
+      step('hh.all', 'Ngắm hết các địa danh của Hamburg', 'See every sight', { test: 'sights.hamburg.all' }),
     ],
   },
   {

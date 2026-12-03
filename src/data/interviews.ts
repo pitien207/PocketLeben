@@ -622,7 +622,7 @@ export const QA_SETS = {
       ]),
       q('„Was feiert man am 3. Oktober?" (Ngày 3/10 là ngày gì?)', '“What is celebrated on 3 October?”', [
         a(2, 'Den Tag der Deutschen Einheit', 'German Unity Day', 'Richtig.', 'Correct.'),
-        a(0, 'Das Oktoberfest', 'Oktoberfest', 'Das ist in München, aber nein.', 'That’s in Munich, but no.'),
+        a(0, 'Das Oktoberfest', 'Oktoberfest', 'Das ist in München, aber nein.', 'That’s in Munich, but no.'),
         a(0, 'Weihnachten', 'Christmas', 'Falsch.', 'Wrong.'),
       ]),
       q('„Ab welchem Alter darf man den Bundestag wählen?" (Bao nhiêu tuổi được bầu cử Quốc hội?)', '“From what age can you vote for the Bundestag?”', [

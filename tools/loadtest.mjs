@@ -15,6 +15,8 @@
  *   --rooms     spread bots over this many scenes instead of one crowd (default 1)
  *   --prefix    account name prefix (default "bot"); accounts are reused on the next run
  *   --stay      keep the bots online at the end (Ctrl+C to stop) — to watch them in the game
+ *   --old       bots speak the 1.21–1.51 protocol (full snapshots, cap 'batch')
+ *   --spread    bots walk all over the map instead of one crowd (metres, e.g. 60)
  *   --legacy    bots behave like a pre-1.21 app: one message per snapshot instead of the batched room tick
  *
  * The server must allow many sign-ups from one IP: start it with AUTH_RATE_LIMIT=20 (or higher).
@@ -37,6 +39,8 @@ const WALK = Number(args.walk ?? 0.6)
 const PREFIX = args.prefix ?? 'bot'
 const STAY = args.stay === 'true'
 const LEGACY = args.legacy === 'true'
+const OLD = args.old === 'true'
+const SPREAD = Number(args.spread ?? 0)
 const WS_URL = `${URL_BASE.replace(/^http/, 'ws')}/ws`
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
@@ -65,8 +69,9 @@ class Bot {
     this.name = `${PREFIX}${String(i + 1).padStart(3, '0')}`
     this.scene = ROOMS > 1 ? SCENES[i % ROOMS] : SCENE
     // Around the spawn of the street (Hà Nội: sidewalk between the houses and the road)
-    this.x = -8 + Math.random() * 16
-    this.z = -3.5 + Math.random() * 5
+    this.x = SPREAD ? (Math.random() - 0.5) * 2 * SPREAD : -8 + Math.random() * 16
+    this.z = SPREAD ? (Math.random() - 0.5) * 2 * SPREAD : -3.5 + Math.random() * 5
+    this.box = SPREAD ? [-SPREAD, SPREAD, -SPREAD, SPREAD] : [-28, 30, -4.2, 2.8]
     this.yaw = Math.random() * Math.PI * 2
     this.walking = false
     this.until = 0
@@ -79,7 +84,7 @@ class Bot {
     await new Promise((resolve, reject) => {
       const ws = new WebSocket(WS_URL)
       this.ws = ws
-      ws.onopen = () => ws.send(JSON.stringify(LEGACY ? { t: 'auth', token: this.token } : { t: 'auth', token: this.token, caps: ['batch'] }))
+      ws.onopen = () => ws.send(JSON.stringify(LEGACY ? { t: 'auth', token: this.token } : { t: 'auth', token: this.token, caps: OLD ? ['batch'] : ['batch', 'snap2'] }))
       ws.onerror = () => {
         stats.errors++
         reject(new Error(`${this.name}: socket error`))
@@ -127,15 +132,19 @@ class Bot {
     }
     if (this.walking) {
       const speed = 2.6 * 0.1
-      this.x = Math.max(-28, Math.min(30, this.x + Math.sin(this.yaw) * speed))
-      this.z = Math.max(-4.2, Math.min(2.8, this.z + Math.cos(this.yaw) * speed))
-      if (this.z <= -4.2 || this.z >= 2.8) this.yaw = Math.PI - this.yaw
-    } else if (now - (this.lastSnap ?? 0) < 2000) return
+      const [x0, x1, z0, z1] = this.box
+      this.x = Math.max(x0, Math.min(x1, this.x + Math.sin(this.yaw) * speed))
+      this.z = Math.max(z0, Math.min(z1, this.z + Math.cos(this.yaw) * speed))
+      if (this.z <= z0 || this.z >= z1) this.yaw = Math.PI - this.yaw
+    } else if (now - (this.lastSnap ?? 0) < (OLD || LEGACY ? 2000 : this.stopped ? 20_000 : 0)) return
+    this.stopped = !this.walking
     this.lastSnap = now
-    this.send({
+    if (!OLD && !LEGACY && this.told) this.send({ t: 's', s: [Math.round(this.x * 100), Math.round(this.z * 100), Math.round(this.yaw * 100), this.walking ? 100 : 0] })
+    else this.send({
       t: 'snap',
       s: { scene: this.scene, x: +this.x.toFixed(2), z: +this.z.toFixed(2), yaw: +this.yaw.toFixed(2), motion: { speed: this.walking ? 1 : 0 }, outfit: this.outfit },
     })
+    this.told = true
     // Now and then: an emote, a world-chat line, a latency ping
     if (Math.random() < 0.004) this.send({ t: 'emote', e: pick(EMOTES) })
     if (Math.random() < 0.0015) this.send({ t: 'chat', text: pick(LINES) })

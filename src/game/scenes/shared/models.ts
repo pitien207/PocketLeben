@@ -27,6 +27,12 @@ import railUrl from '../../../assets/models/rail.bin?url'
 import railJson from '../../../assets/models/rail.json'
 import busUrl from '../../../assets/models/bus.bin?url'
 import busJson from '../../../assets/models/bus.json'
+import sightsUrl from '../../../assets/models/sights.bin?url'
+import sightsJson from '../../../assets/models/sights.json'
+import bundUrl from '../../../assets/models/bund.bin?url'
+import bundJson from '../../../assets/models/bund.json'
+import ridesUrl from '../../../assets/models/rides.bin?url'
+import ridesJson from '../../../assets/models/rides.json'
 import type { Vec3 } from '../../../data/config'
 import type { ShapeItem } from './Shapes'
 
@@ -54,7 +60,7 @@ import type { ShapeItem } from './Shapes'
 /** 1.48 'vehicles' = Kenney Car Kit (CC0; names kv…: sedans, SUVs, taxi, police, ambulance, trucks, vans), 'rail' = Kenney Train
  * Kit (CC0; names kl…: U-Bahn subway cars, trams, tracks), 'bus' = poly.pizza CC-BY 3.0 (names p…: city bus, shelter, stop pole —
  * credited in data/credits.ts; own pack because the licence is not CC0). */
-export type ModelPack = 'nature' | 'city' | 'food' | 'interior' | 'farm' | 'town' | 'facade' | 'street' | 'towers' | 'citybits' | 'urban' | 'vehicles' | 'rail' | 'bus'
+export type ModelPack = 'nature' | 'city' | 'food' | 'interior' | 'farm' | 'town' | 'facade' | 'street' | 'towers' | 'citybits' | 'urban' | 'vehicles' | 'rail' | 'bus' | 'sights' | 'bund' | 'rides'
 interface Group {
   mat: string
   color: string
@@ -88,13 +94,19 @@ const PACKS: Record<ModelPack, { url: string; data: Manifest }> = {
   vehicles: { url: vehiclesUrl, data: vehiclesJson as unknown as Manifest },
   rail: { url: railUrl, data: railJson as unknown as Manifest },
   bus: { url: busUrl, data: busJson as unknown as Manifest },
+  /** 1.50 poly.pizza models (CC BY 3.0 / CC0, credited): churches, pagodas, boats, beach things, animals… (names s…). */
+  sights: { url: sightsUrl, data: sightsJson as unknown as Manifest },
+  /** 1.51 poly.pizza models for Berlin and Hamburg (names g…). */
+  bund: { url: bundUrl, data: bundJson as unknown as Manifest },
+  /** 1.52 vehicles to ride (poly.pizza, CC BY 3.0 / CC0). */
+  rides: { url: ridesUrl, data: ridesJson as unknown as Manifest },
 }
 
 const built = new Map<string, BufferGeometry[]>()
 const loading: Partial<Record<ModelPack, Promise<void>>> = {}
 const ready: Partial<Record<ModelPack, boolean>> = {}
 
-const PACK_ORDER: ModelPack[] = ['nature', 'city', 'food', 'interior', 'farm', 'town', 'facade', 'street', 'towers', 'citybits', 'urban', 'vehicles', 'rail', 'bus']
+const PACK_ORDER: ModelPack[] = ['nature', 'city', 'food', 'interior', 'farm', 'town', 'facade', 'street', 'towers', 'citybits', 'urban', 'vehicles', 'rail', 'bus', 'sights', 'bund', 'rides']
 const packOf = (name: string): ModelPack | null => PACK_ORDER.find((p) => name in PACKS[p].data.models) ?? null
 
 export const modelPackReady = (pack: ModelPack) => !!ready[pack]

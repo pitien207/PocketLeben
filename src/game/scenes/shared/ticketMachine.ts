@@ -7,12 +7,17 @@ import type { ShapeItem } from './Shapes'
  * ticket tray. Front = +z in local space; 0.76 × 1.8 × 0.46 m. Used on the U-Bahn platforms (scenes/UBahn) and at the
  * München bus stops (shared/BusStops.tsx). The spot runs `ticket.machine` → ui/TransitPanel.tsx TicketPanel.
  */
+export interface Brand {
+  name: string
+  color: string
+}
+const MVV: Brand = { name: 'MVV', color: '#0065ae' }
 export const TICKET_MACHINE = { w: 0.76, h: 1.8, d: 0.46 }
 
 const rot = (x: number, z: number, a: number): [number, number] => [x * Math.cos(a) + z * Math.sin(a), -x * Math.sin(a) + z * Math.cos(a)]
 
 /** Shapes (+ the glowing screen for the glow mesh) of one machine at (x, z) turned by `rotY` (0 = facing +z). */
-export function ticketMachineShapes(x: number, z: number, rotY: number): { s: ShapeItem[]; glow: ShapeItem[] } {
+export function ticketMachineShapes(x: number, z: number, rotY: number, brand: Brand = MVV): { s: ShapeItem[]; glow: ShapeItem[] } {
   const { w, h, d } = TICKET_MACHINE
   const s: ShapeItem[] = []
   const glow: ShapeItem[] = []
@@ -24,7 +29,7 @@ export function ticketMachineShapes(x: number, z: number, rotY: number): { s: Sh
   s.push({ box: [w, h - 0.28, d], at: put(0, (h - 0.28) / 2, 0), rot: r, color: '#4a5768' })
   s.push({ box: [w - 0.08, h - 0.5, 0.03], at: put(0, (h - 0.28) / 2 + 0.05, d / 2 + 0.01), rot: r, color: '#dfe4ea' })
   // hood
-  s.push({ box: [w + 0.06, 0.28, d + 0.08], at: put(0, h - 0.14, 0.02), rot: r, color: '#0065ae' })
+  s.push({ box: [w + 0.06, 0.28, d + 0.08], at: put(0, h - 0.14, 0.02), rot: r, color: brand.color })
   // screen frame + buttons + coin slot + ticket tray
   s.push({ box: [0.46, 0.34, 0.03], at: put(0, 1.22, d / 2 + 0.025), rot: r, color: '#20262e' })
   glow.push({ box: [0.4, 0.28, 0.02], at: put(0, 1.22, d / 2 + 0.04), rot: r, color: '#7fb7e8' })
@@ -35,8 +40,8 @@ export function ticketMachineShapes(x: number, z: number, rotY: number): { s: Sh
   return { s, glow }
 }
 
-function hoodDraw(ctx: CanvasRenderingContext2D, W: number, H: number) {
-  ctx.fillStyle = '#0065ae'
+const hoodDraw = (brand: Brand) => (ctx: CanvasRenderingContext2D, W: number, H: number) => {
+  ctx.fillStyle = brand.color
   ctx.fillRect(0, 0, W, H)
   ctx.fillStyle = '#ffffff'
   ctx.font = `800 ${H * 0.62}px ${SIGN_SANS}`
@@ -45,14 +50,14 @@ function hoodDraw(ctx: CanvasRenderingContext2D, W: number, H: number) {
   ctx.fillText('Fahrkarten', W / 2, H * 0.55)
 }
 
-function screenDraw(ctx: CanvasRenderingContext2D, W: number, H: number) {
+const screenDraw = (brand: Brand) => (ctx: CanvasRenderingContext2D, W: number, H: number) => {
   ctx.fillStyle = '#0d2a4a'
   ctx.fillRect(0, 0, W, H)
   ctx.fillStyle = '#ffffff'
   ctx.textAlign = 'left'
   ctx.textBaseline = 'middle'
   ctx.font = `800 ${H * 0.17}px ${SIGN_SANS}`
-  ctx.fillText('MVV  Tickets', W * 0.07, H * 0.16)
+  ctx.fillText(`${brand.name}  Tickets`, W * 0.07, H * 0.16)
   const rows: [string, string][] = [
     ['Einzelfahrt', '3,90 €'],
     ['Tageskarte', '9,70 €'],
@@ -74,13 +79,13 @@ function screenDraw(ctx: CanvasRenderingContext2D, W: number, H: number) {
 }
 
 /** The hood text and the price list on the screen (both faces toward the front). */
-export function ticketMachineLabels(x: number, z: number, rotY: number): Label[] {
+export function ticketMachineLabels(x: number, z: number, rotY: number, brand: Brand = MVV): Label[] {
   const { h, d } = TICKET_MACHINE
   const [hx, hz] = rot(0, d / 2 + 0.065, rotY)
   const [sx, sz] = rot(0, d / 2 + 0.052, rotY)
   return [
-    { w: 0.74, h: 0.2, at: [x + hx, h - 0.14, z + hz], rotY, draw: hoodDraw },
-    { w: 0.38, h: 0.26, at: [x + sx, 1.22, z + sz], rotY, draw: screenDraw },
+    { w: 0.74, h: 0.2, at: [x + hx, h - 0.14, z + hz], rotY, draw: hoodDraw(brand) },
+    { w: 0.38, h: 0.26, at: [x + sx, 1.22, z + sz], rotY, draw: screenDraw(brand) },
   ]
 }
 

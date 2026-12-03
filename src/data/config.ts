@@ -486,8 +486,11 @@ export const CONFIG = {
     fuelPrice: 24_000,
     /** Fuel bills are rounded up to this. */
     fuelStep: 1_000,
-    /** Outdoor scenes where you may ride (anywhere else you get off). */
-    rideScenes: ['vietnam', 'hangKhay'] as string[],
+    /** Outdoor scenes where you may ride (anywhere else you get off); Vietnamese vehicles in Việt Nam, German ones in Germany. */
+    rideScenes: ['vietnam', 'hangKhay', 'danang', 'saigon', 'germany', 'berlin', 'hamburg'] as string[],
+    /** 1.52 euro per litre at Auto & Rad, and the paint shop. */
+    fuelPriceEur: 1.75,
+    paint: { vn: 450_000, de: 90 },
     /** Opening hours of the showroom [from, to) in game hours. */
     hours: [8, 21] as [number, number],
     /** Fuel is saved to the flags after this share of a tank is used (and when you get off). */

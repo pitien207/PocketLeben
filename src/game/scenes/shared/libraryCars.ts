@@ -1,6 +1,7 @@
 import { Color } from 'three'
 import type { Vec3 } from '../../../data/config'
 import { modelShapes, modelSize } from './models'
+import { isRideModel, rideModelShapes, rideModelSize } from './rideModels'
 import type { ShapeItem } from './Shapes'
 
 /**
@@ -17,7 +18,7 @@ export const KENNEY_WORK = ['kvDelivery', 'kvTruck', 'kvTruckFlat', 'kvDeliveryF
 /** Width of a library car in metres (the old Quaternius cars are 1.3–1.7 m). */
 const CAR_WIDTH = 1.66
 
-export const isLibraryCar = (name: string | undefined): name is string => !!name && (name.startsWith('kv') || name === 'pBus')
+export const isLibraryCar = (name: string | undefined): name is string => !!name && (name.startsWith('kv') || name === 'pBus' || isRideModel(name))
 
 const tmp = new Color()
 const tmp2 = new Color()
@@ -39,12 +40,13 @@ export function bodyPaint(color: string | null, extra: Record<string, string> = 
 
 /** Scale that makes the model CAR_WIDTH wide (the bus keeps its real size). */
 export function libraryCarScale(name: string): number {
-  if (name === 'pBus') return 1
+  if (name === 'pBus' || isRideModel(name)) return 1
   return CAR_WIDTH / modelSize(name)[0]
 }
 
 /** Size [w, h, l] in metres after scaling. */
 export function libraryCarSize(name: string): Vec3 {
+  if (isRideModel(name)) return rideModelSize(name)
   const k = libraryCarScale(name)
   const s = modelSize(name)
   return [s[0] * k, s[1] * k, s[2] * k]
@@ -52,5 +54,6 @@ export function libraryCarSize(name: string): Vec3 {
 
 /** The car as Shapes items (front = +z, on the ground), or null while the pack is loading. */
 export function libraryCarShapes(name: string, color: string | null, extra?: Record<string, string>): ShapeItem[] | null {
+  if (isRideModel(name)) return rideModelShapes(name, color)
   return modelShapes(name, { scale: libraryCarScale(name), paint: bodyPaint(color, extra) })
 }

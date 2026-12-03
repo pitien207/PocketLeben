@@ -1,6 +1,9 @@
 import { create } from 'zustand'
 import { CONFIG } from '../../data/config'
-import { isVehicleId, VEHICLE_LIST, VEHICLES, type VehicleDef, type VehicleId } from '../../data/vehicles'
+import { currencyOfVehicle, isVehicleId, marketOf, VEHICLE_LIST, VEHICLES, type VehicleDef, type VehicleId } from '../../data/vehicles'
+import { PAINTS } from '../../data/vehiclesMore'
+import { isDeScene } from '../../data/deCities'
+import { formatMoney } from '../../i18n/format'
 import { useFlags } from '../../store/flagsStore'
 import { usePlayer } from '../../store/playerStore'
 import { useTime } from '../../store/timeStore'
@@ -10,7 +13,7 @@ import { registerActions } from './actions'
 import { hornFor, playSfx } from './audio'
 import { getFlag, registerTests, setFlag } from './conditions'
 import { playerState } from './playerState'
-import { say, vnd } from './say'
+import { say } from './say'
 
 /**
  * 1.35 Your own vehicle (data/vehicles.ts). Flags (saved): `veh.own.<id>` = day bought (false once sold),
@@ -40,11 +43,39 @@ export function fuelOf(id: VehicleId) {
 }
 export const plateOf = (id: VehicleId) => String(getFlag(`veh.plate.${id}`) ?? '')
 
-/** The vehicle the ride button takes: `veh.current` if you still own it, else the first you own. */
+/** 1.52 Vietnamese vehicles stay in Việt Nam, German ones in Germany. */
+export const marketHere = (scene: string = useWorld.getState().scene): 'vn' | 'de' => (isDeScene(scene) ? 'de' : 'vn')
+export const ownedHere = () => ownedVehicles().filter((v) => marketOf(v) === marketHere())
+const curFlag = (m: 'vn' | 'de') => (m === 'de' ? 'veh.currentDe' : 'veh.current')
+/** The vehicle the ride button takes: the one you chose in this country if you still own it, else the first you own here. */
 export function currentVehicle(): VehicleDef | null {
-  const cur = getFlag('veh.current')
-  if (isVehicleId(cur) && ownsVehicle(cur)) return VEHICLES[cur]
-  return ownedVehicles()[0] ?? null
+  const m = marketHere()
+  const cur = getFlag(curFlag(m))
+  if (isVehicleId(cur) && ownsVehicle(cur) && marketOf(VEHICLES[cur]) === m) return VEHICLES[cur]
+  return ownedHere()[0] ?? null
+}
+
+/** 1.52 the paint shop: index into PAINTS + 1, 0 = the colour it came in. */
+export function paintIndex(id: VehicleId): number {
+  const n = Number(getFlag(`veh.color.${id}`) ?? 0)
+  return Number.isInteger(n) && n > 0 && n <= PAINTS.length ? n : 0
+}
+export const paintOf = (id: VehicleId): string | null => PAINTS[paintIndex(id) - 1] ?? null
+export const paintPrice = (def: VehicleDef) => CONFIG.vehicles.paint[marketOf(def)]
+export function paintVehicle(id: VehicleId, index: number): boolean {
+  const def = VEHICLES[id]
+  if (!def || !ownsVehicle(id) || index === paintIndex(id) || index < 0 || index > PAINTS.length) return false
+  const p = usePlayer.getState()
+  const price = index === 0 ? 0 : paintPrice(def)
+  if (p.currency !== currencyOfVehicle(def) || p.money < price) {
+    playSfx('wrong')
+    say({ vi: `Sơn lại hết ${formatMoney(price, currencyOfVehicle(def))}, bạn chưa đủ tiền.`, en: 'Not enough money.' }, 'bad')
+    return false
+  }
+  if (price) p.addMoney(-price)
+  setFlag(`veh.color.${id}`, index)
+  playSfx('success')
+  return true
 }
 
 export const rideAllowed = (scene = useWorld.getState().scene) => CONFIG.vehicles.rideScenes.includes(scene)
@@ -60,19 +91,19 @@ function saveFuel() {
 export function mount(id?: VehicleId): boolean {
   const def = id ? VEHICLES[id] : currentVehicle()
   if (!def || !ownsVehicle(def.id)) return false
-  if (!rideAllowed()) {
+  if (!rideAllowed() || marketOf(def) !== marketHere()) {
     say({ vi: 'Ở đây không đi xe được — ra ngoài phố đã nhé.', en: 'You can’t ride here.' }, 'info')
     return false
   }
   if (playerState.locked || playerState.pose) return false
   if (def.tank > 0 && fuelOf(def.id) <= 0.001) {
     playSfx('wrong')
-    say({ vi: `${def.name.vi} hết xăng rồi! Dắt bộ ra Xăng Dầu Phố Cổ (Phố Tràng Tiền) đổ xăng nhé.`, en: 'Out of fuel — refill at the petrol station.' }, 'bad')
+    say({ vi: `${def.name.vi} hết xăng rồi! ${GAS_HINT()}`, en: 'Out of fuel — refill at the petrol station.' }, 'bad')
     return false
   }
   live.fuel = fuelOf(def.id)
   live.saved = live.fuel
-  setFlag('veh.current', def.id)
+  setFlag(curFlag(marketOf(def)), def.id)
   useRide.setState({ riding: def.id, fuelPct: Math.round(live.fuel * 100) })
   // 1.49 bells for bicycles, a scooter horn for motorbikes, the engine revs when you start a car
   playSfx(def.kind === 'car' ? 'enginerev' : hornFor(def.kind))
@@ -104,6 +135,7 @@ export function toggleRide() {
   } else mount()
 }
 
+const GAS_HINT = () => (marketHere() === 'de' ? 'Dắt ra cửa hàng Auto & Rad để đổ xăng nhé.' : 'Dắt ra cây xăng cạnh showroom xe để đổ nhé.')
 /** Called by the Player with the distance ridden this frame. */
 export function burnFuel(metres: number) {
   const id = useRide.getState().riding
@@ -118,16 +150,20 @@ export function burnFuel(metres: number) {
   if (live.fuel <= 0) {
     dismount()
     playSfx('fail')
-    say({ vi: `Xe hết xăng, phải xuống dắt bộ! Xăng Dầu Phố Cổ ở Phố Tràng Tiền, cạnh showroom xe.`, en: 'Out of fuel! The petrol station is on Phố Tràng Tiền.' }, 'bad')
+    say({ vi: `Xe hết xăng, phải xuống dắt bộ! ${GAS_HINT()}`, en: 'Out of fuel! The petrol station is on Phố Tràng Tiền.' }, 'bad')
   } else if (before > 0.1 && live.fuel <= 0.1) {
     say({ vi: 'Đèn báo xăng nháy đỏ — sắp hết xăng rồi!', en: 'The fuel light is blinking.' }, 'bad')
   }
 }
 
-/** A Hà Nội plate: 29–33, a series letter + digit, five digits. */
-function newPlate() {
+/** A Vietnamese plate (29–33, a series letter + digit, five digits) or a German one (M-PL 123). */
+function newPlate(market: 'vn' | 'de') {
   const r = (n: number) => Math.floor(Math.random() * n)
   const letters = 'ABCDEFGHKLMNPSTUVXYZ'
+  if (market === 'de') {
+    const city = { germany: 'M', berlin: 'B', hamburg: 'HH' }[useWorld.getState().scene as 'germany' | 'berlin' | 'hamburg'] ?? 'M'
+    return `${city}-${letters[r(20)]}${letters[r(20)]} ${100 + r(900)}`
+  }
   const digits = String(10000 + r(90000))
   return `${29 + r(5)}-${letters[r(letters.length)]}${1 + r(9)} ${digits.slice(0, 3)}.${digits.slice(3)}`
 }
@@ -142,47 +178,52 @@ export function buyVehicle(id: VehicleId): boolean {
   const def = VEHICLES[id]
   const p = usePlayer.getState()
   if (ownsVehicle(id)) return false
-  if (p.currency !== 'VND' || p.money < def.price) {
+  if (p.currency !== currencyOfVehicle(def) || p.money < def.price) {
     playSfx('wrong')
-    say({ vi: `Chưa đủ tiền: ${def.name.vi} giá ${vnd(def.price)}.`, en: 'Not enough money.' }, 'bad')
+    say({ vi: `Chưa đủ tiền: ${def.name.vi} giá ${formatMoney(def.price, currencyOfVehicle(def))}.`, en: 'Not enough money.' }, 'bad')
     return false
   }
   p.addMoney(-def.price)
   setFlag(`veh.own.${id}`, useTime.getState().day)
   setFlag(`veh.fuel.${id}`, 1)
-  setFlag(`veh.plate.${id}`, def.kind === 'bicycle' ? '' : newPlate())
-  setFlag('veh.current', id)
+  setFlag(`veh.plate.${id}`, def.kind === 'bicycle' ? '' : newPlate(marketOf(def)))
+  setFlag(curFlag(marketOf(def)), id)
   playSfx('till')
   say(
     def.kind === 'bicycle'
-      ? { vi: `Đã mua ${def.name.vi}! Bấm nút xe (phím F) để đạp đi.`, en: `Bought the ${def.name.en}! Tap the ride button (F).` }
-      : { vi: `Đã mua ${def.name.vi}, biển số ${plateOf(id)}, đầy bình xăng! Bấm nút xe (phím F) để lên xe.`, en: `Bought the ${def.name.en}, full tank! Tap the ride button (F).` },
+      ? { vi: `Đã mua ${def.name.vi}! Bấm nút xe (phím F) để đi.`, en: `Bought the ${def.name.en}! Tap the ride button (F).` }
+      : { vi: `Đã mua ${def.name.vi}, biển số ${plateOf(id)}, ${def.tank ? 'đầy bình xăng' : 'đầy pin'}! Bấm nút xe (phím F) để lên xe.`, en: `Bought the ${def.name.en}, full tank! Tap the ride button (F).` },
     'good',
   )
   return true
 }
 
-export const resaleOf = (def: VehicleDef) => Math.round((def.price * CONFIG.vehicles.resale) / 100_000) * 100_000
+export const resaleOf = (def: VehicleDef) => {
+  const step = marketOf(def) === 'de' ? 5 : 100_000
+  return Math.round((def.price * CONFIG.vehicles.resale) / step) * step
+}
 
 export function sellVehicle(id: VehicleId): boolean {
   const def = VEHICLES[id]
-  if (def.borrowed || !ownsVehicle(id) || usePlayer.getState().currency !== 'VND') return false
+  if (def.borrowed || !ownsVehicle(id) || usePlayer.getState().currency !== currencyOfVehicle(def)) return false
   if (useRide.getState().riding === id) dismount()
   const pay = resaleOf(def)
   usePlayer.getState().addMoney(pay)
   setFlag(`veh.own.${id}`, false)
   setFlag(`veh.fuel.${id}`, 1)
   setFlag(`veh.plate.${id}`, '')
-  if (getFlag('veh.current') === id) setFlag('veh.current', ownedVehicles()[0]?.id ?? '')
+  setFlag(`veh.color.${id}`, 0)
+  const flag = curFlag(marketOf(def))
+  if (getFlag(flag) === id) setFlag(flag, ownedHere()[0]?.id ?? '')
   playSfx('coin')
-  say({ vi: `Đã bán lại ${def.name.vi}: nhận ${vnd(pay)}.`, en: `Sold the ${def.name.en} for ${vnd(pay)}.` }, 'good')
+  say({ vi: `Đã bán lại ${def.name.vi}: nhận ${formatMoney(pay, currencyOfVehicle(def))}.`, en: `Sold the ${def.name.en} for ${formatMoney(pay, currencyOfVehicle(def))}.` }, 'good')
   return true
 }
 
 export function chooseVehicle(id: VehicleId) {
   if (!ownsVehicle(id)) return
   const riding = useRide.getState().riding
-  setFlag('veh.current', id)
+  setFlag(curFlag(marketOf(VEHICLES[id])), id)
   if (riding && riding !== id) {
     dismount()
     mount(id)
@@ -190,13 +231,15 @@ export function chooseVehicle(id: VehicleId) {
   playSfx('click')
 }
 
-/** Xăng Dầu Phố Cổ: fill the current engine vehicle (as much as the money allows). */
+/** The petrol station (1.52 also the pump at Auto & Rad): fill the current engine vehicle (as much as the money allows). */
 function refuel() {
-  const say2 = (vi: string, en: string, tone: 'info' | 'bad' | 'good' = 'info') => say({ vi: `Anh bơm xăng: „${vi}"`, en }, tone)
-  const engines = ownedVehicles().filter((v) => v.tank > 0)
+  const de = marketHere() === 'de'
+  const say2 = (vi: string, en: string, tone: 'info' | 'bad' | 'good' = 'info') => say({ vi: `${de ? 'Nhân viên' : 'Anh bơm xăng'}: „${vi}"`, en }, tone)
+  const money = (n: number) => formatMoney(n, de ? 'EUR' : 'VND')
+  const engines = ownedHere().filter((v) => v.tank > 0)
   if (engines.length === 0) {
     say2(
-      ownedVehicles().length ? 'Xe đạp thì đổ xăng vào đâu em! Muốn xe máy thì sang showroom ngay bên cạnh.' : 'Chưa có xe thì đổ vào đâu em? Showroom xe ngay bên cạnh đấy, sang xem đi!',
+      ownedHere().length ? 'Xe đạp, xe điện thì đổ xăng vào đâu em! Muốn xe máy thì sang showroom ngay bên cạnh.' : 'Chưa có xe thì đổ vào đâu em? Showroom xe ngay bên cạnh đấy, sang xem đi!',
       'No engine to fill. The showroom is next door.',
     )
     return true
@@ -209,12 +252,13 @@ function refuel() {
     say2(`${def.name.vi} vẫn đầy bình mà em!`, 'The tank is still full.')
     return true
   }
-  const { fuelPrice, fuelStep } = CONFIG.vehicles
+  const fuelPrice = de ? CONFIG.vehicles.fuelPriceEur : CONFIG.vehicles.fuelPrice
+  const fuelStep = de ? 0.5 : CONFIG.vehicles.fuelStep
   const full = Math.ceil((litres * fuelPrice) / fuelStep) * fuelStep
   const p = usePlayer.getState()
-  if (p.currency !== 'VND' || p.money < fuelStep) {
+  if (p.currency !== (de ? 'EUR' : 'VND') || p.money < fuelStep) {
     playSfx('wrong')
-    say2(`Đầy bình hết ${vnd(full)}, em không đủ tiền rồi.`, 'Not enough money.', 'bad')
+    say2(`Đầy bình hết ${money(full)}, em không đủ tiền rồi.`, 'Not enough money.', 'bad')
     return true
   }
   const pay = Math.min(full, Math.floor(p.money / fuelStep) * fuelStep)
@@ -231,8 +275,8 @@ function refuel() {
   const l = (added * def.tank).toFixed(1).replace('.', ',')
   say(
     pay >= full
-      ? { vi: `Đổ đầy bình ${def.name.vi}: ${l} lít, ${vnd(pay)}.`, en: `Filled up: ${l} l for ${vnd(pay)}.` }
-      : { vi: `Đổ được ${l} lít cho ${def.name.vi} (${vnd(pay)}) — hết tiền rồi.`, en: `Put in ${l} l for ${vnd(pay)}.` },
+      ? { vi: `Đổ đầy bình ${def.name.vi}: ${l} lít, ${money(pay)}.`, en: `Filled up: ${l} l for ${money(pay)}.` }
+      : { vi: `Đổ được ${l} lít cho ${def.name.vi} (${money(pay)}), hết tiền rồi.`, en: `Put in ${l} l for ${money(pay)}.` },
     'good',
   )
   return true

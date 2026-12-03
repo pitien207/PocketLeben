@@ -1,5 +1,6 @@
 import type { Currency } from '../i18n/format'
 import type { Localized } from '../i18n/localized'
+import { MORE_CLOTHES } from './clothesMore'
 import type { Outfit } from './npcs'
 
 /** Clothes and hairstyles (plan §5.5–5.6). Buying adds to the wardrobe; wear them from the bag. */
@@ -7,6 +8,9 @@ import type { Outfit } from './npcs'
 export type ClothingSlot = 'shirt' | 'shorts' | 'shoe' | 'hat' | 'hair' | 'bag' | 'neck' | 'face'
 /** `gift` = not sold anywhere: found as a secret (data/secrets.ts). */
 export type ClothesShopId = 'vnClothes' | 'barber' | 'flohmarkt' | 'tailor' | 'gift'
+
+/** 1.52 the filter chips of the shop. */
+export type ClothingTheme = 'daily' | 'sport' | 'trad' | 'party'
 
 export interface ClothingDef {
   id: string
@@ -17,6 +21,9 @@ export interface ClothingDef {
   shop: ClothesShopId
   /** Outfit fields this item changes. */
   apply: Partial<Outfit>
+  /** 1.52 the same garment in other colours (one card in the shop, the id of the first). */
+  group?: string
+  theme?: ClothingTheme
   /** Colour shown in the shop. */
   swatch: string
 }
@@ -32,7 +39,7 @@ const c = (
   swatch: string,
 ): ClothingDef => ({ id, name: { vi, en }, slot, shop, price, currency: shop === 'flohmarkt' ? 'EUR' : 'VND', apply, swatch })
 
-export const CLOTHES: ClothingDef[] = [
+const FIRST_CLOTHES: ClothingDef[] = [
   // Chị Hằng's clothes stall (Vietnam)
   c('aoHong', 'Áo thun hồng', 'Pink T-shirt', 'shirt', 'vnClothes', 80_000, { shirt: '#ffb3c7', top: 'tee' }, '#ffb3c7'),
   c('aoDoi', 'Áo đội tuyển đỏ', 'Red football jersey', 'shirt', 'vnClothes', 120_000, { shirt: '#d4473b', top: 'tee' }, '#d4473b'),
@@ -175,6 +182,11 @@ export const CLOTHES: ClothingDef[] = [
   c('giftHoodie', 'Hoodie Pocket Leben vàng', 'Golden Pocket Leben hoodie', 'shirt', 'gift', 0, { shirt: '#f4c04e', top: 'hoodie' }, '#f4c04e'),
 ]
 
+export const CLOTHES: ClothingDef[] = [...FIRST_CLOTHES, ...MORE_CLOTHES]
+const BY_ID = new Map(CLOTHES.map((c) => [c.id, c]))
+/** Older items have no theme: áo dài, bà ba, nón lá … are traditional, the rest everyday. */
+export const themeOf = (c: ClothingDef): ClothingTheme => c.theme ?? (c.shop === 'tailor' || ['aoBaBa', 'aoBaBaHoa', 'aoBaBaDao', 'nonLa', 'khanRan', 'dirndl', 'lederhosen', 'tirolerhut', 'aoThoCam', 'vayThoCam'].includes(c.id) ? 'trad' : c.id.startsWith('gift') ? 'party' : 'daily')
+
 export const CLOTHES_SHOP_NAMES: Record<ClothesShopId, Localized> = {
   vnClothes: { vi: 'Sạp quần áo Chị Hằng', en: "Hằng's clothes stall", de: 'Hằngs Kleiderstand' },
   barber: { vi: 'Cắt tóc & trang điểm vỉa hè', en: 'Sidewalk barber & make-up', de: 'Straßenfriseur' },
@@ -183,4 +195,4 @@ export const CLOTHES_SHOP_NAMES: Record<ClothesShopId, Localized> = {
   gift: { vi: 'Quà khám phá', en: 'Found on your travels', de: 'Fundstücke' },
 }
 
-export const getClothing = (id: string) => CLOTHES.find((x) => x.id === id)
+export const getClothing = (id: string) => BY_ID.get(id)

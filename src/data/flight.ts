@@ -40,7 +40,7 @@ export interface FlightPlan {
   seat: string
   row: number
   letter: SeatLetter
-  leg2: { flight: string; to: 'MUC'; toCity: 'München'; gate: GateId; seat: string; boarding: number; dep: number; arr: number }
+  leg2: { flight: string; to: string; toCity: string; gate: GateId; seat: string; boarding: number; dep: number; arr: number }
   /** Departures board of the transit airport, sorted by time. */
   rows: BoardRow[]
 }
@@ -67,7 +67,7 @@ function shuffle<T>(list: readonly T[], r: () => number): T[] {
 
 const OTHER_CITIES = ['Berlin', 'Hamburg', 'Wien', 'Düsseldorf', 'Paris', 'Köln/Bonn', 'Zürich', 'Amsterdam', 'Rom', 'Leipzig', 'Hannover', 'Kopenhagen']
 
-export function flightPlan(seed: number): FlightPlan {
+export function flightPlan(seed: number, dest: { code: string; name: string } = { code: 'MUC', name: 'München' }): FlightPlan {
   const r = rng(seed)
   // The seat: a row in the middle of the cabin, a free letter.
   let row = 0
@@ -85,15 +85,16 @@ export function flightPlan(seed: number): FlightPlan {
   const decoy = mine - 2 - Math.floor(r() * 5)
   const s = String(mine)
   const swapped = Number(s.slice(0, 2) + s[3] + s[2])
-  const cities = shuffle(OTHER_CITIES, r)
+  // (1.51 never a second flight to the city you are going to, except the decoy)
+  const cities = shuffle(OTHER_CITIES, r).filter((c) => c !== dest.name)
   const num = () => `RF ${1100 + Math.floor(r() * 880)}`
   const rows: BoardRow[] = [
-    { time: 6 * 60 + 20, flight: `RF ${decoy}`, dest: 'München', gate: gDecoy, decoy: true },
+    { time: 6 * 60 + 20, flight: `RF ${decoy}`, dest: dest.name, gate: gDecoy, decoy: true },
     { time: 6 * 60 + 45, flight: num(), dest: cities[0], gate: g3 },
     { time: 7 * 60 + 30, flight: `RF ${swapped}`, dest: cities[1], gate: g4 },
     { time: 8 * 60 + 10, flight: num(), dest: cities[2], gate: gDecoy },
     { time: 8 * 60 + 55, flight: num(), dest: cities[3], gate: g5, delay: 25 },
-    { time: LEG2_TIMES.dep, flight: `RF ${mine}`, dest: 'München', gate: gMine, mine: true },
+    { time: LEG2_TIMES.dep, flight: `RF ${mine}`, dest: dest.name, gate: gMine, mine: true },
     { time: 10 * 60 + 15, flight: num(), dest: cities[4], gate: g6 },
     { time: 10 * 60 + 50, flight: num(), dest: cities[5], gate: g3 },
     { time: 11 * 60 + 25, flight: num(), dest: cities[6], gate: g4 },
@@ -104,7 +105,7 @@ export function flightPlan(seed: number): FlightPlan {
     seat: `${row}${letter}`,
     row,
     letter,
-    leg2: { flight: `RF ${mine}`, to: 'MUC', toCity: 'München', gate: gMine, seat: seat2, ...LEG2_TIMES },
+    leg2: { flight: `RF ${mine}`, to: dest.code, toCity: dest.name, gate: gMine, seat: seat2, ...LEG2_TIMES },
     rows,
   }
 }

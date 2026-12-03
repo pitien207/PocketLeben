@@ -174,3 +174,76 @@ and licence (developer notes) AND in `src/data/credits.ts` — that list is what
 - `sfx-enginerev.ogg` — "Nissan Juke - engine and exhaust sound" by **AndCars (YouTube)**,
   https://commons.wikimedia.org/wiki/File:Nissan_Juke_-_engine_and_exhaust_sound_(YouTube_m9Am72CCFuc).opus — **CC BY 3.0**. Changes:
   one throttle blip cut out (20.3–22.7 s), fades, loudness normalised, mono Ogg Vorbis.
+
+## 1.50 Đà Nẵng and TP.HCM — pack `sights` (names s…), poly.pizza via `tools/polypizza2props.mjs`
+
+Licences: CC BY 3.0 = https://creativecommons.org/licenses/by/3.0/ · CC0 = https://creativecommons.org/publicdomain/zero/1.0/
+Changes to all of them: scaled to metres, textures turned into a few flat colours (k-means per triangle), triangles reduced (meshoptimizer), repainted in the game (e.g. the cathedral as red brick, the dragon head cropped from "Dragon" and painted gold).
+
+- **Alan Zimmerman** — CC-BY 3.0: "Street Vendor Cart" https://poly.pizza/m/f_LuAcP2_Yh (`sVendor`)
+- **Alex Safayan** — CC-BY 3.0: "Yacht" https://poly.pizza/m/9znU2c-dTSR (`sYacht`)
+- **Bruno Oliveira** — CC-BY 3.0: "Cathedral" https://poly.pizza/m/fEJKTKNRAsN (`sCathedral`)
+- **Daniel Doran** — CC-BY 3.0: "Lifeguard Tower" https://poly.pizza/m/eTXK45QuLQT (`sLifeguard`)
+- **Kelli Ray** — CC-BY 3.0: "hand" https://poly.pizza/m/5Y0KpTEVXli (`sHandArm`)
+- **Poly by Google** — CC-BY 3.0: "Pagoda" https://poly.pizza/m/eHOI2VgW1ol (`sPagodaGreen`), "Pagoda" https://poly.pizza/m/1zS7ucaAd4J (`sPagodaRed`), "Pagoda" https://poly.pizza/m/d1M5ncMBUDi (`sPagodaDark`), "Dragon" https://poly.pizza/m/aQ6YU1JK1wC (`sDragonHead`), "Church" https://poly.pizza/m/0Oe72PEPCK6 (`sChurchPink`), "Ferris wheel" https://poly.pizza/m/1VmmK6Gus8f (`sFerris`), "Airplane" https://poly.pizza/m/0ZVPPr6X6gM (`sPlane`), "Ski lift pole" https://poly.pizza/m/1nMSE0mYj_C (`sLiftPole`), "Boat" https://poly.pizza/m/1ZuSXvhkRg_ (`sFishingBoat`), "Boat" https://poly.pizza/m/d2QPCNGeGp3 (`sFishingBoat2`), "Cruise liner" https://poly.pizza/m/cPiY_8RZMHE (`sCruise`), "Sailboat" https://poly.pizza/m/7AOnch2wREC (`sSailboat`), "Palm tree" https://poly.pizza/m/2RUnO1Yi99P (`sSunPalm`), "Umbrella and chairs" https://poly.pizza/m/8jd7pa_LdMY (`sBeachSet`), "Beach umbrella" https://poly.pizza/m/936irBEUnpu (`sThatch`), "Beach chair" https://poly.pizza/m/9TN4PyhWvz1 (`sDeckChair`), "Life preserver" https://poly.pizza/m/7n1vrlFN0GH (`sLifeRing`), "Skyscraper" https://poly.pizza/m/5mOW8KZSHtU (`sTowerBrown`), "Capuchin" https://poly.pizza/m/29hG1_J1Uiq (`sMonkey`), "Squirrel monkey" https://poly.pizza/m/8J_6QDW6au1 (`sMonkey2`), "Elephant" https://poly.pizza/m/a27MA0rXyyj (`sElephant`), "Giraffe" https://poly.pizza/m/80w8kwQU0QH (`sGiraffe`), "Zebra" https://poly.pizza/m/8Ut7mhb-aqK (`sZebra`), "Lion" https://poly.pizza/m/3XAJojWxSWz (`sLion`), "Turtle" https://poly.pizza/m/2LCcq8vhqJ3 (`sTurtle`), "Goldfish" https://poly.pizza/m/3GPUntjwqCa (`sCarp`), "Palace" https://poly.pizza/m/3Xf6ko_eSAC (`sPalace`), "Cinema" https://poly.pizza/m/c-5balfj4bu (`sCinema`), "Hotel" https://poly.pizza/m/3ZMq1s7B76q (`sHotel`), "Hostel" https://poly.pizza/m/e0NvYcgQABj (`sHostel`), "Hot air balloon" https://poly.pizza/m/7Fej0Jd3_Di (`sBalloon`), "Flying seagull" https://poly.pizza/m/6Tpj_vcWP3f (`sGull`), "Wood bridge" https://poly.pizza/m/ccxRFIgIvIL (`sArchBridge`)
+- **Quaternius** — CC0 1.0: "Plant" https://poly.pizza/m/n31PjUy6Ra (`sLotus`), "Cruise Ship" https://poly.pizza/m/yq9EKmEmfC (`sShip`), "Tank" https://poly.pizza/m/cW3zvvkMOM (`sTank`), "Mountains" https://poly.pizza/m/w9VBrh7Nz0 (`sMountains`), "Rock Large" https://poly.pizza/m/d2VWOdthtR (`sRockA`), "Rock" https://poly.pizza/m/R2UjZAX3By (`sRockB`), "Rock" https://poly.pizza/m/34W5ymEePk (`sRockC`), "Rock" https://poly.pizza/m/b7gRkv0cEa (`sRockD`), "Heart" https://poly.pizza/m/1yCRUwFnwX (`sHeart`), "Bush with Flowers" https://poly.pizza/m/U1ymDy8tbY (`sFlowerBush`)
+- **S. Paul Michael** — CC-BY 3.0: "Blue/White Beach Umbrella" https://poly.pizza/m/1BLLDjRdxoa (`sParasol`), "Teal Chaise Lounge Chair" https://poly.pizza/m/7DzApo8dST5 (`sLounger`)
+- **Sophie Kim** — CC-BY 3.0: "red lantern" https://poly.pizza/m/7PZhxLFiGc2 (`sLanternRed`)
+- **Yogoshimo 2.0** — CC-BY 3.0: "SeaSide Villa" https://poly.pizza/m/03rq-iA54uU (`sVilla`)
+- **Zsky** — CC-BY 3.0: "Statue" https://poly.pizza/m/JXmywADgSk (`sStatueRobe`), "Statue" https://poly.pizza/m/OoxOKtoXsO (`sStatueMary`)
+- **jeremy** — CC-BY 3.0: "Surfboard" https://poly.pizza/m/3js4cQ-O-p2 (`sSurfboard`)
+- **sirkitree** — CC-BY 3.0: "Carnival Booth" https://poly.pizza/m/4NizXJZsuO2 (`sBooth`)
+- **the_ normalgamer** — CC-BY 3.0: "beach ball" https://poly.pizza/m/4IwPTeOmq6c (`sBeachBall`)
+
+## 1.51 Berlin and Hamburg — pack `bund` (names g…), poly.pizza via `tools/polypizza2props.mjs <folder> bund`
+
+Licences and changes as in 1.50 above (the ICE, the tall ship, the horses… are repainted in the game).
+
+- **Alex Safayan** — CC-BY 3.0: "Storage Ship" https://poly.pizza/m/bzRjbJ74JCr (`gPort`), "Container Ship" https://poly.pizza/m/3AmDGcCu6Ll (`gContainerShip`)
+- **Alexandre Thomas (Ashtom)** — CC-BY 3.0: "Greek Temple" https://poly.pizza/m/cdMQnl19MB9 (`gTemple`)
+- **Anonymous** — CC-BY 3.0: "Hot dogs! Get your hot dogs!" https://poly.pizza/m/8n7WTYXqb2n (`gHotdogCart`)
+- **CreativeTrio** — CC0 1.0: "Church" https://poly.pizza/m/GHzPfvoyzX (`gChurchDark`)
+- **Ian MacGillivray** — CC-BY 3.0: "Big Top" https://poly.pizza/m/0TmXixFN81A (`gBigTop`)
+- **J-Toastie** — CC-BY 3.0: "Crane" https://poly.pizza/m/gCcpjaxFdv (`gTowerCrane`), "Building Red" https://poly.pizza/m/lbNz2dClar (`gBrickA`), "Greenhouse" https://poly.pizza/m/exys3emjr1 (`gGreenhouse`)
+- **Kay Lousberg** — CC0 1.0: "Arch" https://poly.pizza/m/uS8wgBVxOL (`gArch`)
+- **MaverickFX** — CC0 1.0: "Light House" https://poly.pizza/m/KRebJXIRb8 (`gLighthouse`)
+- **Max Hancock** — CC-BY 3.0: "Crane" https://poly.pizza/m/aZFdGwasy60 (`gHarborCrane`)
+- **Poly by Google** — CC-BY 3.0: "Radio tower" https://poly.pizza/m/44JZ7nNNy_x (`gTvTower`), "Bear" https://poly.pizza/m/4knUstaaX5C (`gBear`), "Bear" https://poly.pizza/m/a4hZyH8vVph (`gBear2`), "Lesser snow goose" https://poly.pizza/m/5d10ZQ9QzuS (`gSwan`), "Mallard duck" https://poly.pizza/m/frSLi6b6Vid (`gDuck`), "Car" https://poly.pizza/m/75h3mi6uHuC (`gTrabi`), "Car" https://poly.pizza/m/cvKjiD6ysLh (`gMini`), "Caravan" https://poly.pizza/m/77t77GQMubf (`gCaravan`), "Tugboat" https://poly.pizza/m/eEbXA8_6MeJ (`gTugOld`), "Cruise ship" https://poly.pizza/m/8dw7mnAVeVl (`gSteamer`), "Wind turbine" https://poly.pizza/m/8Tke6WIyZtg (`gWindTurbine`), "Church" https://poly.pizza/m/2-J0Y-8AQOG (`gChurchTower`), "Submarine" https://poly.pizza/m/8PgPdFGg3MO (`gSubmarine`), "Tram" https://poly.pizza/m/e9pQgEqPGir (`gTram`)
+- **Quaternius** — CC0 1.0: "Column Round" https://poly.pizza/m/n8ZvVFcJhl (`gColumn`), "Pedestal" https://poly.pizza/m/VE1kTjVgJf (`gPedestal`), "Horse" https://poly.pizza/m/qvTrSG9pZF (`gHorse`), "Horse Statue" https://poly.pizza/m/AK9CmjFnL6 (`gHorseStatue`), "Shipping Container" https://poly.pizza/m/dQXRtm5GbO (`gContainer`), "Sail Ship" https://poly.pizza/m/cIzO4MBPqI (`gTallShip`), "Geodesic Dome" https://poly.pizza/m/T7Ge6maWq4 (`gGlassDome`), "Town Center Second Age" https://poly.pizza/m/sPY1OPVCAX (`gFountain`)
+- **Some “Random” Person** — CC-BY 3.0: "TugBoat" https://poly.pizza/m/0C28iix4FPm (`gTug`)
+- **Yero Yeh** — CC-BY 3.0: "Cathedral" https://poly.pizza/m/5V3U0irP_Nm (`gDomCathedral`)
+- **Zsky** — CC-BY 3.0: "AngelStatue" https://poly.pizza/m/6v4CL0nKfT (`gAngel`), "Gazebo" https://poly.pizza/m/G4avnYChAA (`gGazebo`)
+- **jeremy** — CC-BY 3.0: "Bullet train" https://poly.pizza/m/b9NCKiXV0IZ (`gIce`), "Seal" https://poly.pizza/m/428MKgODp0H (`gSeal`)
+
+## 1.52 vehicles to ride — pack `rides` (names vh…), poly.pizza via `tools/polypizza2props.mjs <folder> rides`
+
+Licences and changes as in 1.50 above (flat colours, fewer triangles; the paintwork can be recoloured in the game).
+
+- **Jasmine Roberts** — CC-BY 3.0: "Vespa" https://poly.pizza/m/blGLclvvdEM (`vhVespa`)
+- **Thomas Saint Pierre (s1pierro)** — CC-BY 3.0: "low poly scooter" https://poly.pizza/m/awXCP7LUcz6 (`vhSwift`)
+- **Poly by Google** — CC-BY 3.0: "Scooter" https://poly.pizza/m/eHdEFPwUfCt (`vhCloud`), "Scooter" https://poly.pizza/m/9RqkkBOPNtd (`vhRetro`), "Motorcycle" https://poly.pizza/m/dse64pqMKAR (`vhSuper`), "Motorcycle" https://poly.pizza/m/5_MTCnqfUTr (`vhCruiser`), "Motorcycle" https://poly.pizza/m/cFvmALDjMKw (`vhCafe`), "Bicycle" https://poly.pizza/m/19VoUuA2pcN (`vhFix`), "Bicycle" https://poly.pizza/m/5pBoRkAPQk6 (`vhCity`), "Unicycle" https://poly.pizza/m/c4eT6ivB_Tm (`vhUni`), "Tricycle" https://poly.pizza/m/6jsXF2JOqfp (`vhTri`), "Hoverboard" https://poly.pizza/m/bc3IRfe17b1 (`vhHover`), "Convertible" https://poly.pizza/m/dggOiBLYyuR (`vhBreeze`), "Truck" https://poly.pizza/m/36sY8cTSgKL (`vhCliff`), "Jeep" https://poly.pizza/m/bSUF7N6ZGmn (`vhSunny`), "Van" https://poly.pizza/m/akcsFuPMt3b (`vhBoxVan`), "Taxi" https://poly.pizza/m/2Me_E4PMM5J (`vhCab`), "Tractor" https://poly.pizza/m/5TGoA5N14c5 (`vhTractor`), "Car" https://poly.pizza/m/csi46jKTLGH (`vhCute`), "Police Car" https://poly.pizza/m/edxXN7Fah1m (`vhCop`), "Schoolbus" https://poly.pizza/m/8xacyNqdJ3t (`vhSchool`), "Car" https://poly.pizza/m/75h3mi6uHuC (`vhTrabi`), "Car" https://poly.pizza/m/cvKjiD6ysLh (`vhMini`)
+- **MiniPoly** — CC-BY 3.0: "Bike" https://poly.pizza/m/DN6DCPopeH (`vhMint`)
+- **Zsky** — CC-BY 3.0: "Military Motorbike" https://poly.pizza/m/9SwnIlPjNv (`vhScout`), "Bike" https://poly.pizza/m/NHjJnFYYCc (`vhFat`), "Jeep" https://poly.pizza/m/AcSdGGrgYP (`vhJeep`), "Go Kart" https://poly.pizza/m/MkByxZCSMA (`vhKart`), "Truck" https://poly.pizza/m/EWp0hGvZPV (`vhUnimog`)
+- **jeremy** — CC-BY 3.0: "Motorcycle" https://poly.pizza/m/0lBe-ApqJs4 (`vhPatrol`), "Bicycle" https://poly.pizza/m/axc03j3xKfz (`vhRace`), "Scooter" https://poly.pizza/m/aQ_Us04oiz1 (`vhKick`), "Van" https://poly.pizza/m/9hUUD2DWk1v (`vhMiniBus`)
+- **Paul Spooner** — CC-BY 3.0: "Motorcycle, Suzuki SV650" https://poly.pizza/m/1yfyze7uGxS (`vhNaked`)
+- **AliceCassie** — CC0 1.0: "Cartoony Purple Motorcycle" https://poly.pizza/m/j20srJUjpB (`vhPurple`)
+- **Kenney** — CC0 1.0: "Skateboard" https://poly.pizza/m/TyiZbm5TNL (`vhBoard`)
+- **Alex Safayan** — CC-BY 3.0: "Long board (Skateboard)" https://poly.pizza/m/9ARtBYmBKs- (`vhLong`)
+- **Thomas van iseghem (Superthomyboy)** — CC-BY 3.0: "Complete Skateboard" https://poly.pizza/m/3C0mzQB3obs (`vhPink`)
+- **Ignition Labs** — CC-BY 3.0: "CAR Model" https://poly.pizza/m/5zUWP5UsLg- (`vhLightning`)
+- **David Sirera** — CC-BY 3.0: "Dodge Charger" https://poly.pizza/m/4b80hRVxqvv (`vhCharger`), "Rolls Royce" https://poly.pizza/m/3DtJTlxgO_U (`vhRoyal`), "DeLorean DMC-12" https://poly.pizza/m/1uZKezeldGG (`vhFuture`)
+- **IvOfficial** — CC-BY 3.0: "Toyota AE86" https://poly.pizza/m/ZEFWmOPSgh (`vhDrift`)
+- **PuKkBuMXDD** — CC-BY 3.0: "Ferrari F40" https://poly.pizza/m/RTwim9bhNd (`vhF`), "Generic Van" https://poly.pizza/m/BbRojf2v3H (`vhCargo`)
+- **Don Carson** — CC-BY 3.0: "Old Truck" https://poly.pizza/m/bkSACPrC0Ej (`vhOldTruck`)
+- **Gilang Romadhan** — CC-BY 3.0: "Jeep" https://poly.pizza/m/etWba3RYzmi (`vhMonster`)
+- **sugamo** — CC-BY 3.0: "Truck" https://poly.pizza/m/fbDxapxkwY9 (`vhCyber`)
+- **Quaternius** — CC0 1.0: "Pickup Truck" https://poly.pizza/m/qn4grQgHm8 (`vhPickup`)
+- **madtrollstudio** — CC-BY 3.0: "RV" https://poly.pizza/m/zrqfTP5xNh (`vhHome`)
+- **scaranto** — CC0 1.0: "Racing car" https://poly.pizza/m/EMcTJiXibv (`vhFormula`)
+- **Eric Wilson** — CC-BY 3.0: "Golf cart" https://poly.pizza/m/cHsYy--qKC0 (`vhGolf`)
+- **yang leo** — CC-BY 3.0: "Open Truck" https://poly.pizza/m/a9BBXYUpw2g (`vhSnack`)
+- **Ivan Klus** — CC-BY 3.0: "Fire Truck" https://poly.pizza/m/7iHJ519SwxG (`vhFire`)
+- **Felipe Lujan-Bear** — CC-BY 3.0: "cartoon banana car" https://poly.pizza/m/1RjuCX8gI9w (`vhBanana`)
+- **Muhammad Reyhan** — CC-BY 3.0: "Terrano" https://poly.pizza/m/fWGNi96ckzn (`vhTerra`)
+
+The 22 fabric prints added in 1.52 (`src/assets/patterns`) and all clothes are original work.

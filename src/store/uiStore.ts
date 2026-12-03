@@ -13,7 +13,7 @@ export type Panel =
   | { type: 'ending' }
   | { type: 'map' }
   | { type: 'phone' }
-  | { type: 'create' }
+  | { type: 'create'; step?: 'city' }
   | { type: 'secret'; id: string }
   /** 1.34 Tiệm vàng (systems/gold.ts). */
   | { type: 'gold'; mode: 'buy' | 'sell' }
@@ -30,6 +30,11 @@ export type Panel =
   | { type: 'ubahn'; gleis: 1 | 2 }
   /** 1.49 MVV ticket machine: day / week / month passes. */
   | { type: 'tickets' }
+  /** 1.50 domestic flights at the airport (ui/DomesticPanel.tsx). */
+  | { type: 'domestic' }
+  /** 1.51 Germany: choose the city to live in (ui/DeCityPanel.tsx), ICE / plane between the cities (ui/IcePanel.tsx). */
+  | { type: 'deCity' }
+  | { type: 'ice' }
 
 /** Full-screen fade between scenes, with an optional caption ("✈ Bay sang Đức…"). */
 export interface Transition {

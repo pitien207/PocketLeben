@@ -3,6 +3,7 @@ import type { ShapeItem } from '../../scenes/shared/Shapes'
 import { lightness } from './face'
 import { shoeShapes, torsoShapes } from './cloth'
 import { hairShapes } from './hair'
+import { moreAccessory, MORE_HATS } from './hatsMore'
 import { B, FORE, HEAD_R as R } from './rig'
 
 /**
@@ -21,6 +22,8 @@ const v3 = (x: number, y: number, z: number): [number, number, number] => [x, y,
 // --- Hats & face accessories ---------------------------------------------------------------
 export function accessory(o: Outfit): ShapeItem[] {
   const acc = o.accent
+  const more = moreAccessory(o)
+  if (more) return more
   switch (o.accessory) {
     case 'nonLa': // conical hat with a strap
       return [
@@ -202,7 +205,7 @@ const POLE: ShapeItem[] = (() => {
  * shoes. Arms and legs themselves are skinned tubes (cloth.ts `limbGeometries`).
  */
 export function bodyParts(o: Outfit, carry: Carry, k = 1): [number, ShapeItem[]][] {
-  const hat = !!o.accessory && ['nonLa', 'helmet', 'beanie', 'cap', 'tyrolean', 'beret', 'bucketHat', 'strawHat'].includes(o.accessory)
+  const hat = !!o.accessory && ['nonLa', 'helmet', 'beanie', 'cap', 'tyrolean', 'beret', 'bucketHat', 'strawHat', ...MORE_HATS].includes(o.accessory)
   const head: ShapeItem[] = [...hairShapes(o, hat, k), ...accessory(o)]
   const torso = torsoShapes(o, k)
   if (carry === 'pole') torso.push(...POLE)

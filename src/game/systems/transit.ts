@@ -3,8 +3,10 @@ import {
   BUS_STOPS,
   busLineOf,
   busSpawnKey,
-  U_GLEIS,
+  TRANSIT_BRAND,
   U_STATIONS,
+  uPlace,
+  uRouteOf,
   uSpawnKey,
   uStationsAhead,
   type BusStopId,
@@ -24,7 +26,7 @@ import { travelTo } from './travel'
 import { dismount, rideHooks, useRide } from './vehicles'
 
 /**
- * 1.48 Buses (Hà Nội, München) and the München U-Bahn (data/transit.ts).
+ * 1.48 Buses and the U-Bahn (München), 1.52 also buses, U-Bahn and S-Bahn in Berlin and Hamburg (data/transit.ts).
  * - Trains run on a clock (real seconds, `transitClock.offset` for tests): every `trainPeriod` a train comes into each
  *   platform, stands with open doors, leaves. Platform 2 runs half a period later. You board while the doors are open.
  * - Buses: each stop has its own bus (shared/BusStops.tsx drives it and writes `busRuntime`); you board while it waits.
@@ -63,9 +65,10 @@ export function trainAt(g: Gleis, t = transitNow()): TrainState {
   const cycle = Math.floor(tt / P)
   const local = ((tt % P) + P) % P
   const dir = gleisDir(g)
-  const ends = U_GLEIS[g].ends
-  const end = ends[((cycle % 2) + 2) % 2]
-  const next = ends[(((cycle + 1) % 2) + 2) % 2]
+  const ends = uRouteOf(currentStation()).ends[g]
+  const n = ends.length
+  const end = ends[((cycle % n) + n) % n]
+  const next = ends[(((cycle + 1) % n) + n) % n]
   const standEnd = c.trainArrive + c.trainDwell
   if (local < c.trainArrive) {
     const e = local / c.trainArrive
@@ -98,7 +101,14 @@ export const currentStation = (): UStationId => {
 
 const fareEur = () => CONFIG.transit.fareEur
 
-// --- MVV passes (1.49): bought at a Fahrkartenautomat (U-Bahn platform, bus stops in München) -------------------------
+/** 1.52 the transport company where you are (the station's city when you are on a platform). */
+export function transitBrand() {
+  const scene = useWorld.getState().scene
+  if (scene === 'ubahn') return TRANSIT_BRAND[uRouteOf(currentStation()).scene]
+  return TRANSIT_BRAND[scene === 'berlin' || scene === 'hamburg' ? scene : 'germany']
+}
+
+// --- Passes (1.49, 1.52 valid in all three German cities): bought at a Fahrkartenautomat (platform, bus stops) -------------------------
 
 export type PassKind = keyof typeof CONFIG.transit.passes
 export const PASS_NAMES: Record<PassKind, { de: string; vi: string }> = {
@@ -126,7 +136,7 @@ function buyPass(arg?: string) {
   bumpFlag('stats.passesBought')
   playSfx('till')
   const left = from + def.days - 1 - today
-  say({ vi: `Đã mua ${PASS_NAMES[kind].vi} (${PASS_NAMES[kind].de}) — đi U-Bahn và xe buýt miễn phí ${left === 0 ? 'đến hết hôm nay' : `thêm ${left} ngày nữa`}.`, en: `Bought a ${PASS_NAMES[kind].de}.` }, 'good')
+  say({ vi: `Đã mua ${PASS_NAMES[kind].vi} (${PASS_NAMES[kind].de}) — đi U-Bahn, S-Bahn và xe buýt miễn phí ở cả ba thành phố Đức ${left === 0 ? 'đến hết hôm nay' : `thêm ${left} ngày nữa`}.`, en: `Bought a ${PASS_NAMES[kind].de}.` }, 'good')
   return true
 }
 
@@ -135,7 +145,7 @@ function openMachine() {
   return true
 }
 
-/** The ticket of one ride in München: free with a valid pass, else a single ticket. */
+/** The ticket of one ride in Germany: free with a valid pass, else a single ticket. */
 function payRideDe(): boolean {
   if (hasPass()) return true
   return payFare(fareEur())
@@ -168,20 +178,36 @@ function offTheBike(): boolean {
 }
 
 function ubahnEnter(arg?: string) {
-  const id = arg as UStationId
-  const st = U_STATIONS[id]
-  if (!st) return false
+  // arg = the entrance (place); an old save standing at a station keeps its line when it can
+  const place = uPlace(arg ?? '')
+  if (!place) return false
   if (!offTheBike()) return false
+  const at = currentStation()
+  const id = place.stations.includes(at) ? at : place.stations[0]
+  const st = U_STATIONS[id]
+  const kind = `${uRouteOf(id).kind}-Bahn`
   setFlag('ubahn.at', id)
   playSfx('door')
-  travelTo('ubahn', 'default', { minutes: 1, label: { vi: `U-Bahn ${st.name}`, en: `U-Bahn ${st.name}`, de: `U-Bahn ${st.name}` } })
+  travelTo('ubahn', 'default', { minutes: 1, label: { vi: `${kind} ${st.name}`, en: `${kind} ${st.name}`, de: `${kind} ${st.name}` } })
   return true
 }
 
 function ubahnExit() {
   const id = currentStation()
   playSfx('door')
-  travelTo('germany', uSpawnKey(id), { minutes: 1, label: { vi: U_STATIONS[id].exit, en: U_STATIONS[id].exit, de: U_STATIONS[id].exit } })
+  travelTo(uRouteOf(id).scene, uSpawnKey(U_STATIONS[id].place), { minutes: 1, label: { vi: U_STATIONS[id].exit, en: U_STATIONS[id].exit, de: U_STATIONS[id].exit } })
+  return true
+}
+
+/** 1.52 Umsteigen: up and over to the platform of another line of the same station. */
+function ubahnChange(arg?: string) {
+  const to = arg as UStationId
+  const here = U_STATIONS[currentStation()]
+  if (!(to in U_STATIONS) || U_STATIONS[to].place !== here.place || to === here.id) return false
+  const r = uRouteOf(to)
+  const lines = Object.keys(r.colors).join(' / ')
+  playSfx('door')
+  travelTo('ubahn', 'default', { minutes: 2, label: { vi: `Đổi sang ${lines}`, en: `Change to ${lines}`, de: `Umsteigen: ${lines}` }, onArrive: () => setFlag('ubahn.at', to) })
   return true
 }
 
@@ -285,6 +311,7 @@ function busGo(arg?: string) {
 registerActions({
   'ubahn.enter': ubahnEnter,
   'ubahn.exit': ubahnExit,
+  'ubahn.change': ubahnChange,
   'ubahn.board': ubahnBoard,
   'ubahn.go': ubahnGo,
   'bus.board': busBoard,

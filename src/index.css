@@ -800,3 +800,10 @@ textarea {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* 1.50 the plane on the ticket strip of the flight film */
+@keyframes flight-dot {
+  from { left: 0; }
+  to { left: calc(100% - 1.75rem); }
+}
+.flight-dot { animation: flight-dot 2.9s ease-in-out forwards; }

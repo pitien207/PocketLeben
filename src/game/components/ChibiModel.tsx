@@ -277,6 +277,9 @@ export function buildChibiRig(o: Outfit, detail: ChibiDetail = 'high') {
   rig.bones[B.foreL].rotation.set(-0.25, 0, 0)
   rig.bones[B.armR].rotation.set(0.05, 0, -0.22)
   rig.bones[B.foreR].rotation.set(-0.25, 0, 0)
+  // empty hands
+  rig.bones[B.glass].scale.setScalar(0.0001)
+  rig.bones[B.fan].scale.setScalar(0.0001)
   rig.group.updateMatrixWorld(true)
   return {
     group: rig.group,
@@ -284,6 +287,10 @@ export function buildChibiRig(o: Outfit, detail: ChibiDetail = 'high') {
       rig.skeleton.dispose()
       rig.faceMaterial.dispose()
       rig.printMaterial?.dispose()
+      // 1.52 a picture is taken once: its meshes are not kept (hundreds of clothes can be tried on)
+      const g = geometryCache.get(key)
+      if (g) for (const part of Object.values(g)) (part as { dispose?: () => void } | null)?.dispose?.()
+      geometryCache.delete(key)
     },
   }
 }

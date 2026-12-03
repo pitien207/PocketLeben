@@ -1,5 +1,6 @@
 import type { Localized } from '../../i18n/localized'
 import type { SceneId } from '../../store/worldStore'
+import { BERLIN_MAP, DANANG_MAP, HAMBURG_MAP, SAIGON_MAP } from './cities/cityMaps'
 import { EATERY_DEFS, EATERY_IDS } from '../../data/eateries'
 import { EATERIES } from './VietnamStreet/layout'
 import { ALTES_RATHAUS, BRIDGES, CHIN_TURM, DIANATEMPEL, EISBACH, FELDHERRNHALLE, FRAUENKIRCHE, FRIEDENSENGEL, FUZO, GARTEN, HAUS_DER_KUNST, HBF, HOFBRAEU, HOFGARTEN, ISAR, LINDEN, LMU, LUDWIG, MAIBAUM, MARIENPLATZ, MARIENSAEULE, MAXSTR, MONOPTEROS, MUC, PRINZ, RATHAUS, RESIDENZ, ROW_FN, ROW_MS, ROW_N1, SIEGESTOR, STACHUS, THEATINER, UNI_FOUNTAINS, VIKTUALIEN } from './GermanyStreet/mucLayout'
@@ -178,6 +179,11 @@ export const SCENE_MAPS: Partial<Record<SceneId, SceneMap>> = {
       ...EATERY_LABELS,
     ],
   },
+  // 1.50 the other Vietnamese cities (scenes/cities/cityMaps.ts)
+  danang: DANANG_MAP,
+  saigon: SAIGON_MAP,
+  berlin: BERLIN_MAP,
+  hamburg: HAMBURG_MAP,
   // 1.44 München (scenes/GermanyStreet/munich.ts): Lindenstraße + the city round it
   germany: {
     bounds: { minX: MUC.minX - 1, maxX: MUC.maxX + 1, minZ: MUC.minZ - 1, maxZ: MUC.maxZ + 1 },

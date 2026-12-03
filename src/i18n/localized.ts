@@ -11,8 +11,15 @@ export interface Localized {
   de?: string
 }
 
+/** 1.50 story texts follow the city you are in (systems/city.ts): Hà Nội place names are rewritten elsewhere. */
+let textFilter: (s: string) => string = (s) => s
+export const setTextFilter = (fn: (s: string) => string) => {
+  textFilter = fn
+}
+export const filterText = (s: string) => textFilter(s)
+
 export function localize(text: Localized, language: Language): string {
-  return text[language] ?? text.en ?? text.vi
+  return textFilter(text[language] ?? text.en ?? text.vi)
 }
 
 export function useLocalize() {

@@ -1,4 +1,6 @@
 import { CONFIG } from '../../data/config'
+import { isCityScene } from '../../data/cities'
+import { isDeScene } from '../../data/deCities'
 import type { Condition } from '../../data/conditions'
 import { useFlags } from '../../store/flagsStore'
 import { usePlayer } from '../../store/playerStore'
@@ -61,7 +63,8 @@ export function check(c: Condition | undefined): boolean {
   }
   if ('money' in c) return usePlayer.getState().money >= c.money
   if ('energy' in c) return usePlayer.getState().energy >= c.energy
-  if ('scene' in c) return useWorld.getState().scene === c.scene
+  // 1.50 'vietnam' in the story data = the street of any Vietnamese city
+  if ('scene' in c) return useWorld.getState().scene === c.scene || (c.scene === 'vietnam' && isCityScene(useWorld.getState().scene)) || (c.scene === 'germany' && isDeScene(useWorld.getState().scene))
   if ('country' in c) return SCENES[useWorld.getState().scene].country === c.country
   if ('test' in c) return tests.get(c.test)?.() ?? false
   if ('hourBetween' in c) {

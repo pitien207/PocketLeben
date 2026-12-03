@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import type { Group } from 'three'
-import { SHOP_VEHICLES, VEHICLES, type VehicleDef, type VehicleId } from '../data/vehicles'
+import { currencyOfVehicle, marketOf, SHOP_VEHICLES, VEHICLES, type VehicleDef, type VehicleId } from '../data/vehicles'
+import { PAINTS } from '../data/vehiclesMore'
 import { VehicleMesh } from '../game/components/PlayerVehicle'
 import { vehicleSize } from '../game/scenes/shared/ownVehicles'
-import { buyVehicle, chooseVehicle, currentVehicle, fuelOf, mount, ownedVehicles, ownsVehicle, plateOf, resaleOf, rideAllowed, sellVehicle, toggleRide, useRide } from '../game/systems/vehicles'
+import { buyVehicle, chooseVehicle, currentVehicle, fuelOf, marketHere, mount, ownedHere, ownsVehicle, paintIndex, paintOf, paintPrice, paintVehicle, plateOf, resaleOf, rideAllowed, sellVehicle, toggleRide, useRide } from '../game/systems/vehicles'
 import { hornFor, playSfx } from '../game/systems/audio'
 import { formatMoney } from '../i18n/format'
 import { useT } from '../i18n'
@@ -21,25 +22,35 @@ import { Sheet } from './Sheet'
 import { Money } from './kit/Amount'
 import { Tabs } from './kit/Tabs'
 import { useIsTouch } from './useIsTouch'
+import { useVehicleShot } from './vehicleShot'
 
 /**
  * 1.35 Showroom Xe Phố Cổ (panel `vehicles`): a turntable preview of the chosen vehicle, the list by tab
  * (two-wheelers / cars / mine), buy (tap twice), choose, sell back (tap twice). Plus the ride button.
  */
 
-type Tab = 'bikes' | 'cars' | 'mine'
+type Tab = 'cycles' | 'bikes' | 'cars' | 'mine'
+const TAB_KIND = { cycles: 'bicycle', bikes: 'motorbike', cars: 'car' } as const
+
+/** A photo of the vehicle (its icon until the photo is there). */
+function Photo({ def }: { def: VehicleDef }) {
+  const url = useVehicleShot(def, paintOf(def.id))
+  return url ? <img src={url} alt="" draggable={false} className="h-10 w-14 shrink-0 object-contain" /> : <Icon3d name={def.icon} className="mx-3 h-7 w-7 shrink-0" />
+}
 
 /** The vehicle turning slowly on its stand. */
-function Turntable({ def }: { def: VehicleDef }) {
+function Turntable({ def, color }: { def: VehicleDef; color: string | null }) {
   const g = useRef<Group>(null)
+  const [w, , l] = vehicleSize(def)
+  const r = Math.max(0.5, Math.hypot(w, l) / 2 + 0.1)
   useFrame((_, dt) => {
     if (g.current) g.current.rotation.y += Math.min(dt, 0.1) * 0.6
   })
   return (
     <group ref={g} rotation={[0, -0.7, 0]}>
-      <VehicleMesh def={def} shadows={false} />
+      <VehicleMesh def={def} color={color} shadows={false} />
       <mesh position={[0, -0.03, 0]}>
-        <cylinderGeometry args={[def.kind === 'car' ? 2.2 : 1.05, def.kind === 'car' ? 2.3 : 1.1, 0.06, 40]} />
+        <cylinderGeometry args={[r, r * 1.05, 0.06, 40]} />
         <meshLambertMaterial color="#e9e2d4" />
       </mesh>
     </group>
@@ -63,25 +74,26 @@ function FrameCamera({ d, look }: { d: number; look: number }) {
   return null
 }
 
-function Preview({ def }: { def: VehicleDef }) {
+function Preview({ def, color }: { def: VehicleDef; color: string | null }) {
   const [w, h, l] = vehicleSize(def)
   const r = Math.hypot(w / 2, h / 2, l / 2)
   const d = (r / Math.tan(((PREVIEW_FOV / 2) * Math.PI) / 180)) * 1.08
   const look = h * 0.45
   return (
-    <div className="relative h-36 overflow-hidden rounded-2xl bg-linear-to-b from-[#fdf6e6] to-[#f1dcb6] shadow-[inset_0_0_0_2px_#e6c99a] short:h-28 land:h-44" data-testid="veh-preview">
+    <div className="relative h-36 w-full overflow-hidden rounded-2xl bg-linear-to-b from-[#fdf6e6] to-[#f1dcb6] shadow-[inset_0_0_0_2px_#e6c99a] short:h-28 land:h-44" data-testid="veh-preview">
       <Canvas dpr={[1, 1.5]} camera={{ position: [0, look + d * 0.34, d * 0.94], fov: PREVIEW_FOV }} gl={{ antialias: true, alpha: true }}>
         <FrameCamera d={d} look={look} />
         <hemisphereLight args={['#fff6e0', '#a08870', 1.6]} />
         <directionalLight position={[3, 5, 4]} intensity={1.6} />
-        <Turntable def={def} />
+        <Turntable def={def} color={color} />
       </Canvas>
     </div>
   )
 }
 
 /** 1.49 list prices short ("420 tr", "2,1 tỷ") — the full number spilled out of the small cards on phones. */
-function shortPrice(v: number): string {
+function shortPrice(v: number, currency: 'VND' | 'EUR'): string {
+  if (currency === 'EUR') return formatMoney(v, 'EUR')
   const f = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 1 })
   if (v >= 1e9) return `${f(v / 1e9)} tỷ`
   if (v >= 1e6) return `${f(v / 1e6)} tr`
@@ -111,14 +123,17 @@ export function VehicleShop() {
   useRide((s) => s.riding)
   const [tab, setTab] = useState<Tab>('bikes')
   const [pick, setPick] = useState<VehicleId>('ongVang')
+  const [tryPaint, setTryPaint] = useState<number | null>(null)
+  const market = marketHere()
   const [confirm, setConfirm] = useState<string | null>(null)
   const open = panel?.type === 'vehicles'
 
   useEffect(() => {
     if (!open) return
-    const mine = ownedVehicles()
+    const mine = ownedHere()
     setTab(mine.length ? 'mine' : 'bikes')
-    setPick(mine.length ? (currentVehicle()?.id ?? mine[0].id) : 'ongVang')
+    setPick(mine.length ? (currentVehicle()?.id ?? mine[0].id) : (SHOP_VEHICLES.find((v) => marketOf(v) === marketHere() && v.kind === 'motorbike')?.id ?? 'ongVang'))
+    setTryPaint(null)
     setConfirm(null)
   }, [open])
   useEffect(() => {
@@ -128,16 +143,21 @@ export function VehicleShop() {
   }, [confirm])
 
   if (!open) return null
-  const owned = ownedVehicles()
-  const list = tab === 'mine' ? owned : SHOP_VEHICLES.filter((v) => (tab === 'cars' ? v.kind === 'car' : v.kind !== 'car'))
+  const owned = ownedHere()
+  const listOf = (id: Tab) => (id === 'mine' ? owned : SHOP_VEHICLES.filter((v) => marketOf(v) === market && v.kind === TAB_KIND[id]))
+  const list = listOf(tab)
   const def = VEHICLES[pick]
   const mine = ownsVehicle(def.id)
   const isCurrent = currentVehicle()?.id === def.id
-  const short = currency !== 'VND' || def.price > money
+  const cur = currencyOfVehicle(def)
+  const short = currency !== cur || def.price > money
+  const paint = tryPaint ?? paintIndex(def.id)
+  const color = PAINTS[paint - 1] ?? null
   const fuel = Math.round(fuelOf(def.id) * 100)
 
   const choose = (id: VehicleId) => {
     setPick(id)
+    setTryPaint(null)
     setConfirm(null)
     playSfx('click')
   }
@@ -162,20 +182,21 @@ export function VehicleShop() {
     }
     setConfirm(null)
     if (sellVehicle(def.id)) {
-      const rest = ownedVehicles()
+      const rest = ownedHere()
       if (rest.length) setPick(rest[0].id)
       else setTab('bikes')
     }
   }
 
   const tabs: [Tab, string][] = [
+    ['cycles', t('vehicles.tabCycles')],
     ['bikes', t('vehicles.tabBikes')],
     ['cars', t('vehicles.tabCars')],
     ['mine', `${t('vehicles.tabMine')} (${owned.length})`],
   ]
 
   return (
-    <Sheet title={t('vehicles.title')} icon="motor-scooter" onClose={closePanel}>
+    <Sheet title={market === 'de' ? 'Auto & Rad' : t('vehicles.title')} icon="motor-scooter" onClose={closePanel}>
       <div className="mb-2 flex items-center justify-center gap-1.5 text-sm font-bold">
         {t('shop.yourMoney')}:
         <CoinIcon className="text-lg" />
@@ -186,26 +207,28 @@ export function VehicleShop() {
       <Tabs
         value={tab}
         size="sm"
+        scroll
         className="mb-2"
         items={tabs.map(([id, label]) => ({ id, label, testId: `veh-tab-${id}` }))}
         onChange={(id) => {
           if (id === tab) return
           setTab(id)
           setConfirm(null)
-          const first = id === 'mine' ? owned[0] : SHOP_VEHICLES.find((v) => (id === 'cars' ? v.kind === 'car' : v.kind !== 'car'))
+          const first = listOf(id)[0]
+          setTryPaint(null)
           if (first) setPick(first.id)
         }}
       />
 
-      <div className="land:grid land:grid-cols-[1fr_1fr] land:gap-3">
-        <div>
-          <Preview def={def} />
+      <div className="land:grid land:grid-cols-[minmax(0,4fr)_minmax(0,5fr)] land:gap-3">
+        <div className="min-w-0">
+          <Preview def={def} color={color} />
           <div className="mt-1.5 px-1">
             <div className="flex items-baseline justify-between gap-2">
               <h3 className="text-base leading-tight font-extrabold" data-testid="veh-name">
                 {localize(def.name)}
               </h3>
-              <span className="shrink-0 font-display text-sm font-extrabold tabular-nums">{formatMoney(def.price, 'VND')}</span>
+              <span className="shrink-0 font-display text-sm font-extrabold tabular-nums">{formatMoney(def.price, cur)}</span>
             </div>
             <p className="text-[12.5px] leading-snug text-ink/80">{localize(def.blurb)}</p>
             <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] font-bold">
@@ -224,14 +247,36 @@ export function VehicleShop() {
                 </span>
               )}
             </p>
+            {mine && !def.borrowed && (
+              <div className="mt-1.5" data-testid="veh-paint">
+                <div className="flex flex-wrap items-center gap-1">
+                  {[0, ...PAINTS.map((_, i) => i + 1)].map((i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      aria-label={i ? `Màu ${i}` : 'Màu gốc'}
+                      data-testid={`veh-paint-${i}`}
+                      onClick={() => setTryPaint(i)}
+                      className={`h-6 w-6 rounded-full border-2 ${paint === i ? 'border-lacquer ring-2 ring-gold' : 'border-outline/50'}`}
+                      style={{ background: i ? PAINTS[i - 1] : `linear-gradient(135deg, ${def.color} 50%, #fff 50%)` }}
+                    />
+                  ))}
+                </div>
+                {paint !== paintIndex(def.id) && (
+                  <button type="button" data-testid="veh-paint-ok" onClick={() => paintVehicle(def.id, paint) && setTryPaint(null)} className="mt-1 w-full rounded-xl btn-jade py-1.5 text-sm font-black">
+                    {paint ? `Sơn màu này · ${formatMoney(paintPrice(def), cur)}` : 'Trả về màu gốc · miễn phí'}
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
-        <div className="mt-2 land:mt-0">
+        <div className="mt-2 min-w-0 land:mt-0">
           {list.length === 0 ? (
             <p className="rounded-2xl bg-white/70 p-3 text-center text-sm font-bold text-ink/70">{t('vehicles.none')}</p>
           ) : (
-            <ul className="grid grid-cols-2 gap-1.5">
+            <ul className="grid max-h-[38vh] grid-cols-2 content-start gap-1.5 ui-scroll overflow-y-auto pr-0.5 land:max-h-[50vh] short:max-h-[34vh]">
               {list.map((v) => (
                 <li key={v.id}>
                   <button
@@ -242,12 +287,11 @@ export function VehicleShop() {
                       v.id === pick ? 'bg-cream shadow-[inset_0_0_0_2.5px_var(--color-outline)]' : 'bg-white/75 shadow-[inset_0_0_0_2px_#f1dcb6]'
                     }`}
                   >
-                    <Icon3d name={v.icon} className="h-7 w-7 shrink-0" />
+                    <Photo def={v} />
                     <span className="min-w-0">
-                      <span className="block truncate text-[12px] leading-tight font-extrabold">{localize(v.name)}</span>
-                      <span className="block truncate text-[11px] font-bold text-ink/65 tabular-nums" title={formatMoney(v.price, 'VND')}>{ownsVehicle(v.id) ? t('vehicles.owned') : shortPrice(v.price)}</span>
+                      <span className="line-clamp-2 text-[12px] leading-tight font-extrabold">{localize(v.name)}</span>
+                      <span className="block truncate text-[11px] font-bold text-ink/65 tabular-nums" title={formatMoney(v.price, currencyOfVehicle(v))}>{ownsVehicle(v.id) ? t('vehicles.owned') : shortPrice(v.price, currencyOfVehicle(v))}</span>
                     </span>
-                    <span className="absolute top-0.5 right-1 h-2.5 w-2.5 rounded-full border border-outline" style={{ background: v.color }} />
                   </button>
                 </li>
               ))}
@@ -262,7 +306,7 @@ export function VehicleShop() {
                 onClick={buy}
                 className={`flex w-full items-center justify-center gap-1 rounded-xl py-2 text-sm font-black active:translate-y-1 active:shadow-none ${short ? 'bg-ink/15 text-ink/50' : 'btn-lacquer'}`}
               >
-                {confirm === `buy-${def.id}` ? t('vehicles.confirmBuy') : short ? t('vehicles.short', { amount: formatMoney(Math.max(0, def.price - (currency === 'VND' ? money : 0)), 'VND') }) : `${t('vehicles.buy')} · ${formatMoney(def.price, 'VND')}`}
+                {confirm === `buy-${def.id}` ? t('vehicles.confirmBuy') : short ? t('vehicles.short', { amount: formatMoney(Math.max(0, def.price - (currency === cur ? money : 0)), cur) }) : `${t('vehicles.buy')} · ${formatMoney(def.price, cur)}`}
               </button>
             )}
             {mine && (
@@ -284,12 +328,12 @@ export function VehicleShop() {
                 </button>
                 {!def.borrowed && (
                 <button type="button" data-testid="veh-sell" onClick={sell} className="rounded-xl bg-cream py-2 text-sm font-black shadow-[inset_0_0_0_2px_var(--color-outline)] active:translate-y-0.5">
-                  {confirm === `sell-${def.id}` ? t('vehicles.confirmSell') : `${t('vehicles.sell')} · ${formatMoney(resaleOf(def), 'VND')}`}
+                  {confirm === `sell-${def.id}` ? t('vehicles.confirmSell') : `${t('vehicles.sell')} · ${formatMoney(resaleOf(def), cur)}`}
                 </button>
                 )}
               </div>
             )}
-            <p className="text-center text-[11px] leading-snug font-bold text-ink/60">{t('vehicles.hint')}</p>
+            <p className="text-center text-[11px] leading-snug font-bold text-ink/60">{market === 'de' ? t('vehicles.hintDe') : t('vehicles.hint')}</p>
           </div>
         </div>
       </div>

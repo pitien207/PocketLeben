@@ -12,6 +12,9 @@ import { bumpFlag, flagNumber, getFlag, registerTests, setFlag } from './conditi
 import { goToSleep, pay } from './effects'
 import { canSleep, formatClock, spendTime, weekdayIndex } from './time'
 import { decodeSlot, TERMIN_CANCELLED } from './termin'
+import { DE_CITIES } from '../../data/deCities'
+import { deAway, deCity, deHomeScene, deStreet } from './deCity'
+import { say } from './say'
 import { travelTo } from './travel'
 
 /**
@@ -43,6 +46,11 @@ function hostel() {
 }
 
 function viewWg() {
+  if (deAway()) {
+    playSfx('wrong')
+    say({ vi: `Phòng của bạn ở ${DE_CITIES[deCity()].name.vi}. Ra ga đi ICE về nhé!`, en: `You live in ${DE_CITIES[deCity()].name.en}.` }, 'info')
+    return false
+  }
   travelTo('wg', 'default', { minutes: 5 })
   playSfx('door')
   return true
@@ -69,7 +77,7 @@ function wgCasting() {
 }
 
 function leaveWg() {
-  travelTo('germany', 'wg', { minutes: 5 })
+  travelTo(deHomeScene(), 'wg', { minutes: 5 })
   playSfx('door')
   return true
 }
@@ -106,7 +114,7 @@ function enterBuergeramt() {
 }
 
 function leaveBuergeramt() {
-  travelTo('germany', 'buergeramt', { minutes: 5 })
+  travelTo(deStreet(), 'buergeramt', { minutes: 5 })
   playSfx('door')
   return true
 }
@@ -218,7 +226,8 @@ function buyTicket() {
 
 /** Ride the tram. No valid ticket? A ticket inspector may be on board… */
 function tram(arg?: string) {
-  const dest = arg === 'careHome' || arg === 'university' ? arg : 'germany'
+  const home = arg !== 'careHome' && arg !== 'university'
+  const dest = arg === 'careHome' || arg === 'university' ? arg : deStreet()
   if (!ticketValid()) {
     bumpFlag('stats.schwarzfahren')
     if (Math.random() < g.fareCheckChance) {
@@ -227,9 +236,9 @@ function tram(arg?: string) {
       pushToast('toast.fareFine', 'bad', { fine: g.fareDodgeFine })
     }
   }
-  travelTo(dest, dest === 'germany' ? 'tram' : 'default', {
+  travelTo(dest, home ? 'tram' : 'default', {
     minutes: g.tramMinutes,
-    label: dest === 'germany' ? { vi: 'Về Lindenstraße', en: 'Back to Lindenstraße', de: 'Zurück zur Lindenstraße' } : undefined,
+    label: home ? { vi: 'Về Lindenstraße', en: 'Back to Lindenstraße', de: 'Zurück zur Lindenstraße' } : undefined,
   })
   playSfx('door')
   return true

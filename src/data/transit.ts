@@ -1,16 +1,21 @@
 import type { Localized } from '../i18n/localized'
+import type { DeScene } from './deCities'
 
 /**
- * 1.48 Getting round the city: bus stops in Hà Nội and München (one line each, ride to any other stop of the line) and the
- * München U-Bahn (U3 / U6 under the old town: one underground station scene `ubahn` that becomes whichever station you are
- * at). Logic: game/systems/transit.ts; stops: game/scenes/shared/BusStops.tsx; station: game/scenes/UBahn; panel:
+ * 1.48 Getting round the city: bus stops (one line per city, ride to any other stop of the line) and trains: 1.48 the München
+ * U-Bahn, 1.52 U-Bahn + S-Bahn in Berlin and Hamburg. One station scene `ubahn` becomes whichever platform you are at.
+ * A ROUTE is a line (or two sharing the track) with its platforms (stations) in travel order of Gleis 1; a PLACE is the
+ * entrance in the street, which may lead to several routes (change on the platform: `ubahn.change`). Logic: game/systems/transit.ts; stops: game/scenes/shared/BusStops.tsx; station: game/scenes/UBahn; panel:
  * ui/TransitPanel.tsx. Plain data — the numbers are copied from the street layouts (comments say which).
  */
 
 // --- Buses -------------------------------------------------------------------------------------------------------------
 
-export type BusStopId = 'boHo' | 'trangTien' | 'hangKhay' | 'hbf' | 'linden' | 'maxStr' | 'prinz'
-export type BusScene = 'vietnam' | 'germany'
+export type BusStopId =
+  | 'boHo' | 'trangTien' | 'hangKhay' | 'hbf' | 'linden' | 'maxStr' | 'prinz'
+  | 'beTorstr' | 'beFriedrich' | 'beAlex' | 'beEast'
+  | 'hhDavid' | 'hhMichel' | 'hhRathaus' | 'hhSpeicher' | 'hhHbf'
+export type BusScene = 'vietnam' | DeScene
 
 export interface BusStop {
   id: BusStopId
@@ -51,6 +56,17 @@ export const BUS_STOPS: Record<BusStopId, BusStop> = {
   maxStr: { id: 'maxStr', scene: 'germany', name: { vi: 'Maximilianstraße', en: 'Maximilianstraße', de: 'Maximilianstraße' }, x: -2, z: -60.1, face: -1, lane: { z: -64, dir: 1 } },
   // Prinzregentenstraße road −108…−100 (lane −102 eastbound), north pavement −100…−98
   prinz: { id: 'prinz', scene: 'germany', name: { vi: 'Prinzregentenstraße', en: 'Prinzregentenstraße', de: 'Prinzregentenstraße' }, x: 12, z: -98.9, face: -1, lane: { z: -102, dir: 1 } },
+  // 1.52 Berlin. Torstraße (berlinLayout.ts ROAD −5…5, kerb lanes ∓3.4)
+  beTorstr: { id: 'beTorstr', scene: 'berlin', name: { vi: 'Brandenburger Tor / Torstraße', en: 'Torstraße', de: 'Torstraße' }, x: -52, z: -6.8, face: 1, lane: { z: -3.4, dir: -1 } },
+  beFriedrich: { id: 'beFriedrich', scene: 'berlin', name: { vi: 'Friedrichstraße', en: 'Friedrichstraße', de: 'Friedrichstraße' }, x: -12.5, z: 6.9, face: -1, lane: { z: 3.4, dir: 1 } },
+  beAlex: { id: 'beAlex', scene: 'berlin', name: { vi: 'Alexanderplatz', en: 'Alexanderplatz', de: 'Alexanderplatz' }, x: 45.5, z: -6.8, face: 1, lane: { z: -3.4, dir: -1 } },
+  beEast: { id: 'beEast', scene: 'berlin', name: { vi: 'East Side Gallery', en: 'East Side Gallery', de: 'East Side Gallery' }, x: 32.5, z: 6.9, face: -1, lane: { z: 3.4, dir: 1 } },
+  // 1.52 Hamburg. Willy-Brandt-Straße (hamburgLayout.ts ROAD 2…12, kerb lanes 3.6 / 10.4)
+  hhDavid: { id: 'hhDavid', scene: 'hamburg', name: { vi: 'Davidstraße (St. Pauli)', en: 'Davidstraße', de: 'Davidstraße' }, x: -67, z: 0.2, face: 1, lane: { z: 3.6, dir: -1 } },
+  hhMichel: { id: 'hhMichel', scene: 'hamburg', name: { vi: 'Michel', en: 'Michaeliskirche', de: 'Michaeliskirche' }, x: -46.5, z: 13.9, face: -1, lane: { z: 10.4, dir: 1 } },
+  hhRathaus: { id: 'hhRathaus', scene: 'hamburg', name: { vi: 'Rathausmarkt', en: 'Rathausmarkt', de: 'Rathausmarkt' }, x: 18, z: 0.2, face: 1, lane: { z: 3.6, dir: -1 } },
+  hhSpeicher: { id: 'hhSpeicher', scene: 'hamburg', name: { vi: 'Speicherstadt', en: 'Speicherstadt', de: 'Speicherstadt' }, x: 43, z: 14, face: -1, lane: { z: 10.4, dir: 1 } },
+  hhHbf: { id: 'hhHbf', scene: 'hamburg', name: { vi: 'Hauptbahnhof', en: 'Hauptbahnhof', de: 'Hauptbahnhof' }, x: 54.5, z: 0.2, face: 1, lane: { z: 3.6, dir: -1 } },
 }
 
 export const BUS_LINES: BusLine[] = [
@@ -70,64 +86,245 @@ export const BUS_LINES: BusLine[] = [
     color: '#1d5fb0',
     stops: ['hbf', 'linden', 'maxStr', 'prinz'],
   },
+  {
+    id: 'be100',
+    scene: 'berlin',
+    number: '100',
+    towards: { vi: 'Torstraße ↔ East Side Gallery', en: 'Torstraße ↔ East Side Gallery', de: 'Torstraße ↔ East Side Gallery' },
+    color: '#f0c000',
+    stops: ['beTorstr', 'beFriedrich', 'beAlex', 'beEast'],
+  },
+  {
+    id: 'hh111',
+    scene: 'hamburg',
+    number: '111',
+    towards: { vi: 'St. Pauli ↔ Hauptbahnhof', en: 'St. Pauli ↔ Hauptbahnhof', de: 'St. Pauli ↔ Hauptbahnhof' },
+    color: '#d4202a',
+    stops: ['hhDavid', 'hhMichel', 'hhRathaus', 'hhSpeicher', 'hhHbf'],
+  },
 ]
 
 /** 1.49 where the buses come from / drive off to: the ends of the street in the fog (= the Traffic wrap of each city). */
-export const BUS_EDGE: Record<BusScene, number> = { vietnam: 48, germany: 82 }
+export const BUS_EDGE: Record<BusScene, number> = { vietnam: 48, germany: 82, berlin: 112, hamburg: 112 }
 
 export const busLineOf = (stop: BusStopId) => BUS_LINES.find((l) => l.stops.includes(stop))!
 export const busStopsIn = (scene: string) => Object.values(BUS_STOPS).filter((s) => s.scene === scene)
+/** 1.52 the transport company of each city: the name on the machines / passes and its colour. */
+export const TRANSIT_BRAND: Record<BusScene, { name: string; color: string }> = {
+  vietnam: { name: 'Transerco', color: '#1f5fae' },
+  germany: { name: 'MVV', color: '#0065ae' },
+  berlin: { name: 'BVG', color: '#c99a00' },
+  hamburg: { name: 'HVV', color: '#c8102e' },
+}
+/** Keep street trees and lamps this far (along x) from a bus shelter. */
+export const nearBusStop = (scene: BusScene, x: number, z: number) => Object.values(BUS_STOPS).some((s) => s.scene === scene && Math.abs(s.x - x) < 3.7 && Math.abs(s.z - z) < 2.6)
+
 export const busSpawnKey = (stop: BusStopId) => `bus-${stop}`
 /** Where you stand when you get off: on the pavement beside the shelter (the end the bus comes from). */
 export const busSpawn = (s: BusStop) => ({ x: s.x - s.lane.dir * 2.9, z: s.z + s.face * 0.4, yaw: 0 })
 
-// --- U-Bahn ------------------------------------------------------------------------------------------------------------
+// --- U-Bahn / S-Bahn ---------------------------------------------------------------------------------------------------
 
-export type UStationId = 'universitaet' | 'odeonsplatz' | 'marienplatz' | 'sendlingerTor'
+export type Gleis = 1 | 2
+export type URouteId = 'mucU' | 'beU5' | 'beU2' | 'beS' | 'hhU3' | 'hhU1' | 'hhS'
+/** One platform hall. The four München ids are older than 1.52 (saved in flag ubahn.at). */
+export type UStationId =
+  | 'universitaet' | 'odeonsplatz' | 'marienplatz' | 'sendlingerTor'
+  | 'be5hbf' | 'be5tor' | 'be5museum' | 'be5alex'
+  | 'be2zoo' | 'be2potsdam' | 'be2stadtmitte' | 'be2alex'
+  | 'besZoo' | 'besHbf' | 'besFriedrich' | 'besAlex' | 'besWarschauer'
+  | 'hh3pauli' | 'hh3landung' | 'hh3baumwall' | 'hh3rathaus' | 'hh3hbf'
+  | 'hh1stephan' | 'hh1jungfern' | 'hh1messberg' | 'hh1hbf'
+  | 'hhsReeper' | 'hhsLandung' | 'hhsJungfern' | 'hhsHbf'
+export interface TrainEnd {
+  line: string
+  to: string
+}
+
+export interface URoute {
+  id: URouteId
+  scene: DeScene
+  kind: 'U' | 'S'
+  /** 'tunnel' = underground hall, 'glass' = the elevated S-Bahn / harbour stations: glass walls, daylight, steel arches. */
+  hall: 'tunnel' | 'glass'
+  /** Platforms in the order trains of Gleis 1 pass them. */
+  stations: UStationId[]
+  /** Stations beyond the map per platform (greyed on the line plan). */
+  beyond: Record<Gleis, string[]>
+  /** End stations of the trains, taken in turn. */
+  ends: Record<Gleis, TrainEnd[]>
+  colors: Record<string, string>
+  /** Paint of the cars: main colour and the stripe. */
+  train: { body: string; stripe: string }
+}
+
+export const U_ROUTES: Record<URouteId, URoute> = {
+  mucU: {
+    id: 'mucU', scene: 'germany', kind: 'U', hall: 'tunnel',
+    stations: ['universitaet', 'odeonsplatz', 'marienplatz', 'sendlingerTor'],
+    beyond: { 1: ['Goetheplatz', 'Implerstraße'], 2: ['Giselastraße', 'Münchner Freiheit'] },
+    ends: { 1: [{ line: 'U3', to: 'Fürstenried West' }, { line: 'U6', to: 'Klinikum Großhadern' }], 2: [{ line: 'U3', to: 'Moosach' }, { line: 'U6', to: 'Garching-Forschungszentrum' }] },
+    colors: { U3: '#ec6725', U6: '#0065ae' },
+    train: { body: '#dfe3e8', stripe: '#0065ae' },
+  },
+  beU5: {
+    id: 'beU5', scene: 'berlin', kind: 'U', hall: 'tunnel',
+    stations: ['be5hbf', 'be5tor', 'be5museum', 'be5alex'],
+    beyond: { 1: ['Schillingstraße', 'Frankfurter Allee'], 2: [] },
+    ends: { 1: [{ line: 'U5', to: 'Hönow' }], 2: [{ line: 'U5', to: 'Hauptbahnhof' }] },
+    colors: { U5: '#7e5330' },
+    train: { body: '#f4c400', stripe: '#e0ac00' },
+  },
+  beU2: {
+    id: 'beU2', scene: 'berlin', kind: 'U', hall: 'tunnel',
+    stations: ['be2zoo', 'be2potsdam', 'be2stadtmitte', 'be2alex'],
+    beyond: { 1: ['Eberswalder Straße', 'Pankow'], 2: ['Ernst-Reuter-Platz', 'Olympia-Stadion'] },
+    ends: { 1: [{ line: 'U2', to: 'Pankow' }], 2: [{ line: 'U2', to: 'Ruhleben' }] },
+    colors: { U2: '#da421e' },
+    train: { body: '#f4c400', stripe: '#e0ac00' },
+  },
+  beS: {
+    id: 'beS', scene: 'berlin', kind: 'S', hall: 'glass',
+    stations: ['besZoo', 'besHbf', 'besFriedrich', 'besAlex', 'besWarschauer'],
+    beyond: { 1: ['Ostkreuz', 'Lichtenberg'], 2: ['Charlottenburg', 'Westkreuz'] },
+    ends: { 1: [{ line: 'S3', to: 'Erkner' }, { line: 'S5', to: 'Strausberg Nord' }, { line: 'S7', to: 'Ahrensfelde' }], 2: [{ line: 'S3', to: 'Spandau' }, { line: 'S5', to: 'Westkreuz' }, { line: 'S7', to: 'Potsdam Hbf' }] },
+    colors: { S3: '#0a4c99', S5: '#eb7405', S7: '#816da6' },
+    train: { body: '#e3b04b', stripe: '#9b2423' },
+  },
+  hhU3: {
+    id: 'hhU3', scene: 'hamburg', kind: 'U', hall: 'glass',
+    stations: ['hh3pauli', 'hh3landung', 'hh3baumwall', 'hh3rathaus', 'hh3hbf'],
+    beyond: { 1: ['Berliner Tor', 'Lübecker Straße'], 2: ['Sternschanze', 'Schlump'] },
+    ends: { 1: [{ line: 'U3', to: 'Wandsbek-Gartenstadt' }], 2: [{ line: 'U3', to: 'Barmbek' }] },
+    colors: { U3: '#f2c500' },
+    train: { body: '#e4e7ea', stripe: '#d4202a' },
+  },
+  hhU1: {
+    id: 'hhU1', scene: 'hamburg', kind: 'U', hall: 'tunnel',
+    stations: ['hh1stephan', 'hh1jungfern', 'hh1messberg', 'hh1hbf'],
+    beyond: { 1: ['Lohmühlenstraße', 'Wandsbek Markt'], 2: ['Hallerstraße', 'Kellinghusenstraße'] },
+    ends: { 1: [{ line: 'U1', to: 'Großhansdorf' }, { line: 'U1', to: 'Ohlstedt' }], 2: [{ line: 'U1', to: 'Norderstedt Mitte' }] },
+    colors: { U1: '#1c6ab3' },
+    train: { body: '#e4e7ea', stripe: '#d4202a' },
+  },
+  hhS: {
+    id: 'hhS', scene: 'hamburg', kind: 'S', hall: 'tunnel',
+    stations: ['hhsReeper', 'hhsLandung', 'hhsJungfern', 'hhsHbf'],
+    beyond: { 1: ['Berliner Tor', 'Barmbek'], 2: ['Königstraße', 'Altona'] },
+    ends: { 1: [{ line: 'S1', to: 'Poppenbüttel' }, { line: 'S3', to: 'Neugraben' }], 2: [{ line: 'S1', to: 'Wedel' }, { line: 'S3', to: 'Pinneberg' }] },
+    colors: { S1: '#31962b', S3: '#622181' },
+    train: { body: '#c8102e', stripe: '#8f0f22' },
+  },
+}
 
 export interface UStation {
   id: UStationId
+  route: URouteId
+  place: string
   name: string
   /** What the exit leads to (the arrow sign at the stairs). */
   exit: string
-  /** Wall tiles of the platform hall (every München station has its own colour). */
+  /** Wall tiles of the platform hall. */
   wall: string
-  /** The street entrance in the germany scene: centre of the stairwell, and the side you walk in from (+1 = +z). */
+}
+const st = (id: UStationId, route: URouteId, place: string, name: string, exit: string, wall: string): UStation => ({ id, route, place, name, exit, wall })
+const STATION_LIST: UStation[] = [
+  // München: every station has its own colour
+  st('universitaet', 'mucU', 'universitaet', 'Universität', 'Ludwigstraße · LMU', '#d6b23c'),
+  st('odeonsplatz', 'mucU', 'odeonsplatz', 'Odeonsplatz', 'Feldherrnhalle · Hofgarten', '#3f8f6a'),
+  st('marienplatz', 'mucU', 'marienplatz', 'Marienplatz', 'Rathaus · Marienplatz', '#e2752e'),
+  st('sendlingerTor', 'mucU', 'sendlingerTor', 'Sendlinger Tor', 'Sendlinger Straße · Sendlinger Tor', '#3a6db4'),
+  // Berlin U5
+  st('be5hbf', 'beU5', 'beHbf', 'Hauptbahnhof', 'Hauptbahnhof · Spree', '#d9dde2'),
+  st('be5tor', 'beU5', 'beTor', 'Brandenburger Tor', 'Pariser Platz · Reichstag', '#b9b3a4'),
+  st('be5museum', 'beU5', 'beMuseum', 'Museumsinsel', 'Berliner Dom · Altes Museum', '#27407a'),
+  st('be5alex', 'beU5', 'beAlexPl', 'Alexanderplatz', 'Fernsehturm · Weltzeituhr', '#4f9c94'),
+  // Berlin U2
+  st('be2zoo', 'beU2', 'beZoo', 'Zoologischer Garten', 'Zoo · Gedächtniskirche', '#e0c24a'),
+  st('be2potsdam', 'beU2', 'bePotsdam', 'Potsdamer Platz', 'Potsdamer Platz · Mauer', '#c9ccd1'),
+  st('be2stadtmitte', 'beU2', 'beStadtmitte', 'Stadtmitte', 'Gendarmenmarkt · Checkpoint Charlie', '#d8874a'),
+  st('be2alex', 'beU2', 'beAlexPl', 'Alexanderplatz', 'Fernsehturm · Weltzeituhr', '#4f9c94'),
+  // Berlin S-Bahn (Stadtbahn)
+  st('besZoo', 'beS', 'beZoo', 'Zoologischer Garten', 'Zoo · Gedächtniskirche', '#a5563f'),
+  st('besHbf', 'beS', 'beHbf', 'Hauptbahnhof', 'Hauptbahnhof · Spree', '#8f9aa5'),
+  st('besFriedrich', 'beS', 'beFriedrichS', 'Friedrichstraße', 'Charité · Unter den Linden', '#a5563f'),
+  st('besAlex', 'beS', 'beAlexPl', 'Alexanderplatz', 'Fernsehturm · Weltzeituhr', '#9a5a44'),
+  st('besWarschauer', 'beS', 'beWarschauer', 'Warschauer Straße', 'Oberbaumbrücke · East Side Gallery', '#7f6f62'),
+  // Hamburg U3
+  st('hh3pauli', 'hhU3', 'hhPauli', 'St. Pauli', 'Reeperbahn · Hamburger Dom', '#c9a23f'),
+  st('hh3landung', 'hhU3', 'hhLandung', 'Landungsbrücken', 'Hafen · Alter Elbtunnel', '#a5563f'),
+  st('hh3baumwall', 'hhU3', 'hhBaumwall', 'Baumwall (Elbphilharmonie)', 'Elbphilharmonie · Speicherstadt', '#8f4a3a'),
+  st('hh3rathaus', 'hhU3', 'hhRathausU', 'Rathaus', 'Rathausmarkt · Mönckebergstraße', '#d9cfae'),
+  st('hh3hbf', 'hhU3', 'hhHbfU', 'Hauptbahnhof Süd', 'Hauptbahnhof · Chilehaus', '#8fb0bd'),
+  // Hamburg U1
+  st('hh1stephan', 'hhU1', 'hhStephan', 'Stephansplatz', 'Planten un Blomen · Alster', '#4d8f6a'),
+  st('hh1jungfern', 'hhU1', 'hhJungfern', 'Jungfernstieg', 'Binnenalster · Alsterarkaden', '#6aa6bb'),
+  st('hh1messberg', 'hhU1', 'hhMessberg', 'Meßberg', 'Chilehaus · Miniatur Wunderland', '#b5705a'),
+  st('hh1hbf', 'hhU1', 'hhHbfU', 'Hauptbahnhof Süd', 'Hauptbahnhof · Chilehaus', '#8fb0bd'),
+  // Hamburg S-Bahn
+  st('hhsReeper', 'hhS', 'hhReeper', 'Reeperbahn', 'Reeperbahn · Beatles-Platz', '#c2417b'),
+  st('hhsLandung', 'hhS', 'hhLandung', 'Landungsbrücken', 'Hafen · Alter Elbtunnel', '#3f7f95'),
+  st('hhsJungfern', 'hhS', 'hhJungfern', 'Jungfernstieg', 'Binnenalster · Alsterarkaden', '#6aa6bb'),
+  st('hhsHbf', 'hhS', 'hhHbfU', 'Hauptbahnhof', 'Hauptbahnhof · Chilehaus', '#8f9aa5'),
+]
+export const U_STATIONS = Object.fromEntries(STATION_LIST.map((q) => [q.id, q])) as Record<UStationId, UStation>
+
+/** An entrance in the street: centre of the stairwell, and the side you walk in from (+1 = +z). */
+export interface UPlace {
+  id: string
+  scene: DeScene
+  name: string
   street: { x: number; z: number; open: 1 | -1 }
+  stations: UStationId[]
 }
-
-/** U3 / U6 from north to south (the stations inside our München map). */
-export const U_LINE: UStationId[] = ['universitaet', 'odeonsplatz', 'marienplatz', 'sendlingerTor']
-/** Stations beyond the map, shown greyed on the line plan. */
-export const U_BEYOND = { north: ['Giselastraße', 'Münchner Freiheit'], south: ['Goetheplatz', 'Implerstraße'] }
-
-export const U_STATIONS: Record<UStationId, UStation> = {
-  // mucLayout.ts: LUDWIG x −52…−34 (Ludwigstraße), LMU west of it
-  universitaet: { id: 'universitaet', name: 'Universität', exit: 'Ludwigstraße · LMU', wall: '#d6b23c', street: { x: -37.2, z: -134, open: 1 } },
-  // ODEONSPLATZ x −57…−30, z −100…−74 (the old decorative entrance of 1.44, Munich.tsx)
-  odeonsplatz: { id: 'odeonsplatz', name: 'Odeonsplatz', exit: 'Feldherrnhalle · Hofgarten', wall: '#3f8f6a', street: { x: -53, z: -79, open: 1 } },
-  // MARIENPLATZ x −34…−4, z −46…−22 (the old decorative entrance of 1.44)
-  marienplatz: { id: 'marienplatz', name: 'Marienplatz', exit: 'Rathaus · Marienplatz', wall: '#e2752e', street: { x: -27.5, z: -39, open: 1 } },
-  // in Sendlinger Straße just north of the gate (SENDLINGER x −34.5…−27, the Tor at z −9), on its west side.
-  // 1.49: it was at (−30.8, −1.2) — right on the Lindenstraße fountain (GermanyStreet/index.tsx FOUNTAIN −29.6, −1.2)
-  sendlingerTor: { id: 'sendlingerTor', name: 'Sendlinger Tor', exit: 'Sendlinger Straße · Sendlinger Tor', wall: '#3a6db4', street: { x: -32.9, z: -16.8, open: 1 } },
+const pl = (id: string, scene: DeScene, x: number, z: number, open: 1 | -1): UPlace => {
+  const list = STATION_LIST.filter((q) => q.place === id)
+  return { id, scene, name: list[0].name, street: { x, z, open }, stations: list.map((q) => q.id) }
 }
-
-/** Platform 1 runs south, platform 2 north; the trains alternate between the two lines' end stations. */
-export const U_GLEIS = {
-  1: { dir: 'south' as const, ends: [{ line: 'U3', to: 'Fürstenried West' }, { line: 'U6', to: 'Klinikum Großhadern' }] },
-  2: { dir: 'north' as const, ends: [{ line: 'U3', to: 'Moosach' }, { line: 'U6', to: 'Garching-Forschungszentrum' }] },
+export const U_PLACES: UPlace[] = [
+  // mucLayout.ts: LUDWIG x −52…−34 (Ludwigstraße), ODEONSPLATZ, MARIENPLATZ, Sendlinger Straße just north of the gate
+  pl('universitaet', 'germany', -37.2, -134, 1),
+  pl('odeonsplatz', 'germany', -53, -79, 1),
+  pl('marienplatz', 'germany', -27.5, -39, 1),
+  pl('sendlingerTor', 'germany', -32.9, -16.8, 1),
+  // 1.52 Berlin (positions checked against every collider, sight and spawn)
+  pl('beHbf', 'berlin', 2, -83, 1),
+  pl('beTor', 'berlin', -40, -26, 1),
+  pl('beMuseum', 'berlin', 31, -38, 1),
+  pl('beAlexPl', 'berlin', 54, -24, 1),
+  pl('beZoo', 'berlin', -14, 52, 1),
+  pl('bePotsdam', 'berlin', 2, 33, 1),
+  pl('beStadtmitte', 'berlin', -27, 34, 1),
+  pl('beFriedrichS', 'berlin', -16, -64, 1),
+  pl('beWarschauer', 'berlin', 33, 44, 1),
+  // 1.52 Hamburg
+  pl('hhPauli', 'hamburg', -17.5, -50, 1),
+  pl('hhLandung', 'hamburg', -15.5, 54, 1),
+  pl('hhBaumwall', 'hamburg', 16, 52, 1),
+  pl('hhRathausU', 'hamburg', 7, -5, 1),
+  pl('hhHbfU', 'hamburg', 42, -20, 1),
+  pl('hhStephan', 'hamburg', 41, -37.5, -1),
+  pl('hhJungfern', 'hamburg', -16, -31, 1),
+  pl('hhMessberg', 'hamburg', 34, 15, 1),
+  pl('hhReeper', 'hamburg', -53, -26, -1),
+]
+export const uPlace = (id: string) => U_PLACES.find((p) => p.id === id)
+export const uPlacesIn = (scene: string) => U_PLACES.filter((p) => p.scene === scene)
+export const uRouteOf = (id: UStationId) => U_ROUTES[U_STATIONS[id].route]
+/** The lines that stop at a place, e.g. U5 · S3 · S5 · S7. */
+export const uLinesAt = (p: UPlace) => [...new Set(p.stations.flatMap((id) => Object.keys(uRouteOf(id).colors)))]
+/** Dark letters on yellow line badges. */
+export const lineInk = (bg: string) => {
+  const n = parseInt(bg.slice(1), 16)
+  return ((n >> 16) & 255) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11 > 165 ? '#1d1d1b' : '#ffffff'
 }
-export type Gleis = 1 | 2
-
-/** Line colours (MVG): U3 orange, U6 blue. */
-export const U_LINE_COLOR: Record<string, string> = { U3: '#ec6725', U6: '#0065ae' }
 
 /** Stations you can ride to from `from` on platform `g` (in travel order). */
 export function uStationsAhead(from: UStationId, g: Gleis): UStationId[] {
-  const i = U_LINE.indexOf(from)
-  return g === 1 ? U_LINE.slice(i + 1) : U_LINE.slice(0, i).reverse()
+  const list = uRouteOf(from).stations
+  const i = list.indexOf(from)
+  return g === 1 ? list.slice(i + 1) : list.slice(0, i).reverse()
 }
-export const uSpawnKey = (s: UStationId) => `u-${s}`
+export const uSpawnKey = (place: string) => `u-${place}`
 /** Where you come up in the street: beside the stairwell, on its open side. */
-export const uStreetSpawn = (s: UStation) => ({ x: s.street.x, z: s.street.z + s.street.open * 3.4, yaw: 0 })
+export const uStreetSpawn = (p: UPlace) => ({ x: p.street.x, z: p.street.z + p.street.open * 3.4, yaw: 0 })

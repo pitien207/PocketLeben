@@ -16,9 +16,9 @@ const SLOT_FIELDS: Record<ClothingSlot, (keyof Outfit)[]> = {
   shoe: ['shoe', 'shoeType'],
   hat: ['accessory', 'accent'],
   hair: ['hairStyle', 'hair'],
-  bag: ['bag'],
+  bag: ['bag', 'bagType'],
   neck: ['neck', 'neckColor'],
-  face: ['eyeShape', 'faceMark'],
+  face: ['eyeShape', 'faceMark', 'eye'],
 }
 
 export function isWearing(id: string): boolean {
@@ -64,6 +64,7 @@ export function wear(id: string) {
 const WORN_WITH: Partial<Record<ClothingSlot, (keyof Outfit)[]>> = {
   shirt: ['pattern', 'patternColor', 'apron'],
   shorts: ['patternBottom', 'patternBottomColor', 'socks'],
+  bag: ['bagType'],
 }
 
 /** A clothing item found as a secret: free, straight into the wardrobe. */

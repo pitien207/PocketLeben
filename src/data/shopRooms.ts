@@ -23,7 +23,7 @@ export interface ShopRoomDef {
   /** Plaque subtitle. */
   subtitle: Localized
   /** The door on the street (scene vietnam): centre of the spot, the way the door faces (0 = +z), zone half sizes. */
-  door: { x: number; z: number; yaw: number; halfW: number; halfD: number }
+  door?: { x: number; z: number; yaw: number; halfW: number; halfD: number }
   /** An existing street spot that already opens this door (Hàng Khay's city places); else `shopdoor-<id>`. */
   spot?: string
   /** Opening hours [from, to) in game hours; none = always open. */
@@ -243,6 +243,61 @@ export const SHOP_ROOMS: Record<ShopRoomId, ShopRoomDef> = {
     d: 8,
     enter: 'eat',
   },
+  // 1.50 no door in Hà Nội (scenes/cities/*Layout.ts)
+  miQuang: {
+    id: 'miQuang',
+    name: L('Mì Quảng Bà Mua', 'Bà Mua’s mì Quảng'),
+    subtitle: L('Đà Nẵng · Mì Quảng, bánh tráng, ớt xanh', 'Bà Mua’s mì Quảng'),
+    hours: [6, 22],
+    w: 9,
+    d: 7,
+    enter: 'eat',
+  },
+  banhXeo: {
+    id: 'banhXeo',
+    name: L('Bánh Xèo Bà Dưỡng', 'Bà Dưỡng’s bánh xèo'),
+    subtitle: L('Đà Nẵng · Bánh xèo, nem lụi', 'Bà Dưỡng’s bánh xèo'),
+    hours: [9, 22],
+    w: 9,
+    d: 7,
+    enter: 'eat',
+  },
+  haiSan: {
+    id: 'haiSan',
+    name: L('Hải Sản Mỹ Khê', 'Mỹ Khê seafood'),
+    subtitle: L('Đà Nẵng · Hải sản tươi sống', 'Mỹ Khê seafood'),
+    hours: [10, 23],
+    w: 11,
+    d: 8,
+    enter: 'eat',
+  },
+  comTam: {
+    id: 'comTam',
+    name: L('Cơm Tấm Ba Ghiền', 'Broken rice'),
+    subtitle: L('Sài Gòn · Sườn bì chả', 'Broken rice'),
+    hours: [6, 22],
+    w: 9,
+    d: 7,
+    enter: 'eat',
+  },
+  banhMiSg: {
+    id: 'banhMiSg',
+    name: L('Bánh Mì Hòa Mã', 'Hòa Mã bánh mì'),
+    subtitle: L('Sài Gòn · Bánh mì chảo từ 1958', 'Hòa Mã bánh mì'),
+    hours: [6, 20],
+    w: 8.5,
+    d: 6.5,
+    enter: 'eat',
+  },
+  caPheVot: {
+    id: 'caPheVot',
+    name: L('Cà Phê Vợt', 'Sock-brewed coffee'),
+    subtitle: L('Sài Gòn · Cà phê vợt, bạc xỉu', 'Sock-brewed coffee'),
+    hours: [4, 24],
+    w: 8.5,
+    d: 6.5,
+    enter: 'eat',
+  },
 }
 
 export const SHOP_ROOM_LIST = SHOP_ROOM_IDS.map((id) => SHOP_ROOMS[id])
@@ -259,9 +314,9 @@ export const shopSpawnKey = (id: ShopRoomId) => `shop-${id}`
 /** Spawn points on the street, 1.1 m in front of each door, the camera behind you facing the street. */
 export const shopStreetSpawns = () =>
   Object.fromEntries(
-    SHOP_ROOM_LIST.map((r) => {
+    SHOP_ROOM_LIST.flatMap((r) => {
       const out = 0.5
-      return [shopSpawnKey(r.id), { x: r.door.x + Math.sin(r.door.yaw) * out, z: r.door.z + Math.cos(r.door.yaw) * out, yaw: r.door.yaw }]
+      return r.door ? [[shopSpawnKey(r.id), { x: r.door.x + Math.sin(r.door.yaw) * out, z: r.door.z + Math.cos(r.door.yaw) * out, yaw: r.door.yaw }]] : []
     }),
   )
 

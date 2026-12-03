@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { CuboidCollider, RigidBody, type RapierRigidBody } from '@react-three/rapier'
 import type { Group } from 'three'
 import { CONFIG } from '../../../data/config'
-import { BUS_EDGE, BUS_STOPS, busLineOf, busStopsIn, type BusLine, type BusScene, type BusStop, type BusStopId } from '../../../data/transit'
+import { BUS_EDGE, BUS_STOPS, busLineOf, busStopsIn, TRANSIT_BRAND, type BusLine, type BusScene, type BusStop, type BusStopId } from '../../../data/transit'
 import { ActionSpot, type SpotAction } from '../../components/ActionSpot'
 import { PROP_GROUPS } from '../../systems/collisionGroups'
 import { clearOccupant, gapAhead, setOccupant } from '../../systems/laneTraffic'
@@ -37,11 +37,11 @@ function busPaint(line: BusLine): Record<string, string> {
   const light = vn ? '#f5ecd2' : '#f6f7f8'
   const accent = vn ? '#f2c230' : '#f6f7f8'
   return {
-    '#a0a0a0': vn ? body : light,
-    '#d0dadd': vn ? body : light,
-    '#ebf2f0': light,
+    '#a0a0a0': vn || line.scene === 'berlin' ? body : light,
+    '#d0dadd': vn || line.scene === 'berlin' ? body : light,
+    '#ebf2f0': line.scene === 'berlin' ? body : light,
     '#ffffff': light,
-    '#009ee6': vn ? accent : body,
+    '#009ee6': vn ? accent : line.scene === 'berlin' ? '#2b2f36' : body,
     '#ffeb38': vn ? body : light,
     '#ff9b00': vn ? accent : body,
   }
@@ -49,6 +49,7 @@ function busPaint(line: BusLine): Record<string, string> {
 
 function shelterShapes(stops: BusStop[], scene: BusScene): { s: ShapeItem[]; glow: ShapeItem[] } {
   const c = scene === 'vietnam' ? VN : DE
+  const brand = TRANSIT_BRAND[scene]
   const s: ShapeItem[] = []
   const glow: ShapeItem[] = []
   const shelter = modelShapes('pShelter', { paint: { BlueBusStop: c.frame, LightBlue_BusStop: c.glass } })
@@ -81,9 +82,9 @@ function shelterShapes(stops: BusStop[], scene: BusScene): { s: ShapeItem[]; glo
     }
     // a little lamp under the roof (lit at night)
     glow.push({ box: [2.4, 0.04, 0.12], at: [st.x, 2.36, st.z - st.face * 0.2], color: '#fff2cc' })
-    if (scene === 'germany') {
+    if (scene !== 'vietnam') {
       const m = machineAt(st)
-      const p = ticketMachineShapes(m.x, m.z, m.rotY)
+      const p = ticketMachineShapes(m.x, m.z, m.rotY, brand)
       s.push(...p.s)
       glow.push(...p.glow)
     }
@@ -93,7 +94,7 @@ function shelterShapes(stops: BusStop[], scene: BusScene): { s: ShapeItem[]; glo
 
 function stopSignDraw(st: BusStop, line: BusLine, scene: BusScene) {
   return (ctx: CanvasRenderingContext2D, W: number, H: number) => {
-    if (scene === 'germany') {
+    if (scene !== 'vietnam') {
       // the German stop sign: green H on a yellow disc, the stop name and the line under it
       ctx.fillStyle = '#ffffff'
       ctx.fillRect(0, 0, W, H)
@@ -163,7 +164,7 @@ function stopSignDraw(st: BusStop, line: BusLine, scene: BusScene) {
 /** Timetable on the shelter's back wall: the line's stops with this one marked. */
 function timetableDraw(st: BusStop, line: BusLine, scene: BusScene) {
   return (ctx: CanvasRenderingContext2D, W: number, H: number) => {
-    const de = scene === 'germany'
+    const de = scene !== 'vietnam'
     ctx.fillStyle = '#fbfbf7'
     ctx.fillRect(0, 0, W, H)
     ctx.fillStyle = line.color
@@ -344,16 +345,16 @@ export const BusStops = memo(function BusStops({ scene }: { scene: BusScene }) {
       const sign = stopSignDraw(st, line, scene)
       const px = st.x + st.lane.dir * 2.6
       const pz = st.z + st.face * 0.9
-      const w = scene === 'germany' ? 0.62 : 0.6
-      const h = scene === 'germany' ? 0.95 : 0.9
+      const w = scene !== 'vietnam' ? 0.62 : 0.6
+      const h = scene !== 'vietnam' ? 0.95 : 0.9
       // the sign plate faces along the road, both ways
       out.push({ w, h, at: [px, 2.55, pz], rotY: Math.PI / 2, draw: sign })
       out.push({ w, h, at: [px, 2.55, pz], rotY: -Math.PI / 2, draw: sign })
       // timetable inside on the back wall, facing the road
       out.push({ w: 1.9, h: 0.75, at: [st.x - 0.4, 1.55, st.z - st.face * 0.98], rotY: st.face > 0 ? 0 : Math.PI, draw: timetableDraw(st, line, scene) })
-      if (scene === 'germany') {
+      if (scene !== 'vietnam') {
         const m = machineAt(st)
-        out.push(...ticketMachineLabels(m.x, m.z, m.rotY))
+        out.push(...ticketMachineLabels(m.x, m.z, m.rotY, TRANSIT_BRAND[scene]))
       }
     }
     return out
@@ -378,13 +379,13 @@ export const BusStops = memo(function BusStops({ scene }: { scene: BusScene }) {
       {stops.map((st) => (
         <StopBus key={`bus-${st.id}`} stop={st} />
       ))}
-      {scene === 'germany' &&
+      {scene !== 'vietnam' &&
         stops.map((st) => {
           const m = machineAt(st)
           return (
             <group key={`tm-${st.id}`}>
               <CuboidCollider args={[0.4, 0.9, 0.25]} position={[m.x, 0.9, m.z]} collisionGroups={PROP_GROUPS} />
-              <ActionSpot id={`tickets-${st.id}`} name={{ vi: 'Máy bán vé MVV', en: 'MVV ticket machine', de: 'Fahrkartenautomat' }} zone={ticketMachineZone(m.x, m.z, m.rotY)} actions={TICKET_ACTIONS} priority={2} />
+              <ActionSpot id={`tickets-${st.id}`} name={{ vi: `Máy bán vé ${TRANSIT_BRAND[scene].name}`, en: 'Ticket machine', de: 'Fahrkartenautomat' }} zone={ticketMachineZone(m.x, m.z, m.rotY)} actions={TICKET_ACTIONS} priority={2} />
             </group>
           )
         })}

@@ -1,4 +1,5 @@
 import { CONFIG } from '../../data/config'
+import { marketOf } from '../../data/vehicles'
 import type { Localized } from '../../i18n/localized'
 import { useMinigame } from '../../store/minigameStore'
 import { usePlayer } from '../../store/playerStore'
@@ -53,7 +54,7 @@ export function jobUnlocked(job: VnJob) {
   // Circle K takes anyone: talking to chị Hạnh (or starting a shift) hires you on the spot.
   if (job === 'circleK') return true
   // 1.40: any vehicle will do — your own, or Bố's Wave (systems/grab.ts)
-  if (job === 'grab') return ownedVehicles().length > 0
+  if (job === 'grab') return ownedVehicles().some((v) => marketOf(v) === 'vn')
   return !!getFlag('job.tutor.unlocked')
 }
 

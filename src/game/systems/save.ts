@@ -208,9 +208,10 @@ export function newGameState(): SaveData {
     player: { ...initialStats(), gender, outfit, wardrobe },
     time: { day: 1, minutes: CONFIG.time.startMinutes },
     inventory: {},
-    flags: {},
+    // 1.50 the hometown stays the one that was picked
+    flags: useFlags.getState().flags['city.home'] ? { 'city.home': useFlags.getState().flags['city.home'], 'city.now': useFlags.getState().flags['city.home'] } : {},
     position: null,
-    scene: 'vietnam',
+    scene: useFlags.getState().flags['city.home'] === 'danang' ? 'danang' : useFlags.getState().flags['city.home'] === 'saigon' ? 'saigon' : 'vietnam',
   }
 }
 

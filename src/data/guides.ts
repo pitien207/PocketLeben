@@ -663,7 +663,7 @@ export const STEP_GUIDES: Record<string, StepGuide> = {
   // 1.44 Khám phá München (sights: data/munich.ts)
   'muc.rathaus': {
     targets: [{ target: { scene: 'germany', spot: 'muc-rathaus' } }],
-    hint: L("Từ Lindenstraße đi qua Sendlinger Tor (phía tây, sau đài phun nước) lên phía bắc là tới Marienplatz. Đứng trước tháp Neues Rathaus → Ngắm cảnh.", "Through the Sendlinger Tor (west, behind the fountain) north to Marienplatz. Stand before the town-hall tower → Look.", "Through the Sendlinger Tor (west, behind the fountain) north to Marienplatz. Stand before the town-hall tower → Look."),
+    hint: L("Từ Linden\u200bstraße đi qua Sendlinger Tor (phía tây, sau đài phun nước) lên phía bắc là tới Marienplatz. Đứng trước tháp Neues Rathaus → Ngắm cảnh.", "Through the Sendlinger Tor (west, behind the fountain) north to Marienplatz. Stand before the town-hall tower → Look.", "Through the Sendlinger Tor (west, behind the fountain) north to Marienplatz. Stand before the town-hall tower → Look."),
   },
   'muc.frauenkirche': {
     targets: [{ target: { scene: 'germany', spot: 'muc-frauenkirche' } }],

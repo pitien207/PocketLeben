@@ -12,6 +12,8 @@ import { bumpFlag, flagNumber, getFlag, registerTests, setFlag } from './conditi
 import { playerState } from './playerState'
 import { L, say } from './say'
 import { sitAt, standUp } from './seat'
+import { DE_CITIES } from '../../data/deCities'
+import { deCity, deHomeScene } from './deCity'
 import { travelTo } from './travel'
 import { eurosInHand } from './visa'
 
@@ -27,7 +29,7 @@ import { eurosInHand } from './visa'
 
 /** The plan for the flags as they are (UI: never writes a flag while rendering). */
 export function currentFlightPlan(): FlightPlan {
-  return flightPlan(flagNumber('fly.seed') || 1)
+  return flightPlan(flagNumber('fly.seed') || 1, flightDest())
 }
 
 /** Make sure a plan exists (actions only). */
@@ -37,7 +39,13 @@ export function ensureFlightPlan(): FlightPlan {
     seed = 1 + Math.floor(Math.random() * 999_998)
     setFlag('fly.seed', seed)
   }
-  return flightPlan(seed)
+  return flightPlan(seed, flightDest())
+}
+
+/** 1.51 the city you will live in. */
+function flightDest() {
+  const c = DE_CITIES[deCity()]
+  return { code: c.code, name: c.name.vi.normalize('NFC') }
 }
 
 const today = () => useTime.getState().day
@@ -47,6 +55,11 @@ const sceneNow = () => useWorld.getState().scene
 function depart() {
   if (!getFlag('visa.flight')) return false
   if (getFlag('de.arrived')) return false
+  if (!getFlag('de.city')) {
+    // saves from before 1.51, or the question was closed
+    useUI.getState().openPanel({ type: 'deCity' })
+    return false
+  }
   const player = usePlayer.getState()
   const blocked = flagNumber('visa.blocked')
   if (blocked > 0) {
@@ -199,7 +212,7 @@ function atGate(id?: string) {
 /** The short hop to München, then the train to the new home: chapter 3 begins. */
 function arrive() {
   const plan = ensureFlightPlan()
-  travelTo('germany', 'default', {
+  travelTo(deHomeScene(), 'default', {
     long: true,
     label: L(`✈ ${plan.leg2.flight} Frankfurt → München`, `✈ ${plan.leg2.flight} Frankfurt → München`),
     subtitle: L('Rồi S-Bahn vào trung tâm thành phố… Chào München, chào nước Đức!', 'Then the S-Bahn into the city… Servus München!'),

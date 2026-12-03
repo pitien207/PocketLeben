@@ -12,7 +12,7 @@ import { pushToast } from '../store/toastStore'
 
 /**
  * Multiplayer client (docs/MULTIPLAYER_PLAN.md, phase 1 "see each other"): one WebSocket,
- * my PlayerSnapshot 10× a second, other players' snapshots into `remotes`. Each player
+ * my PlayerSnapshot up to 10× a second (1.52: only while somebody is near), other players' snapshots into `remotes`. Each player
  * keeps their own clock and progress; only position, pose, outfit and emotes are shared.
  */
 
@@ -77,6 +77,16 @@ function rosterUpdate() {
 /** My connection id (the batched room updates include everyone, me too). */
 let myId = -1
 
+/** 1.52 [id, x cm, z cm, yaw ×100, speed ×100, pose fields that are not at rest] — server/snap.mjs. */
+type Wire = [number, number, number, number, number, (Partial<MotionState> & { veh?: string })?]
+function unpack([id, x, z, yaw, speed, e = {}]: Wire) {
+  const r = remotes.get(id)
+  if (!r) return // not introduced yet ('join' / 'room' carry the full snapshot)
+  const { veh, ...pose } = e
+  const motion: MotionState = { speed: speed / 100, sit: 0, seatY: undefined, ride: null, pedal: 0, sip: 0, fan: 0, arms: 0, kick: 0, held: null, swing: undefined, ...pose }
+  upsert(id, undefined, { scene: r.snap.scene, x: x / 100, z: z / 100, yaw: yaw / 100, motion, outfit: r.outfit, veh: veh ?? null })
+}
+
 /** A snapshot arrived. Batched updates leave the outfit out when it hasn't changed (1.21). */
 function upsert(id: number, name: string | undefined, s: PlayerSnapshot | null) {
   if (!s || id === myId) return
@@ -124,6 +134,8 @@ export function onNetMessage(fn: (msg: { t: string; [k: string]: unknown }) => v
   return () => listeners.delete(fn)
 }
 export function sendNet(msg: unknown) {
+  // picking up a bottle: the server compares with my last position, so tell it first
+  if ((msg as { t?: string }).t === 'pfand.take') tick(true)
   send(msg)
   return ws?.readyState === WebSocket.OPEN
 }
@@ -133,29 +145,50 @@ function send(msg: unknown) {
 }
 
 /**
- * 1.42: the outfit (≈ 600 bytes) used to ride along with every snapshot, 10× a second while walking. Now it is sent
- * when it changed, after (re)connecting and every 10 s; the server keeps the last one. While the page is hidden only
- * the 2 s heartbeat goes out.
+ * How often my position goes out (1.52): 10× a second while somebody is close enough to see me, 2× while others are in
+ * the room but far away, once a second while I am alone — and never when nothing changed (a sign of life every 20 s; the
+ * connection itself is checked by the server's pings). Inside one scene the short form is used; a new scene or new
+ * clothes send the full snapshot.
  */
+const SEE_SQ = 75 * 75
+let lastScene = ''
+let short = false
 let lastOutfit = ''
-let lastOutfitAt = 0
-function tick() {
+function sendGap(): number {
+  if (!remotes.size) return 1000
+  const p = playerState.position
+  for (const r of remotes.values()) if ((r.snap.x - p.x) ** 2 + (r.snap.z - p.z) ** 2 < SEE_SQ) return 100
+  return 500
+}
+const r2 = (v: number) => Math.round(v * 100)
+function tick(now_ = false) {
   if (ws?.readyState !== WebSocket.OPEN) return
   const now = Date.now()
-  const hidden = document.visibilityState === 'hidden'
   const { outfit, ...s } = snapshot()
-  const text = JSON.stringify(s)
   const outfitText = JSON.stringify(outfit)
-  const outfitDue = outfitText !== lastOutfit || now - lastOutfitAt > 10_000
-  // Only when something changed (not while hidden), plus a heartbeat every 2 s.
-  if (!outfitDue && (text === lastSent || hidden) && now - lastSentAt < 2000) return
+  const full = s.scene !== lastScene || outfitText !== lastOutfit || !short
+  // a match is on: the opponent follows every move
+  if (!now_ && s.scene === lastScene && now - lastSentAt < (localSnapshot.override ? 100 : sendGap()) - 20) return
+  let text: string
+  if (full) {
+    const dressed = s.scene !== lastScene || outfitText !== lastOutfit
+    text = JSON.stringify({ t: 'snap', s: dressed ? { ...s, outfit } : s })
+  } else {
+    const m = s.motion
+    const e: Record<string, unknown> = {}
+    for (const k of ['sit', 'seatY', 'ride', 'pedal', 'sip', 'held', 'swing'] as const) if (m[k]) e[k] = k === 'pedal' ? Math.round((m[k] ?? 0) * 10) / 10 : m[k]
+    if (s.veh) e.veh = s.veh
+    const a: unknown[] = [r2(s.x), r2(s.z), r2(s.yaw), r2(m.speed)]
+    if (Object.keys(e).length) a.push(e)
+    text = JSON.stringify({ t: 's', s: a })
+  }
+  const same = text === lastSent || (document.visibilityState === 'hidden' && !full)
+  if (same && !now_ && now - lastSentAt < 20_000) return
   lastSent = text
   lastSentAt = now
-  if (outfitDue) {
-    lastOutfit = outfitText
-    lastOutfitAt = now
-    send({ t: 'snap', s: { ...s, outfit } })
-  } else send({ t: 'snap', s })
+  lastScene = s.scene
+  lastOutfit = outfitText
+  ws.send(text)
 }
 
 function onMessage(ev: MessageEvent<string>) {
@@ -174,6 +207,8 @@ function onMessage(ev: MessageEvent<string>) {
       net.set({ status: 'online', name: msg.name as string, key: (msg.key as string) ?? null })
       lastSent = ''
       lastOutfit = ''
+      lastScene = ''
+      short = Array.isArray(msg.feat) && msg.feat.includes('snap2')
       if (typeof msg.v === 'string') noteServerVersion(msg.v)
       tick()
       send({ t: 'ping', at: Date.now() })
@@ -193,6 +228,18 @@ function onMessage(ev: MessageEvent<string>) {
       // One message per room tick with everyone who moved: [id, snapshot][]
       for (const [id, snap] of msg.l as [number, PlayerSnapshot][]) upsert(id, undefined, snap)
       break
+    case 'p':
+      // 1.52 the short form of the same
+      for (const w of msg.l as Wire[]) unpack(w)
+      break
+    case 'o': {
+      const r = remotes.get(msg.id as number)
+      if (r && msg.o) {
+        r.outfit = msg.o as Outfit
+        r.outfitKey = JSON.stringify(r.outfit)
+      }
+      break
+    }
     case 'leave':
       remotes.delete(msg.id as number)
       rosterUpdate()
@@ -223,7 +270,7 @@ function connect() {
   useNet.getState().set({ status: 'connecting', name: account.name })
   const socket = new WebSocket(socketUrl())
   ws = socket
-  socket.onopen = () => socket.send(JSON.stringify({ t: 'auth', token: account.token, caps: ['batch', 'pfand'] }))
+  socket.onopen = () => socket.send(JSON.stringify({ t: 'auth', token: account.token, caps: ['batch', 'pfand', 'snap2'] }))
   socket.onmessage = onMessage
   socket.onclose = (e) => {
     if (ws !== socket) return
@@ -285,7 +332,7 @@ export function startNet() {
   update()
   window.addEventListener('vh-account', update)
   useSettings.subscribe(update)
-  sendTimer = window.setInterval(tick, 100)
+  sendTimer = window.setInterval(() => tick(), 100)
   // 1.42: back online / back in the foreground → reconnect now instead of waiting for the back-off
   const retryNow = () => {
     if (!wanted || ws || document.visibilityState === 'hidden') return
@@ -296,9 +343,10 @@ export function startNet() {
   window.addEventListener('online', retryNow)
   document.addEventListener('visibilitychange', retryNow)
   // Online player count + latency check.
-  window.setInterval(() => send({ t: 'ping', at: Date.now() }), 15_000)
-  // Cloud save: every 30 s if something changed, and when the page is hidden.
-  window.setInterval(() => void pushCloudSave(), 30_000)
+  window.setInterval(() => document.visibilityState === 'visible' && send({ t: 'ping', at: Date.now() }), 30_000)
+  // Cloud save: every 2 minutes if something changed (1.52, was 30 s: the biggest cost of the database), and when the
+  // page is hidden or closed. The device keeps its own copy all the time.
+  window.setInterval(() => void pushCloudSave(), 120_000)
   const flush = () => void pushCloudSave(true)
   window.addEventListener('pagehide', flush)
   document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && flush())

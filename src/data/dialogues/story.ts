@@ -22,7 +22,8 @@ export const STORY_DIALOGUES: Record<string, DialogueDef> = {
         ],
         choices: [
           { text: L('Đại sứ quán Đức', 'German Embassy'), if: { flag: 'visa.path' }, cost: CONFIG.visa.xeOmFare, effect: { type: 'action', id: 'xeOm.embassy' } },
-          { text: L('Sân bay Nội Bài', 'Nội Bài Airport'), if: { flag: 'visa.readyDay' }, cost: CONFIG.visa.xeOmFare, effect: { type: 'action', id: 'xeOm.airport' } },
+          { text: L('Sân bay Nội Bài', 'Nội Bài Airport'), if: { all: [{ flag: 'visa.readyDay' }, { noFlag: 'de.arrived' }] }, cost: CONFIG.visa.xeOmFare, effect: { type: 'action', id: 'xeOm.airport' } },
+          { text: L('Sân bay (bay trong nước)', 'Airport (domestic flights)'), cost: CONFIG.visa.xeOmFare, effect: { type: 'action', id: 'xeOm.domestic' } },
           { text: L('Anh kể chuyện gì vui đi', 'Tell me something fun'), next: 'story' },
           { text: L('Dạ thôi anh.', 'Not now.') },
         ],

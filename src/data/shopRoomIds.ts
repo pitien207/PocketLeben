@@ -27,6 +27,13 @@ export const SHOP_ROOM_IDS = [
   // Hàng Khay
   'goldShop',
   'restaurant',
+  // 1.50 Đà Nẵng and TP.HCM
+  'miQuang',
+  'banhXeo',
+  'haiSan',
+  'comTam',
+  'banhMiSg',
+  'caPheVot',
 ] as const
 
 export type ShopRoomId = (typeof SHOP_ROOM_IDS)[number]

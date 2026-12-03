@@ -1,5 +1,8 @@
 import { CONFIG } from '../../data/config'
 import { PFAND_SCENE, PFAND_SPOTS } from '../../../server/pfandSpots.mjs'
+import { isDeScene } from '../../data/deCities'
+import { BE_PFAND } from '../scenes/cities/berlinLayout'
+import { HH_PFAND } from '../scenes/cities/hamburgLayout'
 import { onNetMessage, sendNet } from '../../net/client'
 import { useNet } from '../../store/netStore'
 import { usePfand, type Bottle } from '../../store/pfandStore'
@@ -23,8 +26,13 @@ export const pfandClock = { offset: 0 }
 const clockNow = () => performance.now() + pfandClock.offset
 const cfg = CONFIG.pfand
 const between = ([a, b]: [number, number]) => a + Math.random() * (b - a)
+/** 1.51 the spots of the city you are in (Berlin and Hamburg: always my own bottles, never shared). */
+const spotsHere = (): readonly (readonly number[])[] => {
+  const s = useWorld.getState().scene
+  return s === 'berlin' ? BE_PFAND : s === 'hamburg' ? HH_PFAND : PFAND_SPOTS
+}
 const at = (spot: number, kind: number, gold: boolean, id: number, until?: number): Bottle => {
-  const [x, z] = PFAND_SPOTS[spot] ?? [0, 0]
+  const [x, z] = spotsHere()[spot] ?? [0, 0]
   return { id, spot, x, z, kind, gold, until }
 }
 
@@ -92,7 +100,7 @@ const local = { next: 0, id: 1_000_000 + Math.floor(Math.random() * 1_000_000) }
 function freeSpot(bottles: Bottle[]): number | null {
   const p = playerState.position
   const ok: number[] = []
-  PFAND_SPOTS.forEach(([x, z], i) => {
+  spotsHere().forEach(([x, z], i) => {
     if (Math.hypot(p.x - x, p.z - z) < cfg.playerGap) return
     if (bottles.some((b) => Math.hypot(b.x - x, b.z - z) < cfg.bottleGap)) return
     ok.push(i)
@@ -141,12 +149,20 @@ function tickLocal(now: number) {
 
 // --- picking up ------------------------------------------------------------------------------------------
 let lastTry = { id: -1, at: 0 }
+let lastScene = ''
 
 /** Every frame in München: spawn / expire offline bottles, pick up the one under my feet. */
 export function tickPfand() {
-  if (useWorld.getState().scene !== PFAND_SCENE) return
+  const scene = useWorld.getState().scene
+  if (!isDeScene(scene)) return
+  if (scene !== lastScene) {
+    // another city: its own bottles
+    if (lastScene && usePfand.getState().mode === 'local') usePfand.getState().set({ bottles: [], pending: [] })
+    lastScene = scene
+    local.next = 0
+  }
   const now = clockNow()
-  const shared = pfandShared()
+  const shared = scene === PFAND_SCENE && pfandShared()
   if (!shared && usePfand.getState().mode === 'shared') setMode('local')
   if (!shared) tickLocal(now)
   const s = usePfand.getState()

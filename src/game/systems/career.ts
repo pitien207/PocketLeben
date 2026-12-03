@@ -12,6 +12,8 @@ import { playSfx } from './audio'
 import { flagNumber, getFlag, registerTests, setFlag } from './conditions'
 import { pay } from './effects'
 import { spendTime } from './time'
+import { deAway, deHomeScene } from './deCity'
+import { say } from './say'
 import { travelTo } from './travel'
 
 /**
@@ -138,7 +140,7 @@ function returnTrip() {
     pushToast('toast.greetFamilyFirst', 'info')
     return false
   }
-  travelTo('germany', 'default', {
+  travelTo(deHomeScene(), 'default', {
     long: true,
     label: L('Bay về Đức… ✈ Frankfurt', 'Flying back to Germany… ✈ Frankfurt', 'Rückflug nach Deutschland… ✈ Frankfurt'),
     onArrive: () => {
@@ -166,6 +168,10 @@ function liXi() {
 // --- Own flat ------------------------------------------------------------------------------
 
 function rentFlat() {
+  if (deAway()) {
+    say({ vi: 'Căn hộ riêng thuê ở thành phố bạn đang sống nhé. Ra ga đi ICE về đã.', en: 'Rent it in the city you live in.' }, 'info')
+    return false
+  }
   if (getFlag('de.ownFlat')) return false
   if (!getFlag('job.fulltime')) {
     pushToast('toast.needContract', 'info')

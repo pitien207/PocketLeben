@@ -5,6 +5,7 @@ import { useWorld } from '../../store/worldStore'
 import { registerActions } from './actions'
 import { registerTests } from './conditions'
 import { playSfx } from './audio'
+import { streetScene } from './city'
 import { say } from './say'
 import { travelTo } from './travel'
 import { dismount, rideHooks, useRide } from './vehicles'
@@ -56,7 +57,7 @@ function leave() {
   const id = shopOfScene(useWorld.getState().scene)
   if (!id) return false
   playSfx('door')
-  travelTo('vietnam', shopSpawnKey(id), { minutes: 1 })
+  travelTo(streetScene(), shopSpawnKey(id), { minutes: 1 })
   return true
 }
 

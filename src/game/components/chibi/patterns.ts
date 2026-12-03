@@ -44,6 +44,12 @@ export function patternDataUrl(id: string, color: string): string | null {
 }
 
 const textures = new Map<string, Texture>()
+/** 1.52 prints whose picture is still decoding (a photo waits for them, portraitShot.ts). */
+const decoding = new Map<string, Promise<void>>()
+export const printsReady = (o: Outfit): Promise<unknown> | null => {
+  const list = [isFilePattern(o.pattern) && `${o.pattern}|${o.patternColor ?? '#ffffff'}`, isFilePattern(o.patternBottom) && `${o.patternBottom}|${o.patternBottomColor ?? '#ffffff'}`].flatMap((k) => (k && decoding.get(k) ? [decoding.get(k)!] : []))
+  return list.length ? Promise.all(list) : null
+}
 /** Repeating texture of a print (cached per print + colour; drawn as soon as the SVG has decoded). */
 export function patternTexture(id: string, color: string): Texture | null {
   const key = `${id}|${color}`
@@ -58,10 +64,18 @@ export function patternTexture(id: string, color: string): Texture | null {
   texture.colorSpace = SRGBColorSpace
   texture.anisotropy = 4
   const img = new Image()
-  img.onload = () => {
-    canvas.getContext('2d')?.drawImage(img, 0, 0, 128, 128)
-    texture.needsUpdate = true
-  }
+  decoding.set(
+    key,
+    new Promise((done) => {
+      img.onload = () => {
+        canvas.getContext('2d')?.drawImage(img, 0, 0, 128, 128)
+        texture.needsUpdate = true
+        decoding.delete(key)
+        done()
+      }
+      img.onerror = () => done()
+    }),
+  )
   img.src = url
   textures.set(key, texture)
   return texture

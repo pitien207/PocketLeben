@@ -12,6 +12,8 @@ import { bumpFlag, getFlag, setFlag } from './conditions'
 import { playerState, releasePlayer, walkTo } from './playerState'
 import { useWorld, type SceneId } from '../../store/worldStore'
 import { SCENES } from '../scenes/registry'
+import { currentCity, homeCity, streetScene } from './city'
+import { deAway, deStreet } from './deCity'
 import { placeAtSpawn } from './travel'
 import { getSeat } from './registry'
 import { saveGame } from './save'
@@ -109,8 +111,11 @@ function wakeUp(energy: number, mood: number) {
 /** Where you wake up after passing out: your bed at home, or your room / the street in Germany. */
 function wakePlace(): [SceneId, string] {
   const country = SCENES[useWorld.getState().scene].country
-  if (country === 'vn') return ['home', 'bed']
-  return getFlag('de.wg') ? ['wg', 'default'] : ['germany', 'default']
+  // 1.50 in another city: you wake up in the travel hotel
+  if (country === 'vn') return currentCity() === homeCity() ? ['home', 'bed'] : [streetScene(), 'hotel']
+  // 1.51 in another German city: the hotel there
+  if (deAway()) return [deStreet(), deStreet() === 'germany' ? 'hbf' : 'hotel']
+  return getFlag('de.wg') ? ['wg', 'default'] : [deStreet(), 'default']
 }
 
 const SLEEP_MS = 2200

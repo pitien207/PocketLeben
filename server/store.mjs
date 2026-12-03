@@ -3,6 +3,10 @@
 //   - JSON files in DATA_DIR otherwise (local development, tests)
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { promisify } from 'node:util'
+import { gzip as gzipCb, gunzipSync } from 'node:zlib'
+
+const gzip = promisify(gzipCb)
 
 /** Messages kept per conversation (older ones drop off). */
 export const DM_KEEP = 100
@@ -34,8 +38,9 @@ const TOUCH_MS = 86_400_000
  *   getDms(pair: string): Promise<Dm[]>,
  *   addDm(pair: string, dm: Dm): Promise<void>,
  *   linkGoogle(sub: string, user: string, email: string | null): Promise<boolean>,
- *   getSave(user: string): Promise<{ save: object, savedAt: number } | null>,
- *   putSave(user: string, save: object, savedAt: number): Promise<void>,
+ *   getSave(user: string): Promise<{ gz: Buffer, savedAt: number } | null>,   (1.52 saves are gzipped JSON)
+ *   getSaveAt(user: string): Promise<number | null>,
+ *   putSave(user: string, gz: Buffer, savedAt: number): Promise<void>,
  *   deleteSave(user: string): Promise<void>,
  *   close(): Promise<void>,
  * }} Store
@@ -107,11 +112,16 @@ async function openMongo(uri, dbName) {
         throw e
       }
     },
-    // Saves are stored as a JSON string: flag names contain dots ("quest.start"), which
-    // field names in document databases don't handle well.
+    // Saves are gzipped JSON (1.52: `gz`; written before that: the JSON text in `data`). One blob: flag names contain
+    // dots ("quest.start"), which field names in document databases don't handle well — and the price of a write in
+    // Cosmos DB goes by its size.
     async getSave(user) {
       const doc = await saves.findOne({ _id: user })
-      return doc ? { save: JSON.parse(doc.data), savedAt: doc.savedAt } : null
+      if (!doc) return null
+      return { gz: doc.gz ? Buffer.from(doc.gz.buffer ?? doc.gz) : await gzip(doc.data), savedAt: doc.savedAt }
+    },
+    async getSaveAt(user) {
+      return (await saves.findOne({ _id: user }, { projection: { savedAt: 1 } }))?.savedAt ?? null
     },
     async getSocial(user) {
       const doc = await social.findOne({ _id: user })
@@ -128,8 +138,8 @@ async function openMongo(uri, dbName) {
       const msgs = [...((await dms.findOne({ _id: pair }))?.msgs ?? []), dm].slice(-DM_KEEP)
       await dms.replaceOne({ _id: pair }, { msgs, at: new Date() }, { upsert: true })
     },
-    async putSave(user, save, savedAt) {
-      await saves.replaceOne({ _id: user }, { data: JSON.stringify(save), savedAt, updated: new Date() }, { upsert: true })
+    async putSave(user, gz, savedAt) {
+      await saves.replaceOne({ _id: user }, { gz, savedAt, updated: new Date() }, { upsert: true })
     },
     async deleteSave(user) {
       await saves.deleteOne({ _id: user })
@@ -154,6 +164,7 @@ function openFiles(dir) {
     clearTimeout(timer)
     timer = setTimeout(() => writeAtomic(ACCOUNTS, JSON.stringify(db)), 200)
   }
+  /** 1.52 gzipped (.json.gz); older saves are plain .json. */
   const saveFile = (user) => join(dir, 'saves', `${Buffer.from(user).toString('hex')}.json`)
   return {
     kind: `files (${dir})`,
@@ -198,9 +209,16 @@ function openFiles(dir) {
     },
     async getSave(user) {
       const file = saveFile(user)
+      if (existsSync(`${file}.gz`)) {
+        const gz = readFileSync(`${file}.gz`)
+        return { gz, savedAt: JSON.parse(gunzipSync(gz).toString('utf8')).savedAt }
+      }
       if (!existsSync(file)) return null
-      const save = JSON.parse(readFileSync(file, 'utf8'))
-      return { save, savedAt: save.savedAt }
+      const text = readFileSync(file, 'utf8')
+      return { gz: await gzip(text), savedAt: JSON.parse(text).savedAt }
+    },
+    async getSaveAt(user) {
+      return (await this.getSave(user))?.savedAt ?? null
     },
     async getSocial(user) {
       return { ...emptySocial(), ...(db.social[user] ?? {}) }
@@ -216,11 +234,13 @@ function openFiles(dir) {
       db.dms[pair] = [...(db.dms[pair] ?? []), dm].slice(-DM_KEEP)
       persist()
     },
-    async putSave(user, save) {
-      writeAtomic(saveFile(user), JSON.stringify(save))
+    async putSave(user, gz) {
+      writeAtomic(`${saveFile(user)}.gz`, gz)
+      rmSync(saveFile(user), { force: true })
     },
     async deleteSave(user) {
       rmSync(saveFile(user), { force: true })
+      rmSync(`${saveFile(user)}.gz`, { force: true })
     },
     async close() {
       clearTimeout(timer)

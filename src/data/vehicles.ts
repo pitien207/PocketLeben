@@ -1,4 +1,5 @@
 import type { Localized } from '../i18n/localized'
+import { MORE_VEHICLES, PAINTS } from './vehiclesMore'
 
 /**
  * 1.35 Showroom Xe Phố Cổ (Phố Tràng Tiền, next to the petrol station): bicycles, motorbikes and cars you can buy,
@@ -7,7 +8,8 @@ import type { Localized } from '../i18n/localized'
  * Shared numbers (resale rate, fuel price, which scenes allow riding) live in CONFIG.vehicles.
  */
 
-export type VehicleId = 'boWave' | 'xeDap' | 'ongVang' | 'mayTrang' | 'enBac' | 'phongLuu' | 'hatDau' | 'phoCo' | 'giaDinh' | 'chopDo' | 'hopDem' | 'vanCho' | 'banTai' | 'suvSang'
+/** A key of VEHICLES (the first ones below, 1.52 many more in vehiclesMore.ts). */
+export type VehicleId = string
 export type VehicleKind = 'bicycle' | 'motorbike' | 'car'
 /** How a two-wheeler is drawn (shared/ownVehicles.ts). */
 export type BikeStyle = 'bicycle' | 'cub' | 'scooter' | 'vespa' | 'big'
@@ -18,7 +20,9 @@ export interface VehicleDef {
   name: Localized
   /** One line in the shop. */
   blurb: Localized
-  /** Price in đồng. */
+  /** 1.52 where it is sold and may be ridden (missing = Việt Nam). */
+  market?: 'vn' | 'de'
+  /** Price in the money of its market (đồng / euro). */
   price: number
   color: string
   /** Second colour (seat, trim, stripe). */
@@ -34,7 +38,7 @@ export interface VehicleDef {
   /** Metres on a full tank. */
   range: number
   style?: BikeStyle
-  /** Car model in the Quaternius pack (shared/carModels.ts) or, 1.48, the Kenney Car Kit (kv…, shared/libraryCars.ts). */
+  /** 1.52 vh… = pack "rides" (shared/rideModels.ts, two-wheelers too). Else: a car model in the Quaternius pack (shared/carModels.ts) or, 1.48, the Kenney Car Kit (kv…, shared/libraryCars.ts). */
   model?: string
   /** Icon3d name for the list. */
   icon: string
@@ -42,7 +46,7 @@ export interface VehicleDef {
   borrowed?: boolean
 }
 
-export const VEHICLES: Record<VehicleId, VehicleDef> = {
+const FIRST_VEHICLES: Record<string, VehicleDef> = {
   // 1.40 Bố lends it for Grab (systems/grab.ts): yours while job.grab is set and the house is not at level 3
   boWave: {
     id: 'boWave',
@@ -272,8 +276,21 @@ export const VEHICLES: Record<VehicleId, VehicleDef> = {
   },
 }
 
+export const VEHICLES: Record<VehicleId, VehicleDef> = { ...FIRST_VEHICLES, ...Object.fromEntries(MORE_VEHICLES.map((v) => [v.id, v])) }
+
+export const marketOf = (v: VehicleDef): 'vn' | 'de' => v.market ?? 'vn'
+export const currencyOfVehicle = (v: VehicleDef) => (marketOf(v) === 'de' ? ('EUR' as const) : ('VND' as const))
+
 export const VEHICLE_LIST: VehicleDef[] = Object.values(VEHICLES)
 /** What the showroom sells (no borrowed vehicles). */
-export const SHOP_VEHICLES: VehicleDef[] = VEHICLE_LIST.filter((v) => !v.borrowed)
+export const SHOP_VEHICLES: VehicleDef[] = VEHICLE_LIST.filter((v) => !v.borrowed).sort((a, b) => a.price - b.price)
 
-export const isVehicleId = (id: unknown): id is VehicleId => typeof id === 'string' && id in VEHICLES
+export const isVehicleId = (id: unknown): id is VehicleId => typeof id === 'string' && Object.hasOwn(VEHICLES, id)
+
+/** 1.52 a vehicle with its paint as one string (online snapshots): `id` or `id#3`. */
+export const vehicleKey = (id: VehicleId, paint: number) => (paint > 0 ? `${id}#${paint}` : id)
+export function parseVehicleKey(key: unknown): { def: VehicleDef; color: string | null } | null {
+  if (typeof key !== 'string') return null
+  const [id, n] = key.split('#')
+  return isVehicleId(id) ? { def: VEHICLES[id], color: PAINTS[Number(n) - 1] ?? null } : null
+}

@@ -162,7 +162,7 @@ export async function pullCloudSave(): Promise<'cloud' | 'local' | 'none'> {
   if (!a) return 'none'
   try {
     const timeout = new Promise<null>((ok) => setTimeout(() => ok(null), 4000))
-    const r = await Promise.race([api<{ save?: { savedAt?: number } | null }>('GET', 'save'), timeout])
+    const r = await Promise.race([api<{ save?: { savedAt?: number } | null }>('GET', `save?after=${savedAtOf(localStorage.getItem(SAVE_KEY))}`), timeout])
     if (!r) return 'local'
     if (r.status === 401) {
       setAccount(null)
@@ -179,7 +179,18 @@ export async function pullCloudSave(): Promise<'cloud' | 'local' | 'none'> {
   }
 }
 
+/** 1.52 the save travels gzipped (about a sixth of the size) where the browser can do it. */
+async function packed(text: string): Promise<Blob | null> {
+  if (typeof CompressionStream === 'undefined') return null
+  try {
+    return await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))).blob()
+  } catch {
+    return null
+  }
+}
+
 let lastPushed = 0
+let pushing = 0
 /** Upload the local save if it changed since the last upload. `keepalive` survives page close. */
 export async function pushCloudSave(keepalive = false): Promise<boolean> {
   // 1.43 the sandbox (Chơi thử) never touches the cloud save
@@ -187,17 +198,22 @@ export async function pushCloudSave(keepalive = false): Promise<boolean> {
   const a = getAccount()
   const raw = localStorage.getItem(SAVE_KEY)
   const at = savedAtOf(raw)
-  if (!a || !raw || at <= lastPushed) return false
+  if (!a || !raw || at <= lastPushed || at <= pushing) return false
+  pushing = at
   try {
+    // leaving the page: no time to wait for the compressor
+    const gz = keepalive ? null : await packed(raw)
     const res = await fetch(`${SERVER_URL}/api/save`, {
       method: 'PUT',
       keepalive: keepalive && raw.length < 60_000,
-      headers: { 'content-type': 'application/json', authorization: `Bearer ${a.token}` },
-      body: raw,
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${a.token}`, ...(gz ? { 'content-encoding': 'gzip' } : {}) },
+      body: gz ?? raw,
     })
     if (res.ok) lastPushed = at
     return res.ok
   } catch {
     return false
+  } finally {
+    if (pushing === at) pushing = 0
   }
 }

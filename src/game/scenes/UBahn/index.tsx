@@ -2,7 +2,7 @@ import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { CuboidCollider } from '@react-three/rapier'
 import type { Group } from 'three'
-import { U_BEYOND, U_GLEIS, U_LINE, U_LINE_COLOR, U_STATIONS, type Gleis, type UStationId } from '../../../data/transit'
+import { lineInk, TRANSIT_BRAND, U_STATIONS, uPlace, uRouteOf, type Gleis, type URoute, type UStationId } from '../../../data/transit'
 import { useFlags } from '../../../store/flagsStore'
 import { ActionSpot, type SpotAction } from '../../components/ActionSpot'
 import { NPC } from '../../components/npc/NPC'
@@ -19,7 +19,8 @@ import { Shapes, type ShapeItem } from '../shared/Shapes'
 import { U } from './layout'
 
 /**
- * 1.48 München U-Bahn station (systems/transit.ts): island platform, Gleis 1 (south) and Gleis 2 (north) on either
+ * 1.48 A U-Bahn / S-Bahn station (München; 1.52 Berlin + Hamburg — route, names, colours, train paint and the hall follow
+ * flag ubahn.at; systems/transit.ts): island platform, Gleis 1 (south) and Gleis 2 (north) on either
  * side, trains (Kenney Train Kit subway cars, MVG blue) coming in, standing with open doors, leaving — both ways — the
  * departure displays (DFI) counting down, station names on the walls, the U3 / U6 line plan, way signs and the exit.
  */
@@ -48,7 +49,7 @@ const shade = (hex: string, k: number) => {
 }
 
 /** Floor, platform edges, track beds, walls with the station's tiles, tunnel mouths, stairs, pillars, benches. */
-function hallShapes(wall: string): ShapeItem[] {
+function hallShapes(wall: string, glass = false): ShapeItem[] {
   const s: ShapeItem[] = []
   const L = U.halfX * 2
   const { edge, track, bed, wall: wz, height: H } = U
@@ -78,7 +79,11 @@ function hallShapes(wall: string): ShapeItem[] {
     // side wall: station tiles low, light panels high, a light strip on top
     s.push({ box: [L, 2.6, 0.3], at: [0, bed + 1.3, side * (wz + 0.15)], color: wall })
     s.push({ box: [L, 0.12, 0.34], at: [0, bed + 2.66, side * (wz + 0.15)], color: shade(wall, 0.75) })
-    s.push({ box: [L, H - bed - 2.72, 0.3], at: [0, (bed + 2.72 + H) / 2, side * (wz + 0.15)], color: C.upper })
+    if (glass) {
+      // 1.52 an elevated station: steel posts and rails in front of the sky panes (glowShapes), arches over the hall
+      for (let x = -U.halfX; x <= U.halfX; x += 2) s.push({ box: [0.14, H - bed - 2.72, 0.2], at: [x, (bed + 2.72 + H) / 2, side * (wz + 0.02)], color: '#4f6f64' })
+      for (const y of [bed + 2.9, H - 1.2, H - 0.05]) s.push({ box: [L, 0.14, 0.2], at: [0, y, side * (wz + 0.02)], color: '#4f6f64' })
+    } else s.push({ box: [L, H - bed - 2.72, 0.3], at: [0, (bed + 2.72 + H) / 2, side * (wz + 0.15)], color: C.upper })
     // vertical tile joints every 1.2 m (a darker hairline)
     for (let x = -U.halfX + 1.2; x < U.halfX; x += 1.2) s.push({ box: [0.03, 2.5, 0.02], at: [x, bed + 1.3, side * (wz - 0.005)], color: shade(wall, 0.85) })
     // end walls: tunnel mouths over the track, solid across the platform
@@ -101,7 +106,11 @@ function hallShapes(wall: string): ShapeItem[] {
   s.push({ box: [w + 0.4, 0.3, st.z * 2 + 0.4], at: [(st.x0 + st.x1) / 2, H - 0.15, 0], color: C.upper })
   // pillars (round, tiled) down the middle
   for (const x of U.pillars) {
-    s.push({ cyl: [0.42, 0.42, H, 14], at: [x, H / 2, 0], color: shade(wall, 1.05) })
+    if (glass) {
+      // iron columns with brackets, like the old Hochbahn stations
+      s.push({ cyl: [0.2, 0.24, H, 10], at: [x, H / 2, 0], color: '#4f6f64' })
+      for (const q of [-1, 1]) s.push({ box: [0.14, 0.14, 1.9], at: [x, H - 0.75, q * 0.75], rot: [q * 0.75, 0, 0], color: '#4f6f64' })
+    } else s.push({ cyl: [0.42, 0.42, H, 14], at: [x, H / 2, 0], color: shade(wall, 1.05) })
     s.push({ cyl: [0.46, 0.46, 0.25, 14], at: [x, 0.12, 0], color: C.steel })
   }
   // benches between the pillars + bins
@@ -122,8 +131,9 @@ function hallShapes(wall: string): ShapeItem[] {
 }
 
 /** Light strips along the walls and over the platform (glow → bloom). */
-function glowShapes(): ShapeItem[] {
+function glowShapes(glass: boolean): ShapeItem[] {
   const s: ShapeItem[] = []
+  if (glass) for (const side of [-1, 1]) s.push({ box: [U.halfX * 2, U.height - U.bed - 2.72, 0.06], at: [0, (U.bed + 2.72 + U.height) / 2, side * (U.wall + 0.2)], color: '#a9cfe6' })
   const L = U.halfX * 2 - 1
   for (const side of [-1, 1]) {
     s.push({ box: [L, 0.08, 0.14], at: [0, U.height - 0.3, side * (U.wall - 0.05)], color: '#fff3d8' })
@@ -134,8 +144,24 @@ function glowShapes(): ShapeItem[] {
 
 // --- Signs ---------------------------------------------------------------------------------------------------------------
 
-/** The white-on-blue "U" square. */
-function uLogo(ctx: CanvasRenderingContext2D, x: number, y: number, size: number) {
+/** The white-on-blue "U" square, or the green "S" disc. */
+function uLogo(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, kind: 'U' | 'S' = 'U') {
+  if (kind === 'S') {
+    ctx.beginPath()
+    ctx.arc(x + size / 2, y + size / 2, size / 2, 0, Math.PI * 2)
+    ctx.fillStyle = '#ffffff'
+    ctx.fill()
+    ctx.beginPath()
+    ctx.arc(x + size / 2, y + size / 2, size * 0.43, 0, Math.PI * 2)
+    ctx.fillStyle = '#00803d'
+    ctx.fill()
+    ctx.fillStyle = '#ffffff'
+    ctx.font = `800 ${size * 0.7}px ${SIGN_SANS}`
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText('S', x + size / 2, y + size * 0.54)
+    return
+  }
   ctx.fillStyle = '#ffffff'
   ctx.fillRect(x, y, size, size)
   ctx.fillStyle = C.mvg
@@ -148,14 +174,14 @@ function uLogo(ctx: CanvasRenderingContext2D, x: number, y: number, size: number
   ctx.fillText('U', x + size / 2, y + size * 0.54)
 }
 
-function stationSign(name: string) {
+function stationSign(name: string, kind: 'U' | 'S') {
   return (ctx: CanvasRenderingContext2D, W: number, H: number) => {
-    ctx.fillStyle = C.mvg
+    ctx.fillStyle = kind === 'S' ? '#0b6b3a' : C.mvg
     ctx.fillRect(0, 0, W, H)
     ctx.fillStyle = '#ffffff'
     ctx.fillRect(0, H * 0.06, W, H * 0.03)
     ctx.fillRect(0, H * 0.91, W, H * 0.03)
-    uLogo(ctx, H * 0.18, H * 0.18, H * 0.64)
+    uLogo(ctx, H * 0.18, H * 0.18, H * 0.64, kind)
     ctx.fillStyle = '#ffffff'
     ctx.textAlign = 'left'
     ctx.textBaseline = 'middle'
@@ -169,7 +195,7 @@ function stationSign(name: string) {
   }
 }
 
-function waySign(lines: { text: string; sub?: string; arrow?: string; badges?: string[] }[], bg = C.navy) {
+function waySign(lines: { text: string; sub?: string; arrow?: string; badges?: string[] }[], colors: Record<string, string>, bg = C.navy) {
   return (ctx: CanvasRenderingContext2D, W: number, H: number) => {
     ctx.fillStyle = bg
     ctx.fillRect(0, 0, W, H)
@@ -190,10 +216,10 @@ function waySign(lines: { text: string; sub?: string; arrow?: string; badges?: s
         x += rowH * 0.75
       }
       for (const b of l.badges ?? []) {
-        ctx.fillStyle = U_LINE_COLOR[b] ?? C.mvg
+        ctx.fillStyle = colors[b] ?? C.mvg
         const bw = rowH * 0.95
         ctx.fillRect(x, y + rowH * 0.2, bw, rowH * 0.6)
-        ctx.fillStyle = '#ffffff'
+        ctx.fillStyle = lineInk(colors[b] ?? C.mvg)
         ctx.font = `800 ${rowH * 0.42}px ${SIGN_SANS}`
         ctx.textAlign = 'center'
         ctx.fillText(b, x + bw / 2, y + rowH * 0.52)
@@ -219,8 +245,9 @@ function waySign(lines: { text: string; sub?: string; arrow?: string; badges?: s
   }
 }
 
-/** U3 / U6 line plan with this station marked. */
+/** Line plan with this station marked. */
 function linePlan(here: UStationId) {
+  const r = uRouteOf(here)
   return (ctx: CanvasRenderingContext2D, W: number, H: number) => {
     ctx.fillStyle = '#ffffff'
     ctx.fillRect(0, 0, W, H)
@@ -230,18 +257,20 @@ function linePlan(here: UStationId) {
     ctx.font = `800 ${H * 0.12}px ${SIGN_SANS}`
     ctx.textAlign = 'left'
     ctx.textBaseline = 'middle'
-    ctx.fillText('Liniennetz · U3  U6', H * 0.12, H * 0.1)
-    const names = [...[...U_BEYOND.north].reverse(), ...U_LINE.map((id) => U_STATIONS[id].name), ...U_BEYOND.south]
+    ctx.fillText(`Liniennetz · ${Object.keys(r.colors).join('  ')}`, H * 0.12, H * 0.1)
+    const names = [...[...r.beyond[2]].reverse(), ...r.stations.map((id) => U_STATIONS[id].name), ...r.beyond[1]]
     const y = H * 0.55
     const x0 = W * 0.06
     const x1 = W * 0.94
-    ctx.fillStyle = U_LINE_COLOR.U3
-    ctx.fillRect(x0, y - H * 0.06, x1 - x0, H * 0.05)
-    ctx.fillStyle = U_LINE_COLOR.U6
-    ctx.fillRect(x0, y + H * 0.01, x1 - x0, H * 0.05)
+    const cols = Object.values(r.colors)
+    const th = (H * 0.12) / cols.length
+    cols.forEach((c, i) => {
+      ctx.fillStyle = c
+      ctx.fillRect(x0, y - H * 0.06 + th * i, x1 - x0, th * 0.86)
+    })
     names.forEach((n, i) => {
       const x = x0 + ((x1 - x0) * i) / (names.length - 1)
-      const inMap = U_LINE.some((id) => U_STATIONS[id].name === n)
+      const inMap = r.stations.some((id) => U_STATIONS[id].name === n)
       const isHere = U_STATIONS[here].name === n
       ctx.beginPath()
       ctx.arc(x, y, H * (isHere ? 0.075 : 0.05), 0, Math.PI * 2)
@@ -291,6 +320,10 @@ function poster(title: string, sub: string, bg: string, fg = '#ffffff') {
   }
 }
 
+const POSTERS_BY: Record<string, ReturnType<typeof poster>[]> = {
+  berlin: [poster('Berlinale', 'Filmfestspiele · Februar', '#c8102e'), poster('Currywurst', 'rot-weiß, immer', '#f2c500', '#3a1a10'), poster('Museumsinsel', '5 Museen · 1 Ticket', '#27407a'), poster('Techno', 'Freitag 23 Uhr – Montag', '#1a1026'), poster('Deutsch lernen', 'Abendkurse A1 – B1', '#2a9d8f'), poster('Zoo Berlin', 'Pandas täglich', '#4d8f6a')],
+  hamburg: [poster('Hafengeburtstag', 'Mai · Landungsbrücken', '#1f4f8f'), poster('Fischmarkt', 'Sonntag ab 5 Uhr', '#d4202a'), poster('Elphi', 'Plaza kostenlos', '#3f7f95'), poster('Hamburger Dom', 'dreimal im Jahr', '#9b5de5'), poster('Franzbrötchen', 'frisch & zimtig', '#c98a4a'), poster('Musical', 'Am anderen Elbufer', '#e0a43a', '#3a2a10')],
+}
 const POSTERS = [
   poster('Deutsch lernen', 'Abendkurse A1 – B1', '#2a9d8f'),
   poster('Biergarten', 'Ab 11 Uhr geöffnet', '#e9c46a', '#3a2a10'),
@@ -302,23 +335,24 @@ const POSTERS = [
 
 function staticLabels(here: UStationId): Label[] {
   const st = U_STATIONS[here]
+  const r = uRouteOf(here)
   const labels: Label[] = []
-  const g1 = U_GLEIS[1].ends
-  const g2 = U_GLEIS[2].ends
+  const posters = POSTERS_BY[r.scene] ?? POSTERS
+  const brandBg = r.kind === 'S' ? '#0b6b3a' : C.mvg
   for (const side of [-1, 1]) {
     const z = side * (U.wall - 0.02)
     const rotY = side < 0 ? 0 : Math.PI
-    for (const x of [-22, -6.5, 6.5, 22]) labels.push({ w: 4.6, h: 0.95, at: [x, 2.7, z], rotY, draw: stationSign(st.name) })
-    ;[-27, -14.5, 14.5, 27].forEach((x, i) => labels.push({ w: 1.5, h: 2.1, at: [x, 1.3, z], rotY, draw: POSTERS[(i + (side > 0 ? 3 : 0)) % POSTERS.length] }))
+    for (const x of [-22, -6.5, 6.5, 22]) labels.push({ w: 4.6, h: 0.95, at: [x, 2.7, z], rotY, draw: stationSign(st.name, r.kind) })
+    ;[-27, -14.5, 14.5, 27].forEach((x, i) => labels.push({ w: 1.5, h: 2.1, at: [x, 1.3, z], rotY, draw: posters[(i + (side > 0 ? 3 : 0)) % posters.length] }))
     labels.push({ w: 6.2, h: 1.7, at: [0, 1.45, z], rotY, draw: linePlan(here) })
   }
   // way signs over the walkways beside the stairs, both faces
   const way = (z: number, g: Gleis) => {
-    const ends = g === 1 ? g1 : g2
+    const ends = r.ends[g]
     const draw = waySign([
-      { text: `Gleis ${g}`, sub: ends.map((e) => `${e.line} ${e.to}`).join(' · '), badges: ends.map((e) => e.line) },
+      { text: `Gleis ${g}`, sub: [...new Set(ends.map((e) => e.to))].join(' · '), badges: [...new Set(ends.map((e) => e.line))] },
       { text: `Ausgang · ${st.exit}`, arrow: '↑' },
-    ])
+    ], r.colors)
     for (const x of [-5.4, 5.4]) {
       labels.push({ w: 3.4, h: 1.0, at: [x, 3.45, z], rotY: 0, draw })
       labels.push({ w: 3.4, h: 1.0, at: [x, 3.45, z], rotY: Math.PI, draw })
@@ -327,7 +361,14 @@ function staticLabels(here: UStationId): Label[] {
   way(-2.45, 1)
   way(2.45, 2)
   // the exit over the foot of the stairs
-  const exit = waySign([{ text: 'Ausgang', sub: st.exit, arrow: '↑' }], C.mvg)
+  const exit = waySign([{ text: 'Ausgang', sub: st.exit, arrow: '↑' }], r.colors, brandBg)
+  // 1.52 other lines of this station: change at the east foot of the stairs
+  const others = (uPlace(st.place)?.stations ?? []).filter((id) => id !== here)
+  if (others.length) {
+    const colors = Object.assign({}, ...others.map((id) => uRouteOf(id).colors)) as Record<string, string>
+    const change = waySign(others.map((id) => ({ text: 'Umsteigen', badges: Object.keys(uRouteOf(id).colors), arrow: '→' })), colors)
+    labels.push({ w: 2.6, h: 0.42 * others.length, at: [U.stairs.x1 + 0.06, 2.15, 0], rotY: Math.PI / 2, draw: change })
+  }
   labels.push({ w: 2.6, h: 0.8, at: [U.stairs.x0 - 0.05, 2.9, 0], rotY: -Math.PI / 2, draw: exit })
   labels.push({ w: 2.6, h: 0.8, at: [U.stairs.x1 + 0.05, 2.9, 0], rotY: Math.PI / 2, draw: exit })
   // gleis numbers on the pillars, facing each track
@@ -354,15 +395,15 @@ function staticLabels(here: UStationId): Label[] {
 }
 
 /** One departure display: line, destination, minutes; the next train under it. */
-function dfiDraw(g: Gleis, text: { line: string; to: string; when: string; next: string }) {
+function dfiDraw(g: Gleis, text: { line: string; to: string; when: string; next: string }, colors: Record<string, string>) {
   return (ctx: CanvasRenderingContext2D, W: number, H: number) => {
     ctx.fillStyle = '#1d1f24'
     ctx.fillRect(0, 0, W, H)
     ctx.fillStyle = '#0b1220'
     ctx.fillRect(W * 0.02, H * 0.05, W * 0.96, H * 0.9)
-    ctx.fillStyle = U_LINE_COLOR[text.line] ?? C.mvg
+    ctx.fillStyle = colors[text.line] ?? C.mvg
     ctx.fillRect(W * 0.05, H * 0.14, H * 0.62, H * 0.4)
-    ctx.fillStyle = '#ffffff'
+    ctx.fillStyle = lineInk(colors[text.line] ?? C.mvg)
     ctx.font = `800 ${H * 0.28}px ${SIGN_SANS}`
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
@@ -387,7 +428,7 @@ function dfiDraw(g: Gleis, text: { line: string; to: string; when: string; next:
 }
 
 /** Display texts change a few times a minute: poll twice a second, repaint only when the words change. */
-function Displays() {
+function Displays({ route }: { route: URoute }) {
   const [txt, setTxt] = useState('')
   useEffect(() => {
     const tick = () => {
@@ -395,7 +436,7 @@ function Displays() {
         const t = trainAt(g)
         const when = t.phase === 'standing' ? 'sofort' : t.eta < 45 ? `${Math.max(1, Math.ceil(t.eta / 30))} min` : `${Math.ceil(t.eta / 30)} min`
         const shown = t.phase === 'standing' ? t.end : t.phase === 'leaving' || t.phase === 'away' ? t.next : t.end
-        const nxt = shown === t.end ? t.next : t.end
+        const nxt = route.ends[g].length > 1 && shown === t.end ? t.next : shown === t.end ? t.end : t.next
         return `${shown.line}|${shown.to}|${when}|${nxt.line} ${nxt.to}`
       })
       setTxt(parts.join('#'))
@@ -403,13 +444,13 @@ function Displays() {
     tick()
     const id = window.setInterval(tick, 500)
     return () => window.clearInterval(id)
-  }, [])
+  }, [route])
   const labels = useMemo<Label[]>(() => {
     const rows = txt.split('#')
     const out: Label[] = []
     ;([1, 2] as Gleis[]).forEach((g, i) => {
       const [line = 'U6', to = '', when = '', next = ''] = (rows[i] ?? '').split('|')
-      const draw = dfiDraw(g, { line, to, when, next })
+      const draw = dfiDraw(g, { line, to, when, next }, route.colors)
       const side = g === 1 ? -1 : 1
       for (const x of [-13, 13]) {
         out.push({ w: 2.6, h: 0.72, at: [x, 3.3, side * 2.6], rotY: side < 0 ? 0 : Math.PI, draw })
@@ -417,17 +458,18 @@ function Displays() {
       }
     })
     return out
-  }, [txt])
+  }, [txt, route])
   return <LabelSheet labels={labels} version={txt} ppm={180} />
 }
 
 // --- Trains --------------------------------------------------------------------------------------------------------------
 
-const TRAIN_PAINT: Record<string, string> = { '#cb4248': C.mvg, '#9ba3c3': '#dfe3e8', '#6f748c': '#a3abb5', '#99bcec': '#3d5470', '#3e3e46': '#2b2e33' }
+const trainPaint = (r: URoute): Record<string, string> => ({ '#cb4248': r.train.stripe, '#9ba3c3': r.train.body, '#6f748c': r.id === 'mucU' ? '#a3abb5' : shade(r.train.body, 0.72), '#99bcec': '#3d5470', '#3e3e46': '#2b2e33' })
 
-function trainShapes(): { body: ShapeItem[]; doors: ShapeItem[] } {
+function trainShapes(r: URoute): { body: ShapeItem[]; doors: ShapeItem[] } {
   const body: ShapeItem[] = []
   const doors: ShapeItem[] = []
+  const TRAIN_PAINT = trainPaint(r)
   const k = U.carScale
   const n = U.cars
   for (let i = 0; i < n; i++) {
@@ -436,7 +478,7 @@ function trainShapes(): { body: ShapeItem[]; doors: ShapeItem[] } {
     const m = modelShapes(name, { scale: k, paint: (_m, c) => TRAIN_PAINT[c] ?? c })
     // the back car is the front car turned round
     if (m) body.push({ group: m, at: [0, 0, z], rot: [0, i === n - 1 ? 0 : 0, 0] })
-    else body.push({ box: [2.9, 3.2, U.car - 0.2], at: [0, 1.7, z], color: '#dfe3e8' }, { box: [2.95, 0.4, U.car - 0.2], at: [0, 2.0, z], color: C.mvg })
+    else body.push({ box: [2.9, 3.2, U.car - 0.2], at: [0, 1.7, z], color: r.train.body }, { box: [2.95, 0.4, U.car - 0.2], at: [0, 2.0, z], color: r.train.stripe })
     const half = (name === 'klSubwayB' ? 1.1 : 1.35) * k * 0.5
     // open doors: dark gaps on the platform side (local −x) and the lit inside
     for (const dz of [-U.car * 0.24, U.car * 0.24]) {
@@ -500,19 +542,20 @@ const MACHINES: { x: number; z: number; rotY: number }[] = [
   { x: -2.2, z: -1.7, rotY: Math.PI },
   { x: 2.2, z: 1.7, rotY: 0 },
 ]
-const machineParts = () => {
+const machineParts = (brand: { name: string; color: string }) => {
   const s: ShapeItem[] = []
   const glow: ShapeItem[] = []
   const labels: Label[] = []
   for (const m of MACHINES) {
-    const p = ticketMachineShapes(m.x, m.z, m.rotY)
+    const p = ticketMachineShapes(m.x, m.z, m.rotY, brand)
     s.push(...p.s)
     glow.push(...p.glow)
-    labels.push(...ticketMachineLabels(m.x, m.z, m.rotY))
+    labels.push(...ticketMachineLabels(m.x, m.z, m.rotY, brand))
   }
   return { s, glow, labels }
 }
 
+const CHANGE_KEY: Partial<Record<string, SpotAction['labelKey']>> = { beU5: 'action.toU5', beU2: 'action.toU2', beS: 'action.toSBahn', hhU3: 'action.toU3', hhU1: 'action.toU1', hhS: 'action.toSBahn' }
 const EXIT: SpotAction[] = [{ id: 'exit', labelKey: 'action.ubahnExit', icon: 'door', action: 'ubahn.exit', primary: true }]
 const BOARD1: SpotAction[] = [{ id: 'board', labelKey: 'action.ubahnBoard', icon: 'metro', action: 'ubahn.board', arg: '1', primary: true }]
 const BOARD2: SpotAction[] = [{ id: 'board', labelKey: 'action.ubahnBoard', icon: 'metro', action: 'ubahn.board', arg: '2', primary: true }]
@@ -531,11 +574,24 @@ const UBahn = memo(function UBahn() {
   const at = useFlags((s) => s.flags['ubahn.at'])
   const here = (typeof at === 'string' && at in U_STATIONS ? at : 'marienplatz') as UStationId
   const wall = U_STATIONS[here].wall
-  const hall = useMemo(() => hallShapes(wall), [wall])
-  const glow = useMemo(glowShapes, [])
+  const route = uRouteOf(here)
+  const glass = route.hall === 'glass'
+  const brand = TRANSIT_BRAND[route.scene]
+  const hall = useMemo(() => hallShapes(wall, glass), [wall, glass])
+  const glow = useMemo(() => glowShapes(glass), [glass])
   const labels = useMemo(() => staticLabels(here), [here])
-  const train = useMemo(trainShapes, [])
-  const machines = useMemo(machineParts, [])
+  const train = useMemo(() => trainShapes(route), [route])
+  const machines = useMemo(() => machineParts(brand), [brand])
+  const change = useMemo<SpotAction[]>(
+    () =>
+      (uPlace(U_STATIONS[here].place)?.stations ?? [])
+        .filter((id) => id !== here)
+        .map((id, i) => ({ id: `change-${id}`, labelKey: CHANGE_KEY[uRouteOf(id).id] ?? 'action.ubahnChange', icon: 'metro', action: 'ubahn.change', arg: id, primary: i === 0 })),
+    [here],
+  )
+  const towards = (g: Gleis) => [...new Set(route.ends[g].map((e) => e.to))].join(', ')
+  const spot1 = useMemo(() => ({ vi: `Gleis 1 · hướng ${towards(1)}`, en: `Platform 1 · ${towards(1)}`, de: `Gleis 1 · ${towards(1)}` }), [route])
+  const spot2 = useMemo(() => ({ vi: `Gleis 2 · hướng ${towards(2)}`, en: `Platform 2 · ${towards(2)}`, de: `Gleis 2 · ${towards(2)}` }), [route])
   return (
     <>
       <Shapes shapes={hall} />
@@ -544,22 +600,23 @@ const UBahn = memo(function UBahn() {
         <planeGeometry args={[U.halfX * 2 + 6, U.wall * 2 + 2]} />
       </mesh>
       <LabelSheet labels={labels} version={here} ppm={150} />
-      <Displays />
+      <Displays route={route} />
       <Shapes shapes={machines.s} />
       <Shapes shapes={machines.glow} material={glowMaterial} castShadow={false} receiveShadow={false} />
-      <LabelSheet labels={machines.labels} ppm={300} />
+      <LabelSheet labels={machines.labels} version={brand.name} ppm={300} />
       {MACHINES.map((m, i) => (
         <CuboidCollider key={`tm${i}`} args={[0.4, 0.9, 0.25]} position={[m.x, 0.9, m.z]} collisionGroups={PROP_GROUPS} />
       ))}
       {MACHINES.map((m, i) => (
-        <ActionSpot key={`tms${i}`} id={`tickets-ubahn-${i}`} name={{ vi: 'Máy bán vé MVV', en: 'MVV ticket machine', de: 'Fahrkartenautomat' }} zone={ticketMachineZone(m.x, m.z, m.rotY)} actions={TICKET_ACTIONS} priority={2} />
+        <ActionSpot key={`tms${i}`} id={`tickets-ubahn-${i}`} name={{ vi: `Máy bán vé ${brand.name}`, en: `${brand.name} ticket machine`, de: 'Fahrkartenautomat' }} zone={ticketMachineZone(m.x, m.z, m.rotY)} actions={TICKET_ACTIONS} priority={2} />
       ))}
       <Train g={1} shapes={train} />
       <Train g={2} shapes={train} />
       <Colliders />
       <ActionSpot id="ubahn-exit" name={{ vi: `Lối ra · ${U_STATIONS[here].exit}`, en: `Exit · ${U_STATIONS[here].exit}`, de: `Ausgang · ${U_STATIONS[here].exit}` }} zone={{ x: U.stairs.x0 - 1.4, z: 0, halfX: 1.1, halfZ: 1.3 }} actions={EXIT} />
-      <ActionSpot id="ubahn-gleis1" name={{ vi: 'Gleis 1 · đi về phía nam', en: 'Platform 1 · southbound', de: 'Gleis 1' }} zone={{ x: 0, z: -(U.edge - 1.0), halfX: U.halfX - 2, halfZ: 0.55 }} actions={BOARD1} />
-      <ActionSpot id="ubahn-gleis2" name={{ vi: 'Gleis 2 · đi về phía bắc', en: 'Platform 2 · northbound', de: 'Gleis 2' }} zone={{ x: 0, z: U.edge - 1.0, halfX: U.halfX - 2, halfZ: 0.55 }} actions={BOARD2} />
+      {change.length > 0 && <ActionSpot id="ubahn-change" name={{ vi: 'Đổi tuyến (Umsteigen)', en: 'Change lines', de: 'Umsteigen' }} zone={{ x: U.stairs.x1 + 1.2, z: 0, halfX: 1.0, halfZ: 1.1 }} actions={change} />}
+      <ActionSpot id="ubahn-gleis1" name={spot1} zone={{ x: 0, z: -(U.edge - 1.0), halfX: U.halfX - 2, halfZ: 0.55 }} actions={BOARD1} />
+      <ActionSpot id="ubahn-gleis2" name={spot2} zone={{ x: 0, z: U.edge - 1.0, halfX: U.halfX - 2, halfZ: 0.55 }} actions={BOARD2} />
       {PEOPLE.map((p) => (
         <NPC key={p.def.id} def={p.def} at={p.at} yaw={p.yaw} />
       ))}

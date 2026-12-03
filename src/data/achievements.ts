@@ -35,7 +35,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   A('pfandKoenig', '👑', 'Pfandkönig', 'Pfand king', 'Trả 1.000 chai Pfand', 'Return 1,000 Pfand bottles', { flag: 'stats.bottles', atLeast: 1000 }),
   // 1.44 München
   A('pfandGold', '✨', 'Chai Pfand vàng', 'Golden bottle', 'Nhặt được một chai Pfand vàng', 'Find a golden Pfand bottle', { flag: 'stats.goldBottles', atLeast: 1 }),
-  A('muenchner', '🥨', 'Dân München', 'Münchner', 'Ngắm hết các địa danh của München', 'See every sight of Munich', { test: 'muc.allSeen' }),
+  A('muenchner', '🥨', 'Dân München', 'Münchner', 'Ngắm hết các địa danh của München', 'See every sight of Munich', { test: 'muc.allSeen' }),
   A('schwarzfahrer', '🎫', 'Đi tàu chui…', 'Fare dodger…', 'Đi tàu không có vé', 'Ride without a ticket', { flag: 'stats.schwarzfahren', atLeast: 1 }),
   A('nightOwl', '🦉', 'Cú đêm', 'Night owl', 'Ngủ gục ngoài đường một lần', 'Fall asleep on the street once', { flag: 'stats.passedOut', atLeast: 1 }),
   A('student', '🎒', 'Sinh viên Đức', 'Student in Germany', 'Nhập học ở Đại học LMU München', 'Enrol at LMU Munich', { flag: 'uni.enrolled' }),

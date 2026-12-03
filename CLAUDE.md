@@ -1,6 +1,6 @@
 # Pocket Leben — notes for Claude
 
-Mobile-first cute 3D web game: Hà Nội Old Quarter (side jobs, family, debts) → learn German A1–B1 → visa → Germany = **München** since 1.44 (WG, Bürgeramt, care-home
+Mobile-first cute 3D web game: Hà Nội Old Quarter / Đà Nẵng / TP.HCM (hometown picked at the start; side jobs, family, debts) → learn German A1–B1 → visa → Germany = **München** (1.44), **Berlin** or **Hamburg** (1.51) (WG, Bürgeramt, care-home
 Ausbildung **or** Studium at the university → contract → Tết trip home → own flat → permanent residence = ending;
 citizenship post-game). Plan: `docs/POCKET_LEBEN_PLAN.md` (the user calls it "docs/PLAN.md"). Progress + phone test lists: `docs/CHANGELOG.md`. **Full story for the user to read/edit: `docs/STORY.md`** (Vietnamese; every chapter, branch, dialogue, number, ending line) — keep it in sync when story content changes; when the user edits it, diff it and implement.
 **Keep this file up to date** when architecture, conventions or workflow change (it saves re-reading the code).
@@ -39,7 +39,7 @@ Server: plain Node ESM `server/index.mjs` + `server/store.mjs` (MongoDB API — 
 - Entry: `src/main.tsx` (title screen only, tiny; on Play pulls a newer cloud save first) → lazy `src/boot.tsx` (loads save, watchers, guide, audio, `startNet`, `startSecrets`, `startStory`) → `App.tsx`.
 - **Performance rules (1.21, user saw a hitch every ~1 s on Azure):** never rebuild textures/materials on a timer — build variants once and toggle `visible` (see `HangBong.tsx` `LedSign`); nothing heavy may subscribe to every `useTime` tick (1 game minute = 1 real second): bucket it (watchers re-check quests every 5 game minutes, guide every 10, autosave only on a new day + the 10 s interval). `ChibiModel` skips animation when an ancestor is hidden and runs every 3rd frame beyond 35 m.
 - Online: `src/net/auth.ts` (account in localStorage `visa-hunter-auth`, `api()`, `pullCloudSave`/`pushCloudSave`; title-screen safe) and `src/net/client.ts` (WebSocket `/ws`, sends `PlayerSnapshot` 10 Hz when changed + 2 s heartbeat, auth with `caps: ['batch']`; **1.21 server room tick**: every 100 ms one `{t:'snaps', l:[[id, snap]]}` per room serialised once, outfit only when changed (`c.outfitDirty`), own entry included (client skips `myId` from 'welcome'); clients without the cap still get per-snapshot `{t:'snap'}` (`broadcastLegacy`); `remotes` map (with `outfitKey` computed on receive) read per frame by `components/RemotePlayers.tsx` — only the 12 nearest within 60 m drawn, name plates < 20 m (`pickShown` 4×/s); `useNet` store; emotes `sendEmote`). Server rooms = public scenes only (`PUBLIC_SCENES` in server). UI: `ui/LoginPanel.tsx` (name+password, always remembered (token in localStorage, no checkbox — user asked), `GoogleButton`, pick-name step for a new Google account, browser password manager via PasswordCredential), `ui/OnlineUI.tsx` (online chip, emote picker), Settings → AccountSection (+ GoogleLinkRow, OfflineStatus). Google: `src/net/google.ts` loads GIS lazily; server `server/google.mjs` verifies ID tokens (JWKS, aud = `GOOGLE_CLIENT_ID`; `GOOGLE_JWKS_URL` override for tests); routes `/api/config`, `/api/google`, `/api/google/register` (ticket → name), `/api/google/link`; store `googleUser/googleOf/linkGoogle`. Tokens renew on use (valid 365 days after last use). Rate limits: 10 password / 30 Google per IP per minute (`AUTH_RATE_LIMIT` multiplies, tests use 10). Setting `online` (persisted). Social (1.10): `server/social.mjs` (`createSocial` → routes + `onMessage` for WS `chat`/`dm` + `presence`; friends/requests/blocked per account in store `getSocial/setSocial`, DMs `getDms/addDm` keyed by `pairKey(a,b)`, 100 kept; world chat ring buffer 60 in memory; `cleanText` = NFC, strip control/bidi/zero-width, 200 chars, bad-word stars; gaps world 2 s / DM 0.6 s) ↔ client `src/net/social.ts` (`useSocial` store, `startSocial()` from boot, listens via `onNetMessage`, sends via `sendNet`; unread counts; same gaps client-side) ↔ `ui/PhonePanel.tsx` (panel type `phone`, HUD button replaced the music button, tabs messages / world / friends, `PhoneBadge`). World lines from my room → `useNet.chats[id]` (mine: -1) → `ChatBubble` in `RemotePlayers.tsx`. Online list has "+ Kết bạn". Phase 2 (shared clock) not built — see `docs/MULTIPLAYER_PLAN.md`.
-- Scenes: `game/scenes/registry.ts` (id, country, indoor, spawns, plaque (+ `alt` by condition), lazy `load`). One scene at a time; `systems/travel.ts` `travelTo(scene, spawn, opts)` fades. Scene ids: vietnam (incl. Hàng Khay since 1.36), home, homeYard (1.42), maiOffice, classroom, examHall, embassy, airport, plane + transit (1.43), germany, buergeramt, wg, careHome, university, ubahn (1.48), and (1.41) one `shop.<id>` per shop room (see 1.41 below).
+- Scenes: `game/scenes/registry.ts` (id, country, indoor, spawns, plaque (+ `alt` by condition), lazy `load`). One scene at a time; `systems/travel.ts` `travelTo(scene, spawn, opts)` fades. Scene ids: vietnam (= Hà Nội, incl. Hàng Khay since 1.36), danang, saigon (1.50), berlin, hamburg (1.51), home, homeYard (1.42), maiOffice, classroom, examHall, embassy, airport, plane + transit (1.43), germany, buergeramt, wg, careHome, university, ubahn (1.48), and (1.41) one `shop.<id>` per shop room (see 1.41 below).
 - **Story 2.1, Vietnam part (1.15)** — the user's file is merged into `docs/STORY.md` §1–2d:
   - **1.17 — tea shop, north quarter, poor house** (all Vietnam):
     - The café is **Tiệm Trà Sữa Phố Cổ** (`VietnamStreet/Cafe.tsx`, still named Cafe/CAFE in code; job id stays `cafe`, flags `job.cafe.*`). `CafeJob.tsx` = NPC **chiVy** behind the counter (dialogue `chiVy` in vn21.ts, extra action "Làm ca") → action `job.tea` (`systems/jobs.ts`: `teaShift`, `teaWage`, `teaStrikes`, `teaBanLeft`; numbers `CONFIG.vnJobs.tea`) → mini-game `{ kind: 'bubbleTea', rank, strikes }` = `minigames/BubbleTea.tsx` (full screen, own summary; result in `MinigameResult.tea: TeaOutcome`; TEAS / TOPPINGS / CUSTOMERS lists with `rank` = unlock; hold-to-pour gauge GOOD 0.76–0.94, OVER 1.1 = spilled; `data-testid` tea-*). Walk-out = strike `job.cafe.quits`; `maxQuits` → `job.cafe.banUntil` (day you may work again); a full shift with meter ≥ 50 removes one strike. Tests `job.teaBanned` / `job.teaWarned`. The old WorkStation engine (`components/WorkStation|WorkCustomers|RecipeCup`, `systems/work.ts`, `store/workStore`, `ui/WorkPanel|WorkResults`, `data/tasks.ts`) is **unused** now (kept; `ActionIconName` still lives in tasks.ts).
@@ -396,6 +396,56 @@ Server: plain Node ESM `server/index.mjs` + `server/store.mjs` (MongoDB API — 
   another street at night), all clock changes inside `withDayMuted` (watchers.ts: no closeDay / rent / morning event).
   UI: ↶ `UndoStepButton` beside ⏭ on the tracker, "Quay lại" + scene travel in the test tools. Rail test-tube button → panel `testTools` (`TestPanel`), also
   in Settings; DeleteCharacter is hidden in the sandbox. Skips that travel: only the last step of a sequence may travel.
+- **1.52 transit in Berlin + Hamburg**: `data/transit.ts` = ROUTES (`U_ROUTES`: kind U|S, hall tunnel|glass, stations in Gleis-1 order, ends, beyond,
+  colours, train paint) + STATIONS (one platform hall, `U_STATIONS`; the four München ids are in old saves) + PLACES (`U_PLACES`: the street entrance, may
+  serve several routes → `ubahn.change <station>` at the east foot of the stairs). `ubahn.enter <place>`, spawn `u-<place>`, flag `ubahn.at` = station.
+  Scene `ubahn` follows the route; `UBahnEntrances scene=…`, `BusStops scene=…` (BusScene = vietnam | germany | berlin | hamburg), `TRANSIT_BRAND` (MVV /
+  BVG / HVV), `nearBusStop()` keeps street trees / lamps off the shelters. Passes are valid in all three cities.
+- **1.52 vehicles**: `data/vehiclesMore.ts` (103; `market` vn|de = where sold and ridden, price in that money) merged into `VEHICLES` (VehicleId = string). Pack
+  **rides** (names vh…, `polypizza2props.mjs <folder> rides`) + `shared/rideModels.ts` `RIDE_MODELS` (which materials are the paintwork, scale, where the
+  driver sits → added to `RIDES` under the model's name; open cars show the driver, `showsDriver`). Paint: flag `veh.color.<id>` = index into `PAINTS` + 1,
+  `VehicleMesh color`; snapshot `veh` = `vehicleKey` "id" | "id#3" (`parseVehicleKey`). `marketHere()`, `ownedHere()`, `veh.current` / `veh.currentDe`. German
+  shop = spot `de-auto` (lot `autohaus`, München ROW_N1) with `veh.shop` + `place.gas`. Photos in the list: `ui/vehicleShot.ts`. Traffic mixes in vh… cars 6 s
+  after the street mounted (`useLateRides`). Check every model + rider: scratchpad `v152look.mjs <out> rides`.
+- **1.52 clothes**: cuts in `chibi/clothMore.ts` (Kit = tools of cloth.ts; `MORE_CUTS`, `forcedBottom`, moreSleeve / Leg / Top / Bottom / Neck / Bag / Shoe), hats in
+  `chibi/hatsMore.ts` (`MORE_HATS` = cover the hair), Outfit `bagType`. Items: `data/clothesMore.ts` — one line per garment with its colours → one item per
+  colour (`id`, `id-2`…, `group`), `theme` daily|sport|trad|party (filter chips). Photos only for cards on screen; frames 'back' (bags) and 'hat'; a photo waits
+  for its print (`printsReady`). New Outfit fields go into `OUTFIT_KEYS` in server/snap.mjs. Sheet of every item: `v152look.mjs <out> clothes [regex]`.
+- **1.52 server load**: cap / feat `snap2`: client → `{t:'s'}`, server → `{t:'p'}` (near players at once, far ones 1×/s, 64 m cells) and `{t:'o'}` (outfit) —
+  `server/snap.mjs`; older clients still get 'snaps' / 'snap'. Client send rate `sendGap()` (10 / 2 / 1 Hz), full 'snap' only for a new scene or clothes;
+  `sendNet` of pfand.take flushes the position first. `server/cache.mjs` = read cache (tokens, users, social, save date); saves are gzipped blobs (`gz`, old
+  `data` still read), `GET /api/save?after=`; upload every 2 min. `server/files.mjs` indexes dist once when NODE_ENV=production. /api/health has `sent` and
+  `cache`. `tools/loadtest.mjs --old | --spread 70`. Measured 50 bots: 979 → 164 KB/s.
+- **1.51 Berlin + Hamburg** (scenes `berlin`, `hamburg`; public): data `data/deCities.ts` (`DE_CITIES`, `DE_ROUTES`, `MUC` = "München" in NFD),
+  logic `systems/deCity.ts`: flags `de.city` (asked by `askGermanCity()` after `visa.choosePath`, panel `deCity`; again at the gate in
+  `flight.depart`; missing = munich) / `de.now`; `deCity()`, `deNow()`, `deStreet()` (exits of shared rooms — **never `travelTo('germany')`**),
+  `deHomeScene()`, `deAway()`, `stationSpot()`. Scene 'germany' in story data / guide = the street of any German city; `muc-*` spots and the WG
+  while away → guide to the station. `deText()` renames München names (called from `cityText`); text that really means München is written in NFD
+  (u + U+0308): quest muenchen, guide muc.*, achievement. Trips: `tripTo` + panel `ice` + film kind 'train'. Hotel `de.hotel`.
+  `flightPlan(seed, dest)`. Scenes: `cities/berlinLayout|Sights|Berlin`, `hamburg…`; kit `deRow` (Kenney German houses, `Lot.mod`), `deHouse`,
+  `lantern`; CityParts `DeCore` (all doors + story NPCs, same ids as Lindenstraße), `Viaduct` (U1 / U3), `GlidingShip`. Pfand there = local only
+  (`BE_PFAND` / `HH_PFAND`). Pack **bund** (names g…, `tools/polypizza2props.mjs <folder> bund`). Test: scratchpad `v151.mjs` (session dee566de…).
+- **1.50 Đà Nẵng + TP.HCM** (scenes `danang`, `saigon`, outdoor, public on the server):
+  - Cities: `data/cities.ts` (`CITIES`, `ROUTES`, `HN` = "Hà Nội" with a HARD space), `systems/city.ts`: flags `city.home` (hometown,
+    picked in CharacterCreate step 2; missing = hanoi) / `city.now`; `currentCity()`, `homeCity()`, `streetScene()` (where shared
+    rooms lead back to — **never `travelTo('vietnam')` from a shared room**), `homeScene()`. In story data `{ scene: 'vietnam' }` and
+    guide targets with scene vietnam mean the street of ANY Vietnamese city (conditions.ts, guide.ts). `cityText()` (text filter in
+    i18n/localized) renames Hà Nội places in every Localized / UI text while you are elsewhere; hard-space names are never renamed —
+    use them for text that really means Hà Nội. Home lies in another city → guide points to anhTu / spot `airport-domestic`.
+  - Domestic flight: xe ôm `xeOm.domestic` / spot `airport-shuttle` → airport (family only there when leaving) → `city.counter` →
+    panel `domestic` (ui/DomesticPanel) → `flyTo` + film `ui/FlightFilm` (store cutsceneStore). Hotel `city.hotel`.
+  - Scenes `scenes/cities/`: `rows.ts` (pure: Row / Lot → doors), `danangLayout.ts` / `saigonLayout.ts` (pure numbers; registry spawns,
+    cityMaps.ts, Grab stops read them), `kit.ts` (District builder: put = library model + optional collider, houseRow, bigHouse,
+    sign, lamp, tree, palm, road…), `danangSights.ts` / `saigonSights.ts` (one function per district), `CityParts.tsx` (CityBody,
+    CityGround, Water, Surf, Gulls, Crowds, CityCore = doors + xe ôm + tea kiosk + sights). Bà Nà = far north of danang (z −230…−180,
+    cable car `city.cableUp/Down`). Đà Nẵng avenue traffic ends in an underpass (`Lane.range`); `Lane.axis: 'z'` = roads along z.
+    Sand / lawns use `solidMaterial` (the paving grain looks cracked there).
+  - Sights `data/citySights.ts` + `systems/citySights.ts` (`sight.<city>.<id>`, quests baMien / daNang / saiGon; dragon fire 21:00).
+    Eateries `data/cityEateries.ts` (shop rooms without a Hà Nội door: `ShopRoomDef.door` is optional now; room builder
+    `cityEatery` in plans.ts). Grab `grabStopsOf(city)`. Pickleball only in Hà Nội. No buses / metro rides there yet.
+  - Model pack **sights** (names s…, poly.pizza CC BY 3.0 + CC0): `SHARP_DIR=<dir with sharp> node tools/polypizza2props.mjs <folder>`;
+    every author is in data/credits.ts. New-game pictures `src/assets/cities/<id>.webp` (screenshots). Test: scratchpad `v150.mjs <out>
+    views|scan|flow` (session dee566de…; scan = overlaps + flood-fill reachability of spawns / sights / Grab stops).
 - **1.49 vehicle sounds + tickets**: recorded horns in `src/assets/audio/sfx` (`sfx-honk` car, `sfx-hornmoto` scooter,
   `sfx-hornbus` air horn, `sfx-bikebell`, `sfx-trambell`, `sfx-enginerev`; Wikimedia Commons, credited; names must be
   lowercase letters — the loader regex is `sfx-([a-z]+)`). `audio.ts` `hornFor(kind)` picks the horn, `streetHorn(kind)` =

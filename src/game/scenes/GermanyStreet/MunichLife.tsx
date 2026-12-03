@@ -12,6 +12,7 @@ import { Tram } from './Tram'
 import { playSfx } from '../../systems/audio'
 import { playerState } from '../../systems/playerState'
 import { useTime } from '../../../store/timeStore'
+import { LabelSheet, signDraw, type Label } from '../shared/LabelSheet'
 import { Shapes, type ShapeItem } from '../shared/Shapes'
 import { GLOCKENSPIEL } from './landmarks'
 import { BIERGARTEN_VM, CHIN_TURM, EISBACH, MAX_LANES, PRINZ_LANES, ROAD_WRAP } from './mucLayout'
@@ -21,6 +22,14 @@ import { BIERGARTEN_VM, CHIN_TURM, EISBACH, MAX_LANES, PRINZ_LANES, ROAD_WRAP } 
  * the Eisbach, the Glockenspiel dancing at 11, 12 and 17 o'clock, traffic on Maximilian- and Prinzregentenstraße,
  * and the places you can use (sights, the S-Bahn at the station, the LMU door, shops, a Pfand machine).
  */
+
+/** 1.52 the vehicle shop: facade point in ROW_N1 (its front looks north, −z). */
+const AUTO = { x: 4, z: -22 }
+const AUTO_SIGN: Label[] = [{ w: 4.4, h: 0.8, at: [AUTO.x, 3.35, AUTO.z - 0.32], rotY: Math.PI, draw: signDraw({ title: 'AUTO & RAD', sub: 'Fahrräder · Roller · Autos · Zapfsäule', bg: '#1f4f8f', fg: '#ffd23f' }) }]
+const AUTO_ACTIONS: SpotAction[] = [
+  { id: 'shop', labelKey: 'action.vehicleShop', icon: 'wheel', action: 'veh.shop', primary: true },
+  { id: 'gas', labelKey: 'action.refuel', icon: 'shop', action: 'place.gas' },
+]
 
 // --- people --------------------------------------------------------------------------------------
 const LOOKS: Outfit[] = [
@@ -221,6 +230,8 @@ function Glockenspiel() {
 const LOOK = (id: string): SpotAction[] => [{ id: 'look', labelKey: 'action.lookAround', icon: 'sight', action: 'muc.sight', arg: id, primary: true }]
 const SPOT_EXTRA: Record<string, SpotAction[]> = {
   hauptbahnhof: [
+    { id: 'ice', labelKey: 'action.station', icon: 'ticket', action: 'de.station' },
+    { id: 'hotel', labelKey: 'action.hotelNight', icon: 'sleep', action: 'de.hotel', if: { not: { test: 'de.home' } } },
     { id: 'sbahn', labelKey: 'action.sbahnCare', icon: 'tram', action: 'de.tram', arg: 'careHome', primary: true },
     { id: 'uni', labelKey: 'action.tramUni', icon: 'tram', action: 'de.tram', arg: 'university', if: { any: [{ flag: 'visa.path', is: 'studium' }, { flag: 'talked.anna' }] } },
     { id: 'ticket', labelKey: 'action.buyTicket', icon: 'ticket', action: 'de.buyTicket', if: { not: { test: 'de.ticketValid' } } },
@@ -246,6 +257,9 @@ const Spots = memo(function Spots() {
         <ActionSpot key={s.id} id={`muc-${s.id}`} name={s.name} zone={s.zone} actions={actions} />
       ))}
       {/* a second Viktualienmarkt counter by the beer garden */}
+      {/* 1.52 Auto & Rad in the Rosental row (ROW_N1 north front): bicycles, scooters, cars, a petrol pump */}
+      <LabelSheet labels={AUTO_SIGN} ppm={120} />
+      <ActionSpot id="de-auto" name={{ vi: 'Cửa hàng xe Auto & Rad', en: 'Auto & Rad' }} zone={{ x: AUTO.x, z: AUTO.z - 1.1, halfX: 2.2, halfZ: 1 }} actions={AUTO_ACTIONS} />
       <ActionSpot id="muc-vm-bar" name={{ vi: 'Quầy vườn bia', en: 'Beer-garden bar', de: 'Biergarten-Ausschank' }} zone={{ x: 33, z: BIERGARTEN_VM.z1 + 0.2, halfX: 1.4, halfZ: 0.7 }} actions={[{ id: 'shop', labelKey: 'action.shop', icon: 'shop', action: 'de.openShop', arg: 'biergarten', primary: true }]} />
     </>
   )

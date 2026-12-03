@@ -1,8 +1,8 @@
 import { create } from 'zustand'
 import { CONFIG } from '../../data/config'
-import { EATERY_DEFS, type EateryId } from '../../data/eateries'
+import type { EateryId } from '../../data/eateries'
 import type { Outfit } from '../../data/npcs'
-import { VEHICLES } from '../../data/vehicles'
+import { marketOf, VEHICLES } from '../../data/vehicles'
 import { useDialogue } from '../../store/dialogueStore'
 import { useFlags } from '../../store/flagsStore'
 import { useMinigame } from '../../store/minigameStore'
@@ -13,9 +13,12 @@ import { useWorld } from '../../store/worldStore'
 import { registerActions } from './actions'
 import { playSfx } from './audio'
 import { bumpFlag, flagNumber, getFlag, registerTests, setFlag } from './conditions'
-import { eateryOpen } from './eateries'
+import { eateryOpen, ordersOf } from './eateries'
 import { houseLevel } from './family'
-import { GRAB_STOPS, roadDist, type GrabStop } from './grabStops'
+import { grabStopsOf, roadDist, type GrabStop } from './grabStops'
+import { isCityScene } from '../../data/cities'
+import type { CityEateryId } from '../../data/cityEateries'
+import { currentCity } from './city'
 import { jobRank, rankMultiplier, recordJob } from './jobs'
 import { playerState } from './playerState'
 import { L, say, vnd } from './say'
@@ -126,25 +129,25 @@ const round1k = (n: number) => Math.round(n / 1000) * 1000
 /** Bố's Wave is yours while you are registered and the house is not at level 3 (he sells it then). */
 const waveLent = () => !!getFlag('job.grab') && houseLevel() < 3
 /** Any vehicle at all (yours or Bố's)? */
-export const hasGrabVehicle = () => ownedVehicles().length > 0
+export const hasGrabVehicle = () => ownedVehicles().some((v) => marketOf(v) === 'vn')
 
 const pickupOpen = (s: GrabStop) => {
   if (s.food === 'nhaHang') return hour() >= 10 && hour() < 22
-  if (s.food) return eateryOpen(s.food as EateryId)
+  if (s.food) return eateryOpen(s.food as EateryId | CityEateryId)
   if (s.post) return hour() >= G.postHours[0] && hour() < G.postHours[1]
   return true
 }
 
 function itemFor(kind: GrabKind, from: GrabStop) {
   if (kind === 'parcel') return pick(PARCELS)
-  if (kind === 'food') return from.food === 'nhaHang' ? pick(['2 suất cơm gia đình', '1 lẩu cua đồng', '3 suất nem + cơm']) : pick(EATERY_DEFS[from.food as EateryId].orders)
+  if (kind === 'food') return from.food === 'nhaHang' ? pick(['2 suất cơm gia đình', '1 lẩu cua đồng', '3 suất nem + cơm']) : pick(ordersOf(from.food as EateryId | CityEateryId))
   return ''
 }
 
 /** The point you are heading for now, and what to call it. */
 export function grabTarget(): { x: number; z: number; label: string } | null {
   const { online, order } = useGrab.getState()
-  if (!online || !order || useWorld.getState().scene !== 'vietnam') return null
+  if (!online || !order || !isCityScene(useWorld.getState().scene)) return null
   const s = order.stage === 'pickup' ? order.from : order.to
   return { x: s.x, z: s.z, label: s.name }
 }
@@ -161,12 +164,14 @@ function makeOffer(): GrabOffer | null {
   const veh = currentVehicle()
   if (!veh) return null
   const p = { x: playerState.position.x, z: playerState.position.z }
+  const city = currentCity()
+  const STOPS = grabStopsOf(city)
   const kinds: GrabKind[] = []
   const w = G.weights
   const pool: [GrabKind, number][] = [
     ['ride', veh.kind === 'bicycle' ? 0 : w.ride],
     ['food', w.food],
-    ['parcel', pickupOpen(GRAB_STOPS.find((s) => s.post)!) ? w.parcel : 0],
+    ['parcel', pickupOpen(STOPS.find((s) => s.post)!) ? w.parcel : 0],
   ]
   const total = pool.reduce((a, [, x]) => a + x, 0)
   let r = Math.random() * total
@@ -178,25 +183,25 @@ function makeOffer(): GrabOffer | null {
   }
   const kind = kinds[0] ?? 'food'
   const taken = new Set(useGrab.getState().offers.map((o) => o.from.id))
-  const near = (list: GrabStop[], n: number) => list.map((s) => ({ s, d: roadDist(p, s) })).sort((a, b) => a.d - b.d).slice(0, n)
+  const near = (list: GrabStop[], n: number) => list.map((s) => ({ s, d: roadDist(p, s, city) })).sort((a, b) => a.d - b.d).slice(0, n)
   let from: GrabStop | undefined
   if (kind === 'food') {
-    const open = GRAB_STOPS.filter((s) => s.food && pickupOpen(s) && !taken.has(s.id))
+    const open = STOPS.filter((s) => s.food && pickupOpen(s) && !taken.has(s.id))
     from = pick(near(open, 3))?.s
   } else if (kind === 'parcel') {
-    from = GRAB_STOPS.find((s) => s.post)
+    from = STOPS.find((s) => s.post)
   } else {
-    const spots = GRAB_STOPS.filter((s) => !s.food && !s.post && !taken.has(s.id))
+    const spots = STOPS.filter((s) => !s.food && !s.post && !taken.has(s.id))
     const close = near(spots, 8).filter((x) => x.d > 12)
     from = pick(close.length ? close : near(spots, 4))?.s
   }
   if (!from) return null
-  const drops = GRAB_STOPS.filter((s) => s.id !== from.id && !s.post && (kind === 'ride' || !s.food)).map((s) => ({ s, d: roadDist(from, s) }))
+  const drops = STOPS.filter((s) => s.id !== from.id && !s.post && (kind === 'ride' || !s.food)).map((s) => ({ s, d: roadDist(from!, s, city) }))
   const fitting = drops.filter((x) => x.d >= 45 && x.d <= 260)
   const to = pick(fitting.length ? fitting : drops)
   if (!to) return null
   const dist = to.d
-  const toPickup = roadDist(p, from)
+  const toPickup = roadDist(p, from, city)
   const rain = isRaining(useTime.getState().day, useTime.getState().minutes, 'vn')
   const rates = G[kind]
   const fare = round1k((rates.base + rates.perMetre * dist) * (rain ? 1 + G.rainBonus : 1) * rankMultiplier('grab'))
@@ -218,7 +223,7 @@ export function grabOnline(): boolean {
     )
     return false
   }
-  if (useWorld.getState().scene !== 'vietnam') {
+  if (!isCityScene(useWorld.getState().scene)) {
     say(L('Ra phố đã rồi hãy bật app Grab nhé.', 'Go out into the street first.'), 'info')
     return false
   }
@@ -409,7 +414,7 @@ rideHooks.onGetOff = () => {
 
 // Leaving the street (home, an office, the airport…) switches the app off.
 useWorld.subscribe((s, prev) => {
-  if (s.scene !== prev.scene && s.scene !== 'vietnam') grabOffline('App Grab tự tắt khi bạn rời phố.')
+  if (s.scene !== prev.scene) grabOffline('App Grab tự tắt khi bạn rời phố.')
 })
 useUI.subscribe((s, prev) => {
   if (s.sleeping && !prev.sleeping) grabOffline()
@@ -431,7 +436,7 @@ useFlags.subscribe((s, prev) => {
       if (!getFlag('veh.current')) setFlag('veh.current', 'boWave')
     } else {
       setFlag('veh.own.boWave', false)
-      if (getFlag('veh.current') === 'boWave') setFlag('veh.current', ownedVehicles()[0]?.id ?? '')
+      if (getFlag('veh.current') === 'boWave') setFlag('veh.current', ownedVehicles().find((v) => marketOf(v) === 'vn')?.id ?? '')
     }
   } finally {
     syncing = false

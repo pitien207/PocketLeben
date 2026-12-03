@@ -14,6 +14,8 @@ import { playSfx } from './audio'
 import { bumpFlag, check, flagNumber, getFlag, registerTests, setFlag } from './conditions'
 import { pay } from './effects'
 import { spendTime } from './time'
+import { streetScene } from './city'
+import { askGermanCity } from './deCity'
 import { travelTo } from './travel'
 import { dateLabel, L, say, vnd } from './say'
 
@@ -373,6 +375,7 @@ function choosePath(arg?: string) {
   }
   setFlag('visa.path', arg)
   pushToast('toast.pathChosen', 'good')
+  askGermanCity()
   return true
 }
 
@@ -544,9 +547,9 @@ function buyFlightLaptop() {
   return true
 }
 
-function rideTo(scene: 'embassy' | 'airport' | 'vietnam') {
+function rideTo(to: 'embassy' | 'airport' | 'street') {
   if (!pay(V.xeOmFare)) return false
-  travelTo(scene, scene === 'vietnam' ? 'xeOm' : 'default', { minutes: V.xeOmMinutes })
+  travelTo(to === 'street' ? streetScene() : to, to === 'street' ? 'xeOm' : 'default', { minutes: V.xeOmMinutes })
   playSfx('honk')
   return true
 }
@@ -614,7 +617,9 @@ registerActions({
   'visa.portal': fillPortal,
   'xeOm.embassy': xeOmEmbassy,
   'xeOm.airport': xeOmAirport,
-  'xeOm.home': () => rideTo('vietnam'),
+  'xeOm.home': () => rideTo('street'),
+  // 1.50 to the airport for a domestic flight (no visa needed)
+  'xeOm.domestic': () => rideTo('airport'),
   'family.envelopes': envelopes,
   'visa.photo': takePhotos,
   'visa.originals': takeOriginals,

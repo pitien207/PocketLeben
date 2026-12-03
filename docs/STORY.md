@@ -41,6 +41,29 @@ Chương 5  Hợp đồng chính thức → Tết về quê → căn hộ riêng
 
 ---
 
+## 0b. 🆕 Ba thành phố (1.50)
+
+- Game mới: chọn nhân vật → **chọn quê nhà** (Hà Nội / Đà Nẵng / TP.HCM). Cốt truyện giữ nguyên ở cả ba nơi; tên phố trong lời thoại tự
+  đổi (Hàng Gai → Nguyễn Văn Linh / Lê Lợi, Hồ Gươm → sông Hàn / sông Sài Gòn, Nội Bài → Đà Nẵng / Tân Sơn Nhất; Đại sứ quán → Văn
+  phòng visa Đức / Tổng lãnh sự quán).
+- Bay trong nước: HN–ĐN 590.000đ (1h20), HN–SG 990.000đ (2h10), ĐN–SG 690.000đ (1h25); cộng 45 phút làm thủ tục; chuyến từ 5h đến 21h30.
+- Nhà chỉ ở quê nhà. Nơi khác ngủ khách sạn 300.000đ (nhận phòng từ 18h). Lớp tiếng Đức, văn phòng chị Mai… có ở cả ba thành phố.
+- Nhiệm vụ phụ: **Dạo chơi ba miền**, **Khám phá Đà Nẵng** (17 địa danh), **Khám phá Sài Gòn** (18 địa danh). Lời giới thiệu từng địa
+  danh: `src/data/citySights.ts`. Cầu Rồng phun lửa 21:00–21:20; cáp treo Bà Nà 250.000đ khứ hồi (7h–20h).
+- Quán riêng: ĐN – Mì Quảng Bà Mua, Bánh Xèo Bà Dưỡng, Hải Sản Mỹ Khê (chú Tư); SG – Cơm Tấm Ba Ghiền (dì Năm), Bánh Mì Hòa Mã (chú
+  Ba), Cà Phê Vợt (ông Ba).
+
+## 0c. 🆕 Ba thành phố nước Đức (1.51)
+
+- Sau khi chọn đường (Studium / Ausbildung) bạn chọn nơi sẽ sống: **München, Berlin hoặc Hamburg**. Cốt truyện giữ nguyên, chỉ đổi tên phố và
+  trường (Lindenstraße 12 → Kastanienallee 12 / Lange Reihe 12; LMU → Humboldt-Universität / Universität Hamburg).
+- ICE: München–Berlin 49 € (4h), München–Hamburg 59 € (5h40), Berlin–Hamburg 25 € (1h45). Máy bay 89 / 99 / 79 €. Khách sạn 39 €/đêm.
+- 🆕 (1.52) Trong thành phố đi **U-Bahn, S-Bahn, xe buýt** thật: Berlin U2, U5, S3/S5/S7, buýt 100; Hamburg U1, U3, S1/S3, buýt 111. Vé lẻ 3,90 €; vé ngày 9,70 €, tuần 21,90 €, tháng 63 € dùng ở cả ba thành phố.
+- 🆕 (1.52) **Auto & Rad** (cửa hàng xe ở München, Berlin, Hamburg): 44 xe từ ván trượt 65 € tới xe đua 350.000 €, đổ xăng 1,75 €/lít, sơn lại 90 €. Xe Đức chỉ đi ở Đức.
+- Nhiệm vụ phụ: **Ba thành phố nước Đức**, **Khám phá Berlin** (19 địa danh), **Khám phá Hamburg** (21). Lời giới thiệu: `src/data/citySights.ts`.
+- Giá vui chơi: tháp truyền hình 25 €, Đảo Bảo tàng 14 €, Miniatur Wunderland 20 €, tháp Michel 8 €, tàu quanh cảng 18 €, vòng quay Dom 8 €;
+  mái vòm Reichstag và Plaza Elbphilharmonie miễn phí.
+
 ## 1. Chương 1 · Học tiếng Đức ở Việt Nam
 
 ### Lời dẫn chương 🏮 ✏️

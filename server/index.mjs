@@ -5,17 +5,23 @@
 // Rooms live in memory: run exactly ONE instance (Container App max replicas = 1).
 import { createServer } from 'node:http'
 import { randomBytes, scrypt as scryptCb, timingSafeEqual } from 'node:crypto'
-import { existsSync, readFileSync, statSync, createReadStream } from 'node:fs'
-import { extname, join, normalize, resolve, sep } from 'node:path'
+import { readFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 import { promisify } from 'node:util'
+import { gunzip as gunzipCb, gzip as gzipCb } from 'node:zlib'
 import { WebSocketServer } from 'ws'
 import { openStore } from './store.mjs'
 import { GOOGLE_CLIENT_ID, verifyGoogleToken } from './google.mjs'
 import { createSocial } from './social.mjs'
 import { createPickleball } from './pickleball.mjs'
 import { createPfand } from './pfand.mjs'
+import { cachedStore } from './cache.mjs'
+import { createFiles } from './files.mjs'
+import { cleanShort, cleanSnap, createTick } from './snap.mjs'
 
 const scrypt = promisify(scryptCb)
+const gzip = promisify(gzipCb)
+const gunzip = promisify(gunzipCb)
 const PORT = Number(process.env.PORT ?? 8787)
 const ROOT = resolve(import.meta.dirname, '..')
 const DATA_DIR = resolve(process.env.DATA_DIR ?? join(ROOT, 'server', 'data'))
@@ -35,7 +41,7 @@ const GAME_VERSION = (() => {
 const ROOM_CAP = 25
 
 /** Scenes everyone shares. Homes, exams and interviews stay private (instances). */
-const PUBLIC_SCENES = new Set(['vietnam', 'hangKhay', 'germany', 'classroom', 'buergeramt', 'university', 'airport', 'careHome'])
+const PUBLIC_SCENES = new Set(['vietnam', 'danang', 'saigon', 'berlin', 'hamburg', 'hangKhay', 'germany', 'classroom', 'buergeramt', 'university', 'airport', 'careHome'])
 // Private scenes (no room): 1.43 adds the first flight's cabin + München transit (and the back yard, missing since 1.42)
 const ALL_SCENES = new Set([...PUBLIC_SCENES, 'home', 'homeYard', 'examHall', 'embassy', 'wg', 'plane', 'transit', 'ubahn'])
 /** 1.41 shop rooms (src/data/shopRoomIds.ts): `shop.<id>`, each one a public room of its own. */
@@ -46,7 +52,8 @@ const EMOTES = new Set(['wave', 'heart', 'laugh', 'wow', 'sad', 'dance', 'hello'
 
 // ---------------------------------------------------------------------------------------
 // Storage (server/store.mjs): DocumentDB / MongoDB in production, JSON files locally.
-const store = await openStore({ mongoUri: process.env.MONGO_URI, mongoDb: process.env.MONGO_DB ?? 'pocketleben', dataDir: DATA_DIR })
+// 1.52 with a small memory cache in front (server/cache.mjs).
+const store = cachedStore(await openStore({ mongoUri: process.env.MONGO_URI, mongoDb: process.env.MONGO_DB ?? 'pocketleben', dataDir: DATA_DIR }))
 
 const keyOf = (name) => name.trim().toLowerCase()
 const NAME_RE = /^[\p{L}\p{N}_ .-]{3,16}$/u
@@ -89,7 +96,8 @@ function send(res, status, body) {
   res.end(text)
 }
 
-function readBody(req, limit = 4096) {
+/** The raw bytes of a request body (at most `limit`). */
+function readRaw(req, limit) {
   return new Promise((ok, fail) => {
     let size = 0
     const chunks = []
@@ -100,16 +108,18 @@ function readBody(req, limit = 4096) {
         req.destroy()
       } else chunks.push(c)
     })
-    req.on('end', () => {
-      try {
-        ok(chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {})
-      } catch {
-        fail(new Error('bad json'))
-      }
-    })
+    req.on('end', () => ok(Buffer.concat(chunks)))
     req.on('error', fail)
   })
 }
+function parseJson(buf) {
+  try {
+    return buf.length ? JSON.parse(buf.toString('utf8')) : {}
+  } catch {
+    throw new Error('bad json')
+  }
+}
+const readBody = async (req, limit = 4096) => parseJson(await readRaw(req, limit))
 
 /**
  * Slow down guessing: per address and minute, 10 password attempts and 30 Google sign-ins
@@ -159,8 +169,7 @@ const routes = {
     const user = await auth(req.headers.authorization)
     const account = user && (await store.getUser(user))
     if (!account) return send(res, 401, { error: 'auth' })
-    const save = await store.getSave(user)
-    send(res, 200, { name: account.name, savedAt: save?.savedAt ?? null, google: await store.googleOf(user), password: !!account.hash })
+    send(res, 200, { name: account.name, savedAt: (await store.getSaveAt(user)) ?? null, google: await store.googleOf(user), password: !!account.hash })
   },
   /** Public settings for the client (which sign-in methods exist). */
   async 'GET /api/config'(_req, res) {
@@ -214,17 +223,27 @@ const routes = {
   async 'GET /api/save'(req, res) {
     const user = await auth(req.headers.authorization)
     if (!user) return send(res, 401, { error: 'auth' })
+    // 1.52 ?after=<savedAt of the copy on the device>: nothing is sent when the cloud copy is not newer
+    const after = Number(new URL(req.url, 'http://x').searchParams.get('after'))
+    if (Number.isFinite(after) && after > 0 && ((await store.getSaveAt(user)) ?? 0) <= after) return send(res, 200, { save: null, same: true })
     const saved = await store.getSave(user)
-    send(res, 200, { save: saved?.save ?? null })
+    if (!saved) return send(res, 200, { save: null })
+    const text = `{"save":${await gunzip(saved.gz)}}`
+    const headers = { 'content-type': 'application/json', 'cache-control': 'no-store' }
+    if (!/\bgzip\b/.test(String(req.headers['accept-encoding'] ?? ''))) return res.writeHead(200, headers).end(text)
+    res.writeHead(200, { ...headers, 'content-encoding': 'gzip' }).end(await gzip(text, { level: 4 }))
   },
   async 'PUT /api/save'(req, res) {
     const user = await auth(req.headers.authorization)
     if (!user) return send(res, 401, { error: 'auth' })
-    const save = await readBody(req, MAX_SAVE)
+    // 1.52 the game sends the save gzipped (about a sixth of the size); it is stored exactly like that
+    const raw = await readRaw(req, MAX_SAVE)
+    const packed = req.headers['content-encoding'] === 'gzip'
+    const save = parseJson(packed ? await gunzip(raw, { maxOutputLength: 4 * MAX_SAVE }).catch(() => Buffer.from('x')) : raw)
     if (typeof save !== 'object' || save === null || typeof save.version !== 'number' || typeof save.savedAt !== 'number') {
       return send(res, 400, { error: 'badSave' })
     }
-    await store.putSave(user, save, save.savedAt)
+    await store.putSave(user, packed ? raw : await gzip(raw), save.savedAt)
     send(res, 200, { savedAt: save.savedAt })
   },
   /** "Delete character" in Settings: the cloud copy goes too, so it can't come back on the next Play. */
@@ -235,7 +254,7 @@ const routes = {
     send(res, 200, {})
   },
   async 'GET /api/health'(_req, res) {
-    send(res, 200, { ok: true, store: store.kind.split(' ')[0], online: clients.size, pickleball: pickleball.stats() })
+    send(res, 200, { ok: true, store: store.kind.split(' ')[0], online: clients.size, pickleball: pickleball.stats(), sent: { ...out }, cache: store.stats() })
   },
   async 'GET /api/online'(_req, res) {
     const scenes = {}
@@ -244,70 +263,8 @@ const routes = {
   },
 }
 
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.wasm': 'application/wasm', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4' }
-
-/**
- * Files of the built game. Bandwidth savers:
- * - hashed files in assets/ are cached by the browser for a year ("immutable");
- * - everything else gets an ETag: an unchanged file answers 304 with no body;
- * - .br / .gz copies made at build time (vite.config.ts) are sent to browsers that accept them.
- */
-function serveStatic(req, res) {
-  if (!existsSync(DIST)) return send(res, 404, { error: 'notFound' })
-  let path
-  try {
-    path = decodeURIComponent(new URL(req.url, 'http://x').pathname)
-  } catch {
-    return send(res, 400, { error: 'badPath' })
-  }
-  let file = normalize(join(DIST, path))
-  const missing = !file.startsWith(DIST + sep) || !existsSync(file) || statSync(file).isDirectory()
-  // 1.42: an old tab asking for a chunk of the previous version gets a real 404 (it then reloads, src/updates.ts) —
-  // answering with index.html made the service worker cache HTML under a .js name.
-  if (missing && path.startsWith('/assets/')) return send(res, 404, { error: 'notFound' })
-  if (missing) file = join(DIST, 'index.html')
-  const hashed = file.startsWith(join(DIST, 'assets') + sep)
-  const stat = statSync(file)
-  const etag = `"${stat.size.toString(36)}-${Math.floor(stat.mtimeMs).toString(36)}"`
-  const headers = {
-    'content-type': MIME[extname(file)] ?? 'application/octet-stream',
-    'cache-control': hashed ? 'public, max-age=31536000, immutable' : 'no-cache',
-    etag,
-    vary: 'Accept-Encoding',
-  }
-  if (req.headers['if-none-match'] === etag) {
-    res.writeHead(304, headers)
-    return res.end()
-  }
-  // Music: byte ranges (media players ask for them; Safari insists).
-  const audio = /\.(ogg|mp3|m4a)$/.test(file)
-  const range = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range ?? ''))
-  if (range && audio && (range[1] || range[2])) {
-    const start = range[1] ? Number(range[1]) : Math.max(0, stat.size - Number(range[2]))
-    const end = range[1] && range[2] ? Math.min(Number(range[2]), stat.size - 1) : stat.size - 1
-    if (!(start <= end && start < stat.size)) {
-      res.writeHead(416, { 'content-range': `bytes */${stat.size}` })
-      return res.end()
-    }
-    res.writeHead(206, { ...headers, 'accept-ranges': 'bytes', 'content-range': `bytes ${start}-${end}/${stat.size}`, 'content-length': end - start + 1 })
-    if (req.method === 'HEAD') return res.end()
-    return createReadStream(file, { start, end }).pipe(res)
-  }
-  if (audio) headers['accept-ranges'] = 'bytes'
-  const accept = String(req.headers['accept-encoding'] ?? '')
-  let body = file
-  if (/\bbr\b/.test(accept) && existsSync(`${file}.br`)) {
-    body = `${file}.br`
-    headers['content-encoding'] = 'br'
-  } else if (/\bgzip\b/.test(accept) && existsSync(`${file}.gz`)) {
-    body = `${file}.gz`
-    headers['content-encoding'] = 'gzip'
-  }
-  headers['content-length'] = statSync(body).size
-  res.writeHead(200, headers)
-  if (req.method === 'HEAD') return res.end()
-  createReadStream(body).pipe(res)
-}
+const serveFile = createFiles(DIST, process.env.NODE_ENV === 'production')
+const serveStatic = (req, res) => serveFile(req, res, (status) => send(res, status, { error: status === 400 ? 'badPath' : 'notFound' }))
 
 const http = createServer(async (req, res) => {
   const route = routes[`${req.method} ${new URL(req.url, 'http://x').pathname}`]
@@ -333,10 +290,10 @@ const rooms = new Map()
 let nextId = 1
 
 /** The connected client of an account (one connection per account), if any. */
-const clientOf = (user) => {
-  for (const c of clients.values()) if (c.user === user) return c
-  return null
-}
+const byUser = new Map()
+const clientOf = (user) => byUser.get(user) ?? null
+/** 1.52 room updates sent since the start (in /api/health, for load tests). */
+const out = { msgs: 0, bytes: 0 }
 const broadcastAll = (msg) => {
   const text = JSON.stringify(msg)
   for (const c of clients.values()) if (c.ws.readyState === 1) c.ws.send(text)
@@ -354,44 +311,6 @@ http.on('upgrade', (req, socket, head) => {
   wss.handleUpgrade(req, socket, head, (ws) => wss.emit('connection', ws))
 })
 
-const num = (v, lo, hi) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : 0)
-const str = (v, max = 24) => (typeof v === 'string' ? v.slice(0, max) : undefined)
-
-/** Keep only known, bounded fields: never relay arbitrary client data. */
-function cleanSnap(s) {
-  if (!s || typeof s !== 'object' || !isKnownScene(s.scene)) return null
-  const m = s.motion ?? {}
-  // 1.42: clients send the outfit only when it changed; null = "keep the last one" (the message handler)
-  const o = s.outfit && typeof s.outfit === 'object' ? s.outfit : null
-  const outfit = o ? {} : null
-  if (o) for (const k of ['skin', 'hair', 'hairStyle', 'shirt', 'shorts', 'shoe', 'bag', 'accessory', 'accent', 'top', 'bottom', 'neck', 'neckColor', 'eye', 'expression', 'shoeType', 'pattern', 'patternColor', 'patternBottom', 'patternBottomColor', 'apron', 'socks', 'hairTie', 'eyeShape', 'faceMark']) {
-    const v = o[k] === null ? null : str(o[k])
-    if (v !== undefined) outfit[k] = v
-  }
-  if (o && typeof o.lashes === 'boolean') outfit.lashes = o.lashes
-  return {
-    scene: s.scene,
-    x: num(s.x, -300, 300),
-    z: num(s.z, -300, 300),
-    yaw: num(s.yaw, -100, 100),
-    motion: {
-      speed: num(m.speed, 0, 2),
-      sit: num(m.sit, 0, 1),
-      seatY: m.seatY === undefined ? undefined : num(m.seatY, 0, 2),
-      ride: str(m.ride, 12) ?? null,
-      pedal: num(m.pedal, -1e6, 1e6),
-      sip: num(m.sip, 0, 1),
-      fan: num(m.fan, 0, 1),
-      arms: num(m.arms, 0, 1),
-      kick: num(m.kick, 0, 1),
-      held: m.held === 'glass' || m.held === 'fan' || m.held === 'paddle' ? m.held : null,
-      swing: m.swing === undefined ? undefined : num(m.swing, 0, 1),
-    },
-    outfit,
-    veh: str(s.veh, 16) ?? null,
-  }
-}
-
 /** Old clients (a cached app from before 1.21) still get every snapshot on its own. */
 function broadcastLegacy(room, msg, except) {
   const ids = rooms.get(room)
@@ -406,34 +325,11 @@ function broadcastLegacy(room, msg, except) {
 }
 
 /**
- * Room tick (1.21): everyone who moved since the last tick goes out in ONE message per room,
- * serialised once and sent to every member — N players cost N sends per tick instead of N².
- * The outfit is only included when it changed (players who just joined got it in 'join').
+ * Room tick (1.21; 1.52 server/snap.mjs): everyone who moved since the last tick goes out in one message per group of
+ * players who stand near each other, so N players cost N sends per tick instead of N².
  */
 const ROOM_TICK_MS = 100
-setInterval(() => {
-  for (const [room, ids] of rooms) {
-    const l = []
-    for (const id of ids) {
-      const c = clients.get(id)
-      if (!c?.dirty || !c.snap) continue
-      c.dirty = false
-      if (c.outfitDirty) {
-        c.outfitDirty = false
-        l.push([id, c.snap])
-      } else {
-        const { outfit: _outfit, ...rest } = c.snap
-        l.push([id, rest])
-      }
-    }
-    if (!l.length) continue
-    const text = JSON.stringify({ t: 'snaps', l })
-    for (const id of ids) {
-      const c = clients.get(id)
-      if (c?.batch && c.ws.readyState === 1) c.ws.send(text)
-    }
-  }
-}, ROOM_TICK_MS).unref()
+setInterval(createTick({ clients, rooms, out }), ROOM_TICK_MS).unref()
 
 function broadcast(room, msg, except) {
   const ids = rooms.get(room)
@@ -472,6 +368,15 @@ function joinRoom(c, scene) {
   pfand.onJoin(c, room)
 }
 
+/** At most 80 messages at once and 90 per second from one player (a pickleball match sends up to 60). */
+function allow(c, now) {
+  c.budget = Math.min(80, c.budget + (now - c.budgetAt) * 0.09)
+  c.budgetAt = now
+  if (c.budget < 1) return false
+  c.budget--
+  return true
+}
+
 wss.on('connection', (ws) => {
   /** @type {any} */
   let c = null
@@ -484,6 +389,7 @@ wss.on('connection', (ws) => {
     } catch {
       return
     }
+    if (!msg || typeof msg !== 'object') return
     if (!c) {
       // Only the first message (auth) counts until we know who this is.
       if (authing) return
@@ -493,25 +399,38 @@ wss.on('connection', (ws) => {
       if (!account || ws.readyState !== 1) return ws.close(4001, 'auth')
       clearTimeout(timeout)
       // One connection per account: a new tab replaces the old one.
-      for (const other of clients.values()) if (other.user === user) other.ws.close(4002, 'replaced')
-      c = { id: nextId++, user, name: account.name, ws, scene: null, room: null, snap: null, lastSnap: 0, lastEmote: 0, batch: Array.isArray(msg.caps) && msg.caps.includes('batch'), pfand: Array.isArray(msg.caps) && msg.caps.includes('pfand'), dirty: false, outfitDirty: false, outfitKey: '' }
+      clientOf(user)?.ws.close(4002, 'replaced')
+      const caps = Array.isArray(msg.caps) ? msg.caps : []
+      c = { id: nextId++, user, name: account.name, ws, scene: null, room: null, snap: null, lastSnap: 0, lastEmote: 0, batch: caps.includes('batch'), snap2: caps.includes('snap2'), pfand: caps.includes('pfand'), dirty: false, farDirty: false, outfitDirty: false, outfitNew: false, outfitKey: '', wire: '', cx: 0, cz: 0, budget: 60, budgetAt: Date.now() }
       clients.set(c.id, c)
-      ws.send(JSON.stringify({ t: 'welcome', id: c.id, name: c.name, key: user, v: GAME_VERSION, feat: ['pfand'] }))
+      byUser.set(user, c)
+      ws.send(JSON.stringify({ t: 'welcome', id: c.id, name: c.name, key: user, v: GAME_VERSION, feat: ['pfand', 'snap2'] }))
       void social.presence(user, true)
       return
     }
     const now = Date.now()
+    if (!allow(c, now)) return
     if (pickleball.onMessage(c, msg)) return
     if (pfand.onMessage(c, msg)) return
     if (msg.t === 'chat' || msg.t === 'dm') {
       await social.onMessage(c, msg).catch((e) => console.error('chat', e))
       return
     }
-    if (msg.t === 'snap') {
-      if (now - c.lastSnap < 60) return // ~15 Hz max
-      c.lastSnap = now
-      const snap = cleanSnap(msg.s)
+    if (msg.t === 's') {
+      // 1.52 the short form: a move inside the scene of the last full snapshot
+      if (now - c.lastSnap < 60 || !c.room) return
+      const snap = cleanShort(msg.s, c.snap)
       if (!snap) return
+      c.lastSnap = now
+      c.snap = snap
+      c.dirty = true
+      broadcastLegacy(c.room, { t: 'snap', id: c.id, s: snap }, c.id)
+    } else if (msg.t === 'snap') {
+      if (now - c.lastSnap < 60 && msg.s?.scene === c.scene) return // ~15 Hz max
+      c.lastSnap = now
+      const snap = cleanSnap(msg.s, isKnownScene)
+      if (!snap) return
+      const dressed = snap.outfit !== null
       snap.outfit ??= c.snap?.outfit ?? null
       if (!snap.outfit) return // the very first snapshot must carry the outfit
       c.snap = snap
@@ -520,10 +439,12 @@ wss.on('connection', (ws) => {
         c.scene = snap.scene
         joinRoom(c, snap.scene)
       } else if (c.room) {
-        const key = JSON.stringify(snap.outfit)
-        if (key !== c.outfitKey) {
-          c.outfitKey = key
-          c.outfitDirty = true
+        if (dressed) {
+          const key = JSON.stringify(snap.outfit)
+          if (key !== c.outfitKey) {
+            c.outfitKey = key
+            c.outfitDirty = true
+          }
         }
         c.dirty = true
         broadcastLegacy(c.room, { t: 'snap', id: c.id, s: snap }, c.id)
@@ -542,6 +463,7 @@ wss.on('connection', (ws) => {
     leaveRoom(c)
     pickleball.onClose(c)
     clients.delete(c.id)
+    if (byUser.get(c.user) === c) byUser.delete(c.user)
     if (!clientOf(c.user)) void social.presence(c.user, false)
   })
 })

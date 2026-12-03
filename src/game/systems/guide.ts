@@ -1,4 +1,9 @@
 import { GLOBAL_BLOCKERS, ONBOARDING_NPC, SCENE_LINKS, type GuidePoint, type GuideTarget } from '../../data/guides'
+import { CITIES, isCityScene } from '../../data/cities'
+import { DE_CITIES, isDeScene } from '../../data/deCities'
+import { SCENES } from '../scenes/registry'
+import { deAway, deCity, deNow, stationSpot } from './deCity'
+import { currentCity, homeCity } from './city'
 import { currentFlightPlan } from './flight'
 import { QUESTS } from '../../data/quests'
 import { useFlags } from '../../store/flagsStore'
@@ -26,7 +31,12 @@ import { grabTarget, useGrab } from './grab'
 // --- Routing between scenes ------------------------------------------------------------
 
 /** First door on the shortest way from `from` to `to` (breadth-first over SCENE_LINKS). */
-export function route(from: SceneId, to: SceneId) {
+export function route(fromScene: SceneId, toScene: SceneId) {
+  // 1.50 the door graph knows one Vietnamese street: whichever city you are in
+  // (1.51 the same for the German street)
+  const alias = (s: SceneId): SceneId => (isCityScene(s) ? 'vietnam' : isDeScene(s) ? 'germany' : s)
+  const from = alias(fromScene)
+  const to = alias(toScene)
   if (from === to) return null
   const queue: SceneId[] = [from]
   const firstLink = new Map<SceneId, (typeof SCENE_LINKS)[number]>()
@@ -95,7 +105,32 @@ function placeTarget(target: GuideTarget | undefined, scene: SceneId) {
     out.ui = target.ui
     return out
   }
-  if (target.scene === scene) {
+  // 1.50 home is in another city: fly back first (xe ôm → airport → the domestic counter)
+  if ((target.scene === 'home' || target.scene === 'homeYard') && scene !== target.scene && currentCity() !== homeCity()) {
+    out.destination = target.scene
+    out.via = { vi: `Bay về ${CITIES[homeCity()].name.vi}`, en: `Fly back to ${CITIES[homeCity()].name.en}` }
+    if (scene === 'airport') out.point = { kind: 'spot', id: 'airport-domestic' }
+    else if (isCityScene(scene)) out.point = { kind: 'npc', id: 'anhTu' }
+    else {
+      const link = route(scene, 'vietnam')
+      if (link) out.point = toRef(link.via)
+    }
+    return out
+  }
+  // 1.51 Germany: your WG, or a sight of München while you are in another city → the station first
+  const mucOnly = 'spot' in target && target.spot.startsWith('muc-')
+  if (SCENES[scene].country === 'de' && ((target.scene === 'wg' && scene !== 'wg' && deAway()) || (mucOnly && deNow() !== 'munich'))) {
+    const goal = mucOnly ? 'munich' : deCity()
+    out.destination = target.scene
+    out.via = { vi: `Đi ICE tới ${DE_CITIES[goal].name.vi}`, en: `ICE to ${DE_CITIES[goal].name.en}` }
+    if (isDeScene(scene)) out.point = { kind: 'spot', id: stationSpot() }
+    else {
+      const link = route(scene, 'germany')
+      if (link) out.point = toRef(link.via)
+    }
+    return out
+  }
+  if (target.scene === scene || (target.scene === 'vietnam' && isCityScene(scene)) || (target.scene === 'germany' && isDeScene(scene) && !(mucOnly && scene !== 'germany'))) {
     out.point = toRef(target)
     return out
   }

@@ -144,7 +144,7 @@ export function FlightBoardPanel() {
           ))}
         </p>
         <p className="rounded-xl bg-butter/60 px-3 py-2 text-[12px] leading-snug font-bold text-ink/75">
-          Thẻ của bạn: chuyến <b>{plan.leg2.flight}</b> đi München, cất cánh {hhmm(plan.leg2.dep)}. So số hiệu chuyến bay, không chỉ tên thành phố!
+          Thẻ của bạn: chuyến <b>{plan.leg2.flight}</b> đi {plan.leg2.toCity}, cất cánh {hhmm(plan.leg2.dep)}. So số hiệu chuyến bay, không chỉ tên thành phố!
         </p>
       </div>
     </Sheet>

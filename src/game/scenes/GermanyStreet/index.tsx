@@ -332,7 +332,7 @@ const GermanyStreet = memo(function GermanyStreet() {
       <Munich />
       <MunichLife />
       {/* 1.48 U-Bahn entrances + bus stops (data/transit.ts) */}
-      <UBahnEntrances />
+      <UBahnEntrances scene="germany" />
       <BusStops scene="germany" />
       <TreeClearance />
     </>

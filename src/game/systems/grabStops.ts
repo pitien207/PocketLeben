@@ -1,7 +1,12 @@
 import { CITY_PLACES } from '../../data/cityPlaces'
+import type { CityId } from '../../data/cities'
+import { CITY_EATERIES, CITY_EATERY_IDS } from '../../data/cityEateries'
 import { EATERY_DEFS, EATERY_IDS } from '../../data/eateries'
 import { BA_TRIEU, BUILDINGS, OZ, ROW_FRONT } from '../scenes/HangKhay/layout'
 import { EATERIES, EAST, eateryKerb, LAKE, NORTH, SOUTH } from '../scenes/VietnamStreet/layout'
+import { DN_DOORS } from '../scenes/cities/danangLayout'
+import { SG_DOORS } from '../scenes/cities/saigonLayout'
+import type { Door } from '../scenes/cities/rows'
 
 /**
  * 1.40 Grab in the open city (systems/grab.ts): every place a fare can start or end — on the pavement or the kerb in
@@ -84,6 +89,25 @@ export const GRAB_STOPS: GrabStop[] = [
   S('home-hk6', 'Số 6 Hàng Khay', -45.5, KHAY),
 ]
 
+/** 1.50 stops of the other cities: the doors and the squares (all reachable on two wheels). */
+const doorStop = (id: string, name: string, d: Door, extra: Partial<GrabStop> = {}): GrabStop => ({ id, name, x: d.x + Math.sin(d.yaw) * 1.3, z: d.z + Math.cos(d.yaw) * 1.3, side: 'north', ...extra })
+const foods = (doors: Record<string, Door>) => CITY_EATERY_IDS.filter((id) => doors[id]).map((id) => doorStop(`food-${id}`, CITY_EATERIES[id].name.vi, doors[id], { food: id }))
+const P = (id: string, name: string, x: number, z: number, extra: Partial<GrabStop> = {}): GrabStop => ({ id, name, x, z, side: 'north', ...extra })
+const DN_STOPS: GrabStop[] = [
+  ...foods(DN_DOORS),
+  P('post', 'Bưu cục Bạch Đằng', -20, 13, { post: true }),
+  doorStop('bank', 'Ngân hàng Sông Hàn', DN_DOORS.bank), doorStop('center', 'Trung tâm Đức ngữ', DN_DOORS.center), doorStop('circleK', 'Circle K', DN_DOORS.circleK), doorStop('notary', 'Văn phòng công chứng', DN_DOORS.notary), doorStop('pharmacy', 'Nhà thuốc', DN_DOORS.pharmacy), doorStop('hotel', 'Khách sạn Sông Hàn', DN_DOORS.hotel), doorStop('showroom', 'Showroom Xe Sông Hàn', DN_DOORS.showroom),
+  P('choHan', 'Chợ Hàn', -36, -43.4), P('conGa', 'Nhà thờ Con Gà', -59, -44), P('hanhChinh', 'Tòa nhà Hành chính', -62, -70.6), P('songHan', 'Cầu Sông Hàn', -11, -70), P('asia', 'Asia Park', -50, 38), P('cham', 'Bảo tàng Chăm', -20.4, 22), P('bachDang', 'Phố đi bộ Bạch Đằng', -15, 40),
+  P('caChep', 'Tượng cá chép', 22.6, -30), P('cauRong', 'Đầu cầu Rồng', 21, 11.4), P('anThuong', 'Phố An Thượng', 32, 36), P('nguHanh', 'Ngũ Hành Sơn', 34, 43), P('linhUng', 'Chùa Linh Ứng', 34.6, -71), P('myKhe', 'Biển Mỹ Khê', 57, 18), P('myKhe2', 'Bãi thuyền thúng', 57, -30), P('home-vnb', 'Số 88 Võ Nguyên Giáp', 45.6, -46), P('home-hv', 'Số 15 Hùng Vương', -70, -42), P('home-29', 'Số 40 đường 2/9', -56, 36),
+]
+const SG_STOPS: GrabStop[] = [
+  ...foods(SG_DOORS),
+  P('post', 'Bưu điện Trung tâm', 33, -70, { post: true }),
+  doorStop('bank', 'Ngân hàng Bến Thành', SG_DOORS.bank), doorStop('center', 'Trung tâm Đức ngữ', SG_DOORS.center), doorStop('circleK', 'Circle K', SG_DOORS.circleK), doorStop('notary', 'Văn phòng công chứng', SG_DOORS.notary), doorStop('pharmacy', 'Nhà thuốc', SG_DOORS.pharmacy), doorStop('hotel', 'Khách sạn Đồng Khởi', SG_DOORS.hotel), doorStop('showroom', 'Showroom Xe Bến Thành', SG_DOORS.showroom), doorStop('aps', 'Văn phòng APS', SG_DOORS.aps),
+  P('benThanh', 'Chợ Bến Thành', -52, -8.6), P('ducBa', 'Nhà thờ Đức Bà', 3, -68.6), P('dinh', 'Dinh Độc Lập', -52, -68.4), P('turtle', 'Hồ Con Rùa', 62, -69.6), P('ubnd', 'UBND Thành phố', 6, -33), P('opera', 'Nhà hát Thành phố', 44, -7.4), P('zoo', 'Thảo Cầm Viên', 66, -24.4), P('bitexco', 'Bitexco', 64, 28), P('buiVien', 'Bùi Viện', -30, 33), P('nhaRong', 'Bến Nhà Rồng', -46, 56), P('bachDang', 'Bến Bạch Đằng', 8, 59), P('chuaBa', 'Chùa Bà Thiên Hậu', 49, 38.8), P('home-nh', 'Số 60 Nguyễn Huệ', 6.4, 38), P('home-ltt', 'Số 21 Lê Thánh Tôn', -30, -30), P('home-ld', 'Số 5 Lê Duẩn', 30, -53.4), P('home-bv', 'Số 144 Bùi Viện', -66, 31), P('home-tdt', 'Số 12 Tôn Đức Thắng', 70, 38.6),
+]
+export const grabStopsOf = (city: CityId): GrabStop[] => (city === 'danang' ? DN_STOPS : city === 'saigon' ? SG_STOPS : GRAB_STOPS)
+
 export const STOP_BY_ID = Object.fromEntries(GRAB_STOPS.map((s) => [s.id, s])) as Record<string, GrabStop>
 
 /** The east lake path joins the two halves (the lake is in between). */
@@ -94,7 +118,8 @@ const GATE_S = { x: (LAKE.east + LAKE.path) / 2, z: LAKE.south + 4 }
  * Road distance estimate in metres: streets are a grid, so the straight line × 1.3; between the two sides of the
  * lake the way goes round by the east path.
  */
-export function roadDist(a: { x: number; z: number; side?: 'north' | 'south' }, b: { x: number; z: number; side?: 'north' | 'south' }) {
+export function roadDist(a: { x: number; z: number; side?: 'north' | 'south' }, b: { x: number; z: number; side?: 'north' | 'south' }, city: CityId = 'hanoi') {
+  if (city !== 'hanoi') return Math.hypot(a.x - b.x, a.z - b.z) * 1.3
   const sideOf = (p: { z: number; side?: 'north' | 'south' }) => p.side ?? (p.z > LAKE.south - 2 ? 'south' : 'north')
   const d = (p: { x: number; z: number }, q: { x: number; z: number }) => Math.hypot(p.x - q.x, p.z - q.z)
   const sa = sideOf(a)

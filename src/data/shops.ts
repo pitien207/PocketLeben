@@ -137,6 +137,13 @@ export const SHOPS = {
     items: ['comSuat', 'nemRan', 'lauThai'],
     hours: [10, 22],
   },
+  // 1.50 Đà Nẵng, TP.HCM (data/cityEateries.ts)
+  miQuang: { id: 'miQuang', name: { vi: 'Mì Quảng Bà Mua', en: 'Bà Mua’s mì Quảng' }, items: ['miQuang', 'miQuangEch', 'banhTrangNuong', 'traDa'], hours: [6, 22] },
+  banhXeo: { id: 'banhXeo', name: { vi: 'Bánh Xèo Bà Dưỡng', en: 'Bà Dưỡng’s bánh xèo' }, items: ['banhXeo', 'nemLui', 'nuocMia'], hours: [9, 22] },
+  haiSan: { id: 'haiSan', name: { vi: 'Hải Sản Mỹ Khê', en: 'Mỹ Khê seafood' }, items: ['ngheuHap', 'mucNuong', 'lauThai', 'kemBo'], hours: [10, 23] },
+  comTam: { id: 'comTam', name: { vi: 'Cơm Tấm Ba Ghiền', en: 'Broken rice' }, items: ['comTam', 'traDa', 'nuocMia'], hours: [6, 22] },
+  banhMiSg: { id: 'banhMiSg', name: { vi: 'Bánh Mì Hòa Mã', en: 'Hòa Mã bánh mì' }, items: ['banhMiChao', 'banhMi', 'banhMiXiuMai', 'caPheSua'], hours: [6, 20] },
+  caPheVot: { id: 'caPheVot', name: { vi: 'Cà Phê Vợt', en: 'Sock-brewed coffee' }, items: ['bacXiu', 'caPheSua', 'traDa'], hours: [4, 24] },
 } satisfies Record<string, ShopDef>
 
 export type ShopId = keyof typeof SHOPS

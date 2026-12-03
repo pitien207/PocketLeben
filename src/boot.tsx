@@ -36,6 +36,9 @@ const sandbox = isSandbox()
 const looked = sandbox && startSandbox(hadSave)
 if (!hadSave && !looked && !(import.meta.env.DEV && navigator.webdriver && !location.search.includes('create'))) {
   useUI.getState().openPanel({ type: 'create' })
+} else if (!hadSave && looked) {
+  // 1.50 a new sandbox game still asks for the hometown
+  useUI.getState().openPanel({ type: 'create', step: 'city' })
 }
 startAutosave()
 startWatchers()

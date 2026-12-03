@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { DirectionalLight, HemisphereLight, PerspectiveCamera, Scene, WebGLRenderer } from 'three'
 import type { Outfit } from '../../../data/npcs'
 import { buildChibiRig } from '../ChibiModel'
+import { outfitPrints, printsReady } from './patterns'
 import { HEAD_R, HEAD_Y } from './rig'
 
 /**
@@ -32,8 +33,11 @@ function getRenderer() {
   return renderer
 }
 
-/** 'face' = head and shoulders (dialogue), 'body' = the whole character (shop try-on, 1.34). */
-export type ShotFrame = 'face' | 'body'
+/**
+ * 'face' = head and shoulders (dialogue), 'body' = the whole character (shop try-on, 1.34); 1.52 'back' = from behind
+ * (bags, wings), 'hat' = the head with room for a tall hat.
+ */
+export type ShotFrame = 'face' | 'body' | 'back' | 'hat'
 export const portraitKey = (o: Outfit, frame: ShotFrame = 'face') => (frame === 'face' ? '' : frame + '|') + JSON.stringify(o)
 
 function shoot(o: Outfit, frame: ShotFrame): string | null {
@@ -47,9 +51,11 @@ function shoot(o: Outfit, frame: ShotFrame): string | null {
   scene.add(sun)
   scene.add(rig.group)
   // Head and shoulders, seen a little from the side and above.
-  const cy = frame === 'body' ? 0.74 : HEAD_Y - HEAD_R * 0.3
+  const cy = frame === 'body' ? 0.74 : frame === 'back' ? 0.8 : frame === 'hat' ? HEAD_Y + HEAD_R * 0.3 : HEAD_Y - HEAD_R * 0.3
   const cam = new PerspectiveCamera(22, 1, 0.1, 30)
   if (frame === 'body') cam.position.set(1.0, cy + 0.45, 4.9)
+  else if (frame === 'back') cam.position.set(2.0, cy + 0.5, -4.6)
+  else if (frame === 'hat') cam.position.set(1.0, cy + 0.35, 4.5)
   else cam.position.set(0.75, cy + 0.32, 3.3)
   cam.lookAt(0, cy, 0)
   r.render(scene, cam)
@@ -62,15 +68,22 @@ function shoot(o: Outfit, frame: ShotFrame): string | null {
 function pump() {
   if (busy || !queue.length) return
   busy = true
-  const run = () => {
+  const run = async () => {
     const job = queue.shift()!
+    // ask for the prints first and wait until they can be drawn
+    outfitPrints(job.outfit)
+    await printsReady(job.outfit)
     let url: string | null = null
     try {
       url = shoot(job.outfit, job.frame)
     } catch (e) {
       console.warn('portrait', e)
     }
-    if (url) cache.set(job.key, url)
+    if (url) {
+      cache.set(job.key, url)
+      // 1.52 keep the newest 300 pictures
+      if (cache.size > 300) cache.delete(cache.keys().next().value!)
+    }
     for (const done of waiting.get(job.key) ?? []) done(url)
     waiting.delete(job.key)
     busy = false

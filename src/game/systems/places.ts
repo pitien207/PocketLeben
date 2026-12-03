@@ -6,6 +6,10 @@ import { registerActions } from './actions'
 import { registerTests } from './conditions'
 import { playSfx } from './audio'
 import { waitFor } from './calendar'
+import { CITIES, isCityScene } from '../../data/cities'
+import { useWorld } from '../../store/worldStore'
+import { currentCity, homeCity, homeScene, streetScene } from './city'
+import { say } from './say'
 import { goToSleep, saveNow } from './effects'
 import { travelTo } from './travel'
 
@@ -31,11 +35,18 @@ function enterSchool() {
 
 function leaveSchool() {
   playSfx('door')
-  travelTo('vietnam', 'center', { minutes: 2 })
+  travelTo(streetScene(), 'center', { minutes: 2 })
   return true
 }
 
 function enterHome() {
+  // 1.50 the same house number in another city is somebody else's home
+  if (isCityScene(useWorld.getState().scene) && currentCity() !== homeCity()) {
+    playSfx('wrong')
+    const name = CITIES[homeCity()].name
+    say({ vi: `Nhà mình ở ${name.vi} cơ mà! Bay về (xe ôm → sân bay) nhé.`, en: `Your home is in ${name.en}.` }, 'info')
+    return false
+  }
   playSfx('door')
   travelTo('home', 'default', { minutes: 1 })
   return true
@@ -43,7 +54,7 @@ function enterHome() {
 
 function leaveHome() {
   playSfx('door')
-  travelTo('vietnam', 'home', { minutes: 1 })
+  travelTo(homeScene(), 'home', { minutes: 1 })
   return true
 }
 

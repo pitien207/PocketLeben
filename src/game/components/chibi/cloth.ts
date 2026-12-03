@@ -5,6 +5,7 @@ import type { Outfit } from '../../../data/npcs'
 import type { ShapeItem } from '../../scenes/shared/Shapes'
 import { lightness as shade } from './face'
 import { clamp01, grid, lerp, segs, smooth, sweep, type P3 } from './geom'
+import { forcedBottom, moreBag, moreBottom, moreLeg, MORE_BULK, MORE_CUTS, MORE_SKIRTS, moreNeck, moreShoe, moreSleeve, moreTop, waistOf, type Kit } from './clothMore'
 import { B, BIND, SHIN } from './rig'
 
 /**
@@ -179,6 +180,8 @@ const CUTS: Record<string, TopCut> = {
   polo: { hem: -0.13, ease: 0.007, flare: 0.012 },
   cardigan: { hem: -0.17, ease: 0.014, flare: 0.016 },
   sweater: { hem: -0.15, ease: 0.016, flare: 0.004 },
+  // 1.52
+  ...MORE_CUTS,
 }
 
 /** The top as a lathe from the neckline down to a hem with a lip. */
@@ -393,16 +396,20 @@ function limbRings(table: [number, number][], skin: string, cover: Cover | null,
 }
 
 /** Arms + legs for an outfit, skinned (model space). */
-export function limbGeometries(o: Outfit, k: number): BufferGeometry[] {
-  const top = o.top ?? 'tee'
-  const bottom = top === 'dress' ? 'skirt' : top === 'dirndl' ? 'dirndl' : top === 'aoDai' || top === 'baba' ? 'widePants' : (o.bottom ?? 'shorts')
+export function limbGeometries(input: Outfit, k: number): BufferGeometry[] {
+  const top = input.top ?? 'tee'
+  const forced = forcedBottom(top)
+  const o: Outfit = forced?.same ? { ...input, shorts: input.shirt } : input
+  const bottom: string = forced ? forced.bottom : top === 'dress' ? 'skirt' : top === 'dirndl' ? 'dirndl' : top === 'aoDai' || top === 'baba' ? 'widePants' : (o.bottom ?? 'shorts')
   const shirt = o.shirt
   const pants = o.shorts
   const skin = o.skin
   const radial = segs(14, k, 6)
   // Sleeves
+  const mine = moreSleeve(top, o)
   let sleeve: Cover | null
-  switch (top) {
+  if (mine !== undefined) sleeve = mine
+  else switch (top) {
     case 'sleeveless':
       sleeve = null
       break
@@ -436,7 +443,9 @@ export function limbGeometries(o: Outfit, k: number): BufferGeometry[] {
   // Legs
   let leg: Cover | null
   const bands: Band[] = []
-  switch (bottom) {
+  const myLeg = moreLeg(bottom, o)
+  if (myLeg !== undefined) leg = myLeg
+  else switch (bottom) {
     case 'pants':
     case 'overalls':
       leg = { to: 0.072, color: pants, ease: (y) => 0.012 + 0.006 * smooth(0.14, 0.08, y), cuff: { h: 0.018, color: shade(pants, -0.09), extra: 0.003 } }
@@ -515,6 +524,8 @@ export function shoeShapes(o: Outfit, k: number): ShapeItem[] {
   const ground = foot - 0.06
   const light = (hex: string) => new Color(hex).getHSL({ h: 0, s: 0, l: 0 }).l > 0.85
   const soleColor = light(shoe) ? '#cfc8bc' : '#f4f1ea'
+  const extra = moreShoe(o, (w, l, h) => soleGeo(w, l, h, k))
+  if (extra) return extra
   switch (o.shoeType ?? 'sneaker') {
     case 'sandal':
       return [
@@ -557,13 +568,14 @@ const RAG_COLORS = ['#b39a72', '#7f8da3', '#8f8a80', '#c2a98a']
 // --- The torso -----------------------------------------------------------------------------------
 export function torsoShapes(input: Outfit, k: number): ShapeItem[] {
   const top = input.top ?? 'tee'
-  const bottom = top === 'dress' ? 'skirt' : top === 'dirndl' ? 'dirndl' : top === 'aoDai' || top === 'baba' ? 'widePants' : (input.bottom ?? 'shorts')
-  const o: Outfit = top === 'dress' ? { ...input, shorts: input.shirt } : input
+  const forced = forcedBottom(top)
+  const bottom: string = forced ? forced.bottom : top === 'dress' ? 'skirt' : top === 'dirndl' ? 'dirndl' : top === 'aoDai' || top === 'baba' ? 'widePants' : (input.bottom ?? 'shorts')
+  const o: Outfit = top === 'dress' || forced?.same ? { ...input, shorts: input.shirt } : input
   const shirt = o.shirt
   const pants = o.shorts
   const skin = o.skin
   const WHITE = '#ffffff'
-  const bulk = top === 'puffer' ? 1.08 : top === 'hoodie' || top === 'sweater' ? 1.03 : 1
+  const bulk = top === 'puffer' ? 1.08 : top === 'hoodie' || top === 'sweater' ? 1.03 : (MORE_BULK[top] ?? 1)
   const radial = segs(30, k, 12)
   const kk = Math.round(k * 20) / 20
   const cut = CUTS[top] ?? CUTS.tee
@@ -577,6 +589,19 @@ export function torsoShapes(input: Outfit, k: number): ShapeItem[] {
     { cyl: [0.058, 0.066, 0.1, 12], at: [0, 0.24, 0], color: skin },
   ]
   const P = (key: string, spec: PatchSpec, color: string) => s.push({ geometry: cached(`${key}-${top}-${kk}`, () => patch({ ...spec, nu: segs(spec.nu ?? 6, k + 0.2, 2), nv: segs(spec.nv ?? 6, k + 0.2, 2) })), color })
+
+  const neckRib = (color: string, r = 0.087, tube = 0.011) => void s.push({ geometry: cached(`rib${r}${tube}${kk}`, () => ring(r, 0.209, tube, radial, 0.9)), color })
+  /** 1.52 the tools the extra cuts use (clothMore.ts). */
+  const kit: Kit = {
+    o, s, top, bottom, kk, fine, hem: cut.hem, shirtR, bodyR, P,
+    geo: (key, make) => cached(`${key}-${top}-${kk}`, make),
+    lathe: (profile, pleats, inside) => lathe(profile, radial, pleats, inside),
+    ring: (r, y, tube, tall) => ring(r, y, tube, radial, tall),
+    skirt: (waist, hem, r0, r1, n, depth, inside) => skirtGeo(waist, hem, r0, r1, n, depth, radial, inside),
+    panel: (side) => panelGeo(side, segs(8, k, 4), segs(10, k, 5)),
+    dot: (a, y, size, color, lift) => onSurface(a, y, size, color, lift, shirtR),
+    neckRib,
+  }
 
   // ---- prints
   if (fine && o.pattern === 'stripes') {
@@ -612,8 +637,7 @@ export function torsoShapes(input: Outfit, k: number): ShapeItem[] {
   }
 
   // ---- necklines & fronts
-  const neckRib = (color: string, r = 0.087, tube = 0.011) => s.push({ geometry: cached(`rib${r}${tube}${kk}`, () => ring(r, 0.209, tube, radial, 0.9)), color })
-  switch (top) {
+  if (!moreTop(kit)) switch (top) {
     case 'long': {
       s.push({ geometry: cached(`stand${kk}`, () => lathe([[0.066, 0.262], [0.07, 0.258], [0.08, 0.215], [0.07, 0.21]], radial)), color: shirt })
       for (const side of [-1, 1]) {
@@ -752,16 +776,18 @@ export function torsoShapes(input: Outfit, k: number): ShapeItem[] {
   }
 
   // ---- trousers / shorts on the seat: waistband, fly, front pocket openings, back pockets (1.34)
-  if (bottom !== 'skirt' && bottom !== 'dirndl' && bottom !== 'longSkirt') {
+  if (bottom !== 'skirt' && bottom !== 'dirndl' && bottom !== 'longSkirt' && !MORE_SKIRTS.includes(bottom)) {
+    const waist = waistOf(top, cut.hem)
     const pr = (y: number) => pelvisR(y, bulk) + 0.002
-    const yTop = Math.min(cut.hem - 0.006, -0.12)
+    const yTop = Math.min(waist - 0.006, -0.12)
     P('fly', { top: yTop, bottom: -0.235, left: () => -0.006, right: () => 0.006, surf: pr, lift: 0.0015, thick: 0.003, nu: 1, nv: 4 }, shade(pants, -0.13))
     for (const side of [-1, 1]) {
       P(`frontPocket${side}`, { top: yTop, bottom: yTop - 0.06, left: (y) => side * lerp(0.15, 0.12, smooth(yTop, yTop - 0.06, y)) - 0.005, right: (y) => side * lerp(0.15, 0.12, smooth(yTop, yTop - 0.06, y)) + 0.005, surf: pr, lift: 0.0015, thick: 0.003, nu: 1, nv: 3 }, shade(pants, -0.16))
       P(`backPocket${side}`, { top: -0.15, bottom: -0.215, centre: Math.PI, left: () => side * 0.11 - 0.04, right: () => side * 0.11 + 0.04, surf: pr, lift: 0.003, thick: 0.004, nu: 3, nv: 3 }, shade(pants, -0.07))
     }
-    if (fine) s.push({ geometry: cached(`seatBelt${bulk}${kk}`, () => ring(pr(cut.hem - 0.004) + 0.002, cut.hem - 0.004, 0.0065, radial, 1.2)), color: shade(pants, -0.18) })
+    if (fine) s.push({ geometry: cached(`seatBelt${bulk}${top}${kk}`, () => ring(pr(waist - 0.004) + 0.002, waist - 0.004, 0.0065, radial, 1.2)), color: shade(pants, -0.18) })
   }
+  moreBottom(kit)
 
   // ---- skirts
   if (bottom === 'skirt') {
@@ -822,7 +848,9 @@ export function torsoShapes(input: Outfit, k: number): ShapeItem[] {
   }
 
   // ---- neck things
-  if (o.neck === 'scarf') {
+  if (moreNeck(kit)) {
+    // 1.52 (clothMore.ts)
+  } else if (o.neck === 'scarf') {
     const c = o.neckColor ?? '#d4473b'
     s.push({ geometry: cached(`scarfRoll${kk}`, () => ring(0.1, 0.215, 0.034, radial, 0.8)), color: c })
     s.push({ geometry: cached(`scarfTail${top}${kk}`, () => sweep([[0.07, 0.2, 0.13], [0.08, 0.13, shirtR(0.13) * SZ + 0.02], [0.085, 0.02, shirtR(0.02) * SZ + 0.018], [0.09, -0.04, shirtR(-0.04) * SZ + 0.02]], { rings: 8, radial: 8, radius: () => 0.036, flat: 0.28, up: [0, 0, 1] })), color: c })
@@ -841,6 +869,8 @@ export function torsoShapes(input: Outfit, k: number): ShapeItem[] {
   }
 
   // ---- backpack: rounded bag, front pocket, straps over the shoulders
+  const strap = (side: number) => void s.push({ geometry: cached(`strap${side}${top}${kk}`, () => sweep(strapPath(side, shirtR), { rings: segs(18, k, 9), radial: 6, radius: () => 0.02, flat: 0.3, up: [side, 0, 0] })), color: shade(o.bag ?? '#8a6a4a', -0.2) })
+  if (moreBag(kit, strap)) return s
   if (o.bag) {
     const bag = o.bag
     s.push(

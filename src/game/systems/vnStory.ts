@@ -12,6 +12,7 @@ import { bumpFlag, getFlag, registerTests, setFlag } from './conditions'
 import { openDialogue } from './dialogue'
 import { pay } from './effects'
 import { spendTime, weekdayIndex } from './time'
+import { streetScene } from './city'
 import { travelTo } from './travel'
 import { L, say, vnd } from './say'
 
@@ -39,7 +40,7 @@ function enterMai() {
 
 function leaveMai() {
   playSfx('door')
-  travelTo('vietnam', 'maiDoor', { minutes: 2 })
+  travelTo(streetScene(), 'maiDoor', { minutes: 2 })
   return true
 }
 

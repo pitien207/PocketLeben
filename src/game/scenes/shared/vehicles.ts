@@ -8,7 +8,8 @@ import type { ShapeItem } from './Shapes'
  * kinematics (ChibiModel), so nothing floats in the air.
  */
 
-export type RideKind = 'motorbike' | 'bicycle'
+/** 1.52 also the name of a model in rideModels.ts (its own anchors). */
+export type RideKind = 'motorbike' | 'bicycle' | (string & {})
 
 /** Rider anchors, relative to the rider's own origin (which sits at `riderZ` in vehicle space). */
 export interface RideAnchors {
@@ -26,7 +27,7 @@ export interface RideAnchors {
   pedalRadius?: number
 }
 
-export const RIDES: Record<RideKind, RideAnchors> = {
+export const RIDES: Record<string, RideAnchors> = {
   motorbike: { riderZ: -0.12, seatY: 0.56, grip: [0.25, 0.88, 0.32], foot: [0.12, 0.4, 0.17], lean: 0.12 },
   bicycle: { riderZ: -0.14, seatY: 0.56, grip: [0.21, 0.86, 0.34], foot: [0.1, 0.36, 0.15], lean: 0.2, pedalRadius: 0.055 },
 }

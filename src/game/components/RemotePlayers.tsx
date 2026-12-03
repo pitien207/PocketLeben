@@ -8,8 +8,8 @@ import { useNet, type EmoteId } from '../../store/netStore'
 import { damp, dampAngle } from '../systems/math'
 import { playerState } from '../systems/playerState'
 import { ChibiModel, type MotionState } from './ChibiModel'
-import { isVehicleId, VEHICLES } from '../../data/vehicles'
-import { rideAnchorsOf } from '../scenes/shared/ownVehicles'
+import { parseVehicleKey } from '../../data/vehicles'
+import { rideAnchorsOf, showsDriver } from '../scenes/shared/ownVehicles'
 import { VehicleMesh } from './PlayerVehicle'
 import { matchHiddenRemotes } from '../minigames/pickleball/session'
 
@@ -172,7 +172,8 @@ function RemotePlayer({ id, name }: { id: number; name: string }) {
   outfitKey.current = r0?.outfitKey ?? ''
   // 1.35: the vehicle they ride (unknown ids from newer clients are ignored).
   const veh = r0?.snap.veh
-  const vehDef = isVehicleId(veh) ? VEHICLES[veh] : null
+  const ridden = parseVehicleKey(veh)
+  const vehDef = ridden?.def ?? null
   const vehKey = useRef<string | null>(null)
   vehKey.current = veh ?? null
   // 1.39 holding a pickleball paddle (a match on the court): the model carries one
@@ -212,8 +213,8 @@ function RemotePlayer({ id, name }: { id: number; name: string }) {
   return (
     <group ref={root} position={[r0?.x ?? 0, 0, r0?.z ?? 0]}>
       <group ref={facing}>
-        {vehDef && <VehicleMesh def={vehDef} shadows={false} />}
-        <group position={[0, 0, vehDef ? (rideAnchorsOf(vehDef)?.riderZ ?? 0) : 0]} visible={vehDef?.kind !== 'car'}>
+        {vehDef && <VehicleMesh def={vehDef} color={ridden?.color ?? null} shadows={false} />}
+        <group position={[0, 0, vehDef ? (rideAnchorsOf(vehDef)?.riderZ ?? 0) : 0]} visible={!vehDef || showsDriver(vehDef)}>
           <ChibiModel motion={motion} outfit={r0?.outfit} carry={paddle ? 'paddle' : null} />
         </group>
       </group>

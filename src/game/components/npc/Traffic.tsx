@@ -12,6 +12,7 @@ import { CAR_MODELS, carModelShapes, carModelsReady, loadCarModels } from '../..
 import { isLibraryCar, libraryCarShapes, libraryCarSize } from '../../scenes/shared/libraryCars'
 import { clearOccupant, gapAhead, setOccupant } from '../../systems/laneTraffic'
 import { streetHorn } from '../../systems/audio'
+import { loadModelPack, modelPackReady } from '../../scenes/shared/models'
 import { Shapes } from '../../scenes/shared/Shapes'
 import { damp } from '../../systems/math'
 import { playerState } from '../../systems/playerState'
@@ -22,6 +23,10 @@ export interface Lane {
   z: number
   /** +1 drives toward +X, −1 toward −X. */
   dir: 1 | -1
+  /** 1.50 'z' = the road runs along Z: `z` is then the lane's x, dir +1 drives toward +Z. */
+  axis?: 'z'
+  /** 1.50 where vehicles appear / disappear along the lane (default ±wrapX). */
+  range?: [number, number]
 }
 
 const BIKE_COLORS = [P.rose, P.sky2, P.butter, P.mint, P.lilac, P.peach]
@@ -47,6 +52,15 @@ export const CARS_VN: CarPick[] = [
   { model: 'kvTruck', color: '#6d8fb3' },
   { model: 'kvSedanSports' },
   { model: 'SUV' },
+  // 1.52 pack "rides" (fetched a few seconds after the street, see useLateRides)
+  { model: 'vhCab', color: null },
+  { model: 'vhPickup' },
+  { model: 'vhMiniBus', color: null },
+  { model: 'vhCute' },
+  { model: 'vhOldTruck', color: null },
+  { model: 'vhTerra' },
+  { model: 'vhCargo', color: '#e9e6dc' },
+  { model: 'vhSunny' },
 ]
 export const CARS_DE: CarPick[] = [
   { model: 'kvSedan', color: '#c9ced6' },
@@ -61,7 +75,30 @@ export const CARS_DE: CarPick[] = [
   { model: 'kvGarbage', color: '#ef8a2c' },
   { model: 'kvSuv', color: '#8a9a5b' },
   { model: 'SportsCar2' },
+  { model: 'vhMini' },
+  { model: 'vhTrabi' },
+  { model: 'vhCargo', color: '#f4f4f4' },
+  { model: 'vhTerra', color: '#5b6070' },
+  { model: 'vhFuture', color: null },
+  { model: 'vhMiniBus', color: null },
+  { model: 'vhBreeze', color: '#053868' },
+  { model: 'vhFire', color: null },
 ]
+
+/** 1.52 the newer cars join the traffic once their pack has arrived: the street itself never waits for it. */
+function useLateRides() {
+  const [ready, setReady] = useState(() => modelPackReady('rides'))
+  useEffect(() => {
+    if (ready) return
+    let alive = true
+    const id = window.setTimeout(() => void loadModelPack('rides').then(() => alive && setReady(true)), 6000)
+    return () => {
+      alive = false
+      window.clearTimeout(id)
+    }
+  }, [ready])
+  return ready
+}
 let seq = 0
 
 export type VehicleKind = 'motorbike' | 'car' | 'bicycle'
@@ -119,6 +156,9 @@ function TrafficBike({ id, kind, lane, startX, color, outfit, model, paint, wrap
   )
   useEffect(() => () => clearOccupant(laneId.current), [])
   const cfg = CONFIG.traffic
+  const [lo, hi] = lane.range ?? [-wrapX, wrapX]
+  // roads along z share the queue list with the others: keep their lanes apart
+  const laneKey = lane.axis === 'z' ? lane.z + 5000 : lane.z
   const st = useRef<{ x: number; cruise: number; speed: number; honked: boolean; t: number } | null>(null)
   if (!st.current) {
     const cruise = (cfg.speedMin + Math.random() * (cfg.speedMax - cfg.speedMin)) * vehicle.speed
@@ -130,8 +170,10 @@ function TrafficBike({ id, kind, lane, startX, color, outfit, model, paint, wrap
     const s = st.current
     if (!s) return
     const p = playerState.position
-    const ahead = (p.x - s.x) * lane.dir
-    const inLane = Math.abs(p.z - lane.z) < LANE_HALF_WIDTH
+    const along = lane.axis === 'z' ? p.z : p.x
+    const across = lane.axis === 'z' ? p.x : p.z
+    const ahead = (along - s.x) * lane.dir
+    const inLane = Math.abs(across - lane.z) < LANE_HALF_WIDTH
     let target = s.cruise
     if (inLane && ahead > 0 && ahead < cfg.slowDistance) {
       target = ahead <= cfg.stopDistance ? 0 : (s.cruise * (ahead - cfg.stopDistance)) / (cfg.slowDistance - cfg.stopDistance)
@@ -146,7 +188,7 @@ function TrafficBike({ id, kind, lane, startX, color, outfit, model, paint, wrap
       s.honked = false
     }
     // 1.48 queue behind the vehicle in front (a bus at its stop, a slower car)
-    const gap = gapAhead(laneId.current, s.x, lane.z, lane.dir, half[2])
+    const gap = gapAhead(laneId.current, s.x, laneKey, lane.dir, half[2])
     if (gap < cfg.slowDistance + 1) {
       const queue = gap <= cfg.stopDistance - 0.8 ? 0 : (s.cruise * (gap - cfg.stopDistance + 0.8)) / (cfg.slowDistance + 1.8 - cfg.stopDistance)
       target = Math.min(target, Math.max(0, queue))
@@ -155,24 +197,27 @@ function TrafficBike({ id, kind, lane, startX, color, outfit, model, paint, wrap
     s.x += lane.dir * s.speed * dt
     // Cyclists pedal as fast as they travel.
     rider.current.pedal = (rider.current.pedal ?? 0) - s.speed * dt * 2.6
-    if (s.x * lane.dir > wrapX) {
-      s.x = -lane.dir * wrapX
+    if (lane.dir > 0 ? s.x > hi : s.x < lo) {
+      s.x = lane.dir > 0 ? lo : hi
       s.cruise = (cfg.speedMin + Math.random() * (cfg.speedMax - cfg.speedMin)) * vehicle.speed
     }
     s.t += dt
-    setOccupant(laneId.current, s.x, lane.z, lane.dir, half[2])
+    setOccupant(laneId.current, s.x, laneKey, lane.dir, half[2])
 
     const g = group.current
     if (g) {
-      g.position.set(s.x, Math.abs(Math.sin(s.t * 9)) * 0.015 * Math.min(1, s.speed), lane.z)
+      const y = Math.abs(Math.sin(s.t * 9)) * 0.015 * Math.min(1, s.speed)
+      if (lane.axis === 'z') g.position.set(lane.z, y, s.x)
+      else g.position.set(s.x, y, lane.z)
     }
-    rb.current?.setNextKinematicTranslation({ x: s.x, y: 0, z: lane.z })
+    rb.current?.setNextKinematicTranslation(lane.axis === 'z' ? { x: lane.z, y: 0, z: s.x } : { x: s.x, y: 0, z: lane.z })
   })
 
-  const yaw = lane.dir > 0 ? Math.PI / 2 : -Math.PI / 2
+  const yaw = lane.axis === 'z' ? (lane.dir > 0 ? 0 : Math.PI) : lane.dir > 0 ? Math.PI / 2 : -Math.PI / 2
+  const start: [number, number, number] = lane.axis === 'z' ? [lane.z, 0, startX] : [startX, 0, lane.z]
   return (
     <>
-      <group ref={group} position={[startX, 0, lane.z]} rotation={[0, yaw, 0]}>
+      <group ref={group} position={start} rotation={[0, yaw, 0]}>
         <Shapes shapes={shapes} />
         {vehicle.ride && (
           <group position={[0, 0, RIDES[vehicle.ride].riderZ]}>
@@ -181,7 +226,7 @@ function TrafficBike({ id, kind, lane, startX, color, outfit, model, paint, wrap
         )}
         <SpeechBubble id={id} y={vehicle.ride ? 2.1 : 2.05} />
       </group>
-      <RigidBody ref={rb} type="kinematicPosition" colliders={false} position={[startX, 0, lane.z]} rotation={[0, yaw, 0]}>
+      <RigidBody ref={rb} type="kinematicPosition" colliders={false} position={start} rotation={[0, yaw, 0]}>
         <CuboidCollider args={half} position={[0, half[1], 0]} />
       </RigidBody>
     </>
@@ -195,7 +240,13 @@ function carOf(cars: CarPick[], n: number, lanes: number): { model: string; pain
 }
 
 /** Motorbike traffic on the main road — the soundtrack of every Vietnamese street. */
-export function Traffic({ lanes, perLane = 2, kinds = ['motorbike'], outfits = RIDER_OUTFITS, wrapX = CONFIG.traffic.wrapX, cars = CARS_VN }: { lanes: Lane[]; perLane?: number; kinds?: VehicleKind[]; outfits?: Outfit[]; wrapX?: number; cars?: CarPick[] }) {
+export function Traffic({ lanes, perLane = 2, kinds = ['motorbike'], outfits = RIDER_OUTFITS, wrapX = CONFIG.traffic.wrapX, cars: allCars = CARS_VN }: { lanes: Lane[]; perLane?: number; kinds?: VehicleKind[]; outfits?: Outfit[]; wrapX?: number; cars?: CarPick[] }) {
+  const late = useLateRides()
+  // every visit mixes the models differently
+  const cars = useMemo(() => {
+    const list = allCars.filter((c) => late || !c.model.startsWith('vh'))
+    return late ? list.map((c) => [Math.random(), c] as const).sort((a, b) => a[0] - b[0]).map((x) => x[1]) : list
+  }, [allCars, late])
   const bikes = useMemo(() => {
     const list: BikeProps[] = []
     let n = 0
@@ -205,7 +256,7 @@ export function Traffic({ lanes, perLane = 2, kinds = ['motorbike'], outfits = R
           id: `bike-${n}`,
           kind: kinds[n % kinds.length],
           lane,
-          startX: -wrapX + ((i + 0.5) / perLane) * 2 * wrapX + n * 3,
+          startX: lane.range ? lane.range[0] + ((i + 0.5) / perLane) * (lane.range[1] - lane.range[0]) : -wrapX + ((i + 0.5) / perLane) * 2 * wrapX + n * 3,
           color: BIKE_COLORS[n % BIKE_COLORS.length],
           outfit: outfits[n % outfits.length],
           ...carOf(cars, n, lanes.length),

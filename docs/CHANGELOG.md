@@ -1,5 +1,100 @@
 # Changelog
 
+## 1.52.0 — Tàu xe thật ở Berlin và Hamburg, máy chủ nhẹ hơn, thêm 103 xe và 1.488 món đồ
+
+### Added (user: "Làm thêm đi U-Bahn, S-Bahn hay xe buýt thật ở Berlin và Hamburg. Tối ưu code để giảm tải server. Thêm càng nhiều phương tiện, quần áo được càng tốt")
+- **Berlin**: U5 (Hauptbahnhof – Brandenburger Tor – Museumsinsel – Alexanderplatz), U2 (Zoo – Potsdamer Platz – Stadtmitte – Alexanderplatz), S-Bahn S3/S5/S7
+  (Zoo – Hauptbahnhof – Friedrichstraße – Alexanderplatz – Warschauer Straße), xe buýt 100 (4 bến). Đổi tuyến ngay trên sân ga (Zoo, Hauptbahnhof, Alexanderplatz).
+- **Hamburg**: U3 (St. Pauli – Landungsbrücken – Baumwall – Rathaus – Hauptbahnhof), U1 (Stephansplatz – Jungfernstieg – Meßberg – Hauptbahnhof), S1/S3 (Reeperbahn –
+  Landungsbrücken – Jungfernstieg – Hauptbahnhof), xe buýt 111 (5 bến).
+- Ga trên cao (S-Bahn Berlin, U3 Hamburg) có tường kính và cột sắt; tàu sơn đúng màu từng thành phố; máy bán vé BVG / HVV. Vé ngày / tuần / tháng dùng ở cả ba thành phố.
+- **103 xe mới** (59 ở Việt Nam, 44 ở Đức): xe đạp, ván trượt, xe trượt, xe máy, ô tô, cả xe Quả Chuối và xe đua. **Cửa hàng Auto & Rad** ở München, Berlin, Hamburg (bán xe
+  và đổ xăng). Xe Đức đi ở Đức, xe Việt Nam đi ở Việt Nam. **Sơn lại xe**: 16 màu. Xe mui trần nhìn thấy người lái. Dòng xe trên đường cũng có thêm mẫu mới.
+- **1.488 món đồ mới** (349 kiểu, mỗi kiểu nhiều màu): 21 kiểu áo (áo tứ thân, yếm, Nhật Bình, kimono, hanbok, sườn xám, váy dạ hội, măng tô…), 12 kiểu quần váy, 9 kiểu giày, 55 mũ
+  và phụ kiện, 9 đồ đeo cổ, 11 kiểu túi (cánh thiên thần, áo choàng, gấu bông…), 22 hoa văn vải, thuốc nhuộm, kính áp tròng. Cửa hàng lọc theo Hằng ngày / Thể thao /
+  Truyền thống / Hóa trang và chọn màu bằng chấm tròn.
+
+### Changed — máy chủ nhẹ hơn (`server/snap.mjs`, `cache.mjs`, `files.mjs`)
+- Vị trí người chơi gửi dạng mảng ngắn, chỉ gửi ngay cho người ở gần (ô 64 m), người ở xa 1 lần mỗi giây. Đo với 50 người giả lập cùng phố: **979 → 164 KB/giây**; rải khắp
+  bản đồ: **1.203 → 142 KB/giây**. Một mình trong phố: máy chủ không gửi gì.
+- Máy khách gửi 10 lần/giây chỉ khi có người ở gần (xa 2 lần, một mình 1 lần), đứng yên 20 giây mới báo một lần (trước là 2 giây).
+- Lưu trên mạng: nén gzip, 2 phút một lần (trước 30 giây), lúc vào game chỉ tải khi bản trên mạng mới hơn. Database đọc qua bộ nhớ tạm 10 phút.
+- File của game: danh sách đọc một lần lúc khởi động, file nhỏ giữ trong bộ nhớ. Giới hạn tin nhắn mỗi người. App bản cũ vẫn chơi chung được.
+
+### Test (headless, scratchpad `v152.mjs` scan / views / flow / shops / mp, `v152look.mjs`)
+- Ga và bến không đè lên gì, đều đi tới được; đi tàu, đổi tuyến, xe buýt, vé; mua xe, sơn, đi; mua đồ; hai máy nhìn thấy nhau; app cũ và mới cùng phố; lưu trên mạng.
+
+### Thử trên điện thoại
+- [ ] Berlin: xuống ga Zoo, đổi U2 ↔ S-Bahn, ra Alexanderplatz; xe buýt 100. Hamburg: U3 tới Landungsbrücken, S1 tới Reeperbahn, xe buýt 111.
+- [ ] Mua vé ngày ở Berlin rồi sang Hamburg đi miễn phí.
+- [ ] Showroom: kéo danh sách dài, sơn màu, lái xe mui trần; cửa hàng Auto & Rad ở ba thành phố.
+- [ ] Sạp chị Hằng: lọc, chọn màu, mua; chợ đồ cũ ở Đức; tiệm cô Hoa. Danh sách cuộn có mượt không.
+- [ ] Hai điện thoại cùng phố: đi lại, thay đồ, lái xe có mượt không.
+
+## 1.51.0 — Berlin và Hamburg, chọn thành phố ở Đức, tàu ICE
+
+### Added (user: "làm tương tự cho bên Đức, thêm Berlin và Hamburg")
+- **Chọn thành phố sẽ sống ở Đức** (München / Berlin / Hamburg): hỏi ngay sau khi chọn Studium / Ausbildung với chị Mai; bỏ qua thì hỏi lại ở
+  cổng máy bay. Chuyến bay nối từ Frankfurt, bảng điện tử, thẻ lên máy bay, WG, Bürgeramt… theo thành phố đó. Save cũ đã ở Đức = München.
+- Mỗi thành phố có đủ: WG (chỉ ở nơi bạn sống), Bürgeramt, siêu thị + máy Pfand, tiệm bánh, Sparbank (bà Wagner), chợ châu Á (ông Li), Döner,
+  bến tram đi làm / đi học, chợ đồ cũ, hồ vịt + xích đu + kiosk + bà Gerda + xe kem Luca, chai Pfand. Lời thoại tự đổi tên phố (Lindenstraße →
+  Kastanienallee / Lange Reihe, LMU → Humboldt / Uni Hamburg).
+- **Berlin** (152 × 174 m): Cổng Brandenburg, Reichstag mái kính, Cột Chiến thắng, đài tưởng niệm Holocaust, Unter den Linden, Berliner Dom, Altes
+  Museum, Fernsehturm, đồng hồ thế giới, Rotes Rathaus, Gendarmenmarkt, Checkpoint Charlie, Potsdamer Platz, East Side Gallery, Oberbaumbrücke với U1
+  chạy trên cao, Gedächtniskirche, Zoo, Mauerpark, Hauptbahnhof, sông Spree.
+- **Hamburg** (152 × 155 m): Elbphilharmonie, Speicherstadt + kênh, Wasserschloss, Miniatur Wunderland, Michel, Landungsbrücken, tàu buồm Rickmer
+  Rickmers, hầm Elbtunnel, tàu ngầm, Fischmarkt, Rathaus, Alsterarkaden, Binnenalster + Außenalster, Chilehaus, Reeperbahn, Beatles-Platz, Tháp Nhảy
+  múa, hội chợ Dom, Planten un Blomen, Elbstrand + hải đăng, U3 trên cao, cảng container và tàu hàng chạy trên sông Elbe.
+- **Đi lại**: ở ga trung tâm mua vé ICE (25–59 €) hoặc máy bay (79–99 €), có đoạn phim tàu ICE. Xa nhà ngủ khách sạn 39 €.
+- **40 địa danh** (Berlin 19, Hamburg 21) và 3 nhiệm vụ phụ "Ba thành phố nước Đức", "Khám phá Berlin", "Khám phá Hamburg".
+- Gói 3D mới `bund` (poly.pizza, CC BY 3.0 / CC0, ghi công đủ).
+
+### Test (headless, scratchpad `v151.mjs` views / scan / flow)
+- Mọi điểm xuất hiện, địa danh, chai Pfand đều đi tới được; chọn Hamburg, WG / viện dưỡng lão / Bürgeramt ra đúng phố, ICE sang Berlin (trừ
+  25 €), không vào được WG ở nơi khác, khách sạn, bay về München: **ALL PASS**, không lỗi script.
+
+### Thử trên điện thoại
+- [ ] Chọn Studium / Ausbildung với chị Mai → bảng chọn thành phố Đức hiện ra; ở Frankfurt tìm đúng chuyến bay nối.
+- [ ] Sống ở Berlin hoặc Hamburg: tìm WG, Anmeldung, ngân hàng, đi làm bằng tram.
+- [ ] ICE và máy bay vòng ba thành phố; mũi tên nhiệm vụ chỉ ra ga khi phòng ở thành phố khác.
+- [ ] Độ mượt; Reeperbahn và Bến cảng buổi tối.
+
+### Chưa có
+- Đi U-Bahn / S-Bahn / xe buýt thật ở Berlin và Hamburg (tàu U1, U3 chỉ để ngắm); chai Pfand ở hai nơi này không chung với người chơi khác.
+
+## 1.50.0 — Đà Nẵng và TP. Hồ Chí Minh, chọn quê nhà, bay trong nước
+
+### Added (user: "làm tiếp 2 thành phố Đà Nẵng và TP.HCM; chọn thành phố khi new start; bay qua lại; làm đẹp bằng thư viện mở; rộng ngang Hà Nội")
+- **Chọn quê nhà** khi tạo nhân vật (Hà Nội / Đà Nẵng / TP.HCM, ảnh chụp từ chính game). Cả ba nơi đều chơi được trọn phần Việt Nam:
+  nhà, Trung tâm Đức ngữ, Văn phòng Mai Anh, Hoàng Kim, tiệm ảnh, công chứng, ngân hàng, APS, nhà thuốc, Circle K, trà sữa, Grab,
+  showroom, cây xăng, xe ôm đi nơi làm visa và sân bay. Lời thoại và chỉ đường cũ tự đổi tên phố theo thành phố đang đứng.
+- **Đà Nẵng** (152 × 178 m + Bà Nà): Cầu Rồng (phun lửa 21h), Cầu Sông Hàn, Cầu Tình Yêu, Cá chép hóa rồng, bến du thuyền, phố đi bộ
+  Bạch Đằng, Chợ Hàn, Nhà thờ Con Gà, Bảo tàng Chăm, Tòa Hành chính, Asia Park + Sun Wheel, biển Mỹ Khê (sóng, thúng chai, cứu hộ),
+  chùa Linh Ứng + tượng Quan Âm, khỉ Sơn Trà, Ngũ Hành Sơn + làng đá Non Nước, cáp treo lên **Cầu Vàng – Làng Pháp Bà Nà**.
+- **TP. Hồ Chí Minh** (152 × 163 m): chợ Bến Thành, Nhà thờ Đức Bà, Bưu điện, đường sách, Dinh Độc Lập (2 xe tăng), Hồ Con Rùa, Thảo Cầm
+  Viên, UBND + phố đi bộ Nguyễn Huệ, Nhà hát, chung cư cà phê 42, Bitexco, Bùi Viện (đèn neon), chùa Bà Thiên Hậu, bến Bạch Đằng, Bến
+  Nhà Rồng, Trần Hưng Đạo, cầu Ba Son, Thủ Thiêm + Landmark 81, ga Metro.
+- **Bay trong nước**: xe ôm (hoặc xe đưa đón) → sân bay → quầy vé cam → chọn thành phố → đoạn phim máy bay. HN–ĐN 590k, HN–SG 990k, ĐN–SG
+  690k; bay 5h–21h30. Xa nhà thì ngủ **khách sạn** 300k/đêm (từ 18h); thức quá khuya sẽ tỉnh dậy ở khách sạn.
+- **35 địa danh** có nút Ngắm cảnh (một số có việc để làm: tắm biển, vòng quay, cáp treo, thắp hương, đài quan sát, bưu thiếp, đọc sách),
+  3 nhiệm vụ phụ "Dạo chơi ba miền", "Khám phá Đà Nẵng", "Khám phá Sài Gòn".
+- **6 quán mới vào được**: mì Quảng, bánh xèo, hải sản (ĐN); cơm tấm, bánh mì chảo, cà phê vợt (SG); 12 món mới.
+- Gói 3D mới `sights` (57 mẫu poly.pizza, CC BY 3.0 / CC0, ghi công đủ) + các gói cũ (Kenney, KayKit, Quaternius, Poly Haven).
+
+### Test (headless, scratchpad `v150.mjs` views / scan / flow, `reload.mjs`)
+- Mọi điểm xuất hiện, địa danh, điểm Grab đều đi bộ tới được (dò loang 0,5 m), không lọt ra ngoài bản đồ; tạo game mới ở Đà Nẵng, cửa
+  nhà / lớp / quán, cáp treo, bay sang Sài Gòn (trừ tiền), khách sạn, Grab: **ALL PASS**, không lỗi script. Số tam giác ngang Hà Nội.
+
+### Thử trên điện thoại
+- [ ] Game mới: chọn quê nhà ở cả màn ngang và dọc (nút Bắt đầu thấy được). "Chơi thử" cũng hỏi quê nhà.
+- [ ] Đà Nẵng: chạy xe qua Cầu Rồng, xem phun lửa 21h, tắm biển, cáp treo lên Cầu Vàng rồi xuống.
+- [ ] Sài Gòn: Bến Thành → Nguyễn Huệ → Nhà thờ Đức Bà → bến Bạch Đằng ngắm Landmark 81, Bùi Viện buổi tối.
+- [ ] Bay vòng ba thành phố; ngủ khách sạn; về nhà; mũi tên nhiệm vụ chỉ về sân bay khi nhà ở thành phố khác.
+- [ ] Độ mượt ở hai thành phố mới.
+
+### Chưa có
+- Xe buýt và tàu Metro chạy thật ở hai thành phố mới; cảnh trong nhà thờ / chợ / dinh; sân pickleball vẫn chỉ ở Hà Nội.
+
 ## 1.49.0 — Còi xe thật, rú ga, máy bán vé MVV, sửa showroom / xe buýt / đồ chồng lên nhau
 
 ### Added (user: "tìm âm thanh còi phù hợp cho các loại xe, âm thanh rú ga ô tô; làm cây bán vé tháng, ngày, tuần ở Đức dưới U-Bahn hoặc gần trạm bus")

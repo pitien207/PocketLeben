@@ -10,6 +10,8 @@ import { pushToast } from '../../store/toastStore'
 import { useWorld } from '../../store/worldStore'
 import { flagNumber, getFlag, setFlag } from './conditions'
 import { docFlag, docsFor, visaPath } from './visa'
+import { homeScene } from './city'
+import { deHomeScene } from './deCity'
 import { travelTo } from './travel'
 import { showEnding } from './career'
 import { currentObjective, stepDone, withDayMuted } from './watchers'
@@ -157,7 +159,7 @@ const SKIPS: Record<string, () => void> = {
       setFlag('visa.blocked', 0)
       setFlag('de.arrived', today())
     }
-    if (SCENES[useWorld.getState().scene].country !== 'de') travelTo('germany', 'default', { minutes: 0 })
+    if (SCENES[useWorld.getState().scene].country !== 'de') travelTo(deHomeScene(), 'default', { minutes: 0 })
   },
   'arr.anmeldung': () => {
     if (!getFlag('de.wg')) setFlag('de.wg', today())
@@ -184,7 +186,7 @@ function skipTrip() {
   setFlag('trip.reunion', true)
   setFlag('trip.done', true)
   setFlag('trip.away', false)
-  if (SCENES[useWorld.getState().scene].country !== 'de') travelTo('germany', 'default', { minutes: 0 })
+  if (SCENES[useWorld.getState().scene].country !== 'de') travelTo(deHomeScene(), 'default', { minutes: 0 })
 }
 
 export function testModeOn(): boolean {
@@ -281,7 +283,7 @@ function clockAt(minutes: number) {
 }
 
 export const MILESTONES: Milestone[] = [
-  { id: 'start', chapter: 1, label: 'Ngày đầu ở Hà Nội', scene: 'vietnam' },
+  { id: 'start', chapter: 1, label: 'Ngày đầu ở quê nhà', scene: 'vietnam' },
   { id: 'a1', chapter: 1, label: 'Thi A1', step: 'a1.exam', scene: 'vietnam' },
   { id: 'b1', chapter: 1, label: 'Học B1', step: 'b1.enroll', scene: 'vietnam' },
   { id: 'path', chapter: 2, label: 'Chọn đường (văn phòng chị Mai)', step: 'path.mai', scene: 'vietnam', spawn: 'maiDoor' },
@@ -323,7 +325,8 @@ function travelWhenFree(scene: SceneId, spawn = 'default', then?: () => void) {
       window.setTimeout(go, 200)
       return
     }
-    travelTo(scene, spawn, { minutes: 0, onArrive: then })
+    // 1.50 the Vietnamese street of a milestone is the hometown's
+    travelTo(scene === 'vietnam' ? homeScene() : scene === 'germany' ? deHomeScene() : scene, spawn, { minutes: 0, onArrive: then })
   }
   window.setTimeout(go, 30)
 }

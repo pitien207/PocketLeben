@@ -1,7 +1,7 @@
 import { CONFIG } from '../data/config'
-import { BUS_STOPS, busLineOf, U_BEYOND, U_GLEIS, U_LINE_COLOR, U_STATIONS, uStationsAhead, type BusStopId, type Gleis } from '../data/transit'
+import { BUS_STOPS, busLineOf, lineInk, U_STATIONS, uRouteOf, uStationsAhead, type BusStopId, type Gleis } from '../data/transit'
 import { runAction } from '../game/systems/actions'
-import { currentStation, hasPass, PASS_NAMES, passUntil, trainAt, type PassKind } from '../game/systems/transit'
+import { currentStation, hasPass, PASS_NAMES, passUntil, trainAt, transitBrand, type PassKind } from '../game/systems/transit'
 import { useFlags } from '../store/flagsStore'
 import { useTime } from '../store/timeStore'
 import { useT } from '../i18n'
@@ -17,7 +17,7 @@ import { Sheet } from './Sheet'
 
 function Badge({ text, color }: { text: string; color: string }) {
   return (
-    <span className="grid h-7 min-w-9 shrink-0 place-items-center rounded-md px-1.5 font-display text-[14px] leading-none font-extrabold text-white shadow-[inset_0_-2px_0_rgba(0,0,0,0.2)]" style={{ background: color }}>
+    <span className="grid h-7 min-w-9 shrink-0 place-items-center rounded-md px-1.5 font-display text-[14px] leading-none font-extrabold shadow-[inset_0_-2px_0_rgba(0,0,0,0.2)]" style={{ background: color, color: lineInk(color) }}>
       {text}
     </span>
   )
@@ -58,14 +58,14 @@ function Row({ name, stops, minutes, fare, onGo, testId, disabled }: { name: str
   )
 }
 
-function Wallet() {
+function Wallet({ light = false }: { light?: boolean }) {
   const t = useT()
   const money = usePlayer((s) => s.money)
   const currency = usePlayer((s) => s.currency)
   return (
-    <span className="ml-auto flex items-center gap-1 text-[12px] font-bold text-ink/60">
+    <span className={`ml-auto flex items-center gap-1 text-[12px] font-bold ${light ? 'text-white/80' : 'text-ink/60'}`}>
       {t('transit.wallet')}
-      <Money amount={money} currency={currency} className="font-display text-[14px] font-extrabold text-ink" />
+      <Money amount={money} currency={currency} className={`font-display text-[14px] font-extrabold ${light ? 'text-white' : 'text-ink'}`} />
     </span>
   )
 }
@@ -75,7 +75,7 @@ function BusPanel({ stop }: { stop: BusStopId }) {
   const closePanel = useUI((s) => s.closePanel)
   const from = BUS_STOPS[stop]
   const line = busLineOf(stop)
-  const de = from.scene === 'germany'
+  const de = from.scene !== 'vietnam'
   const fare = de ? CONFIG.transit.fareEur : CONFIG.transit.busFareVnd
   const i = line.stops.indexOf(stop)
   const dests = line.stops.filter((id) => id !== stop)
@@ -117,14 +117,15 @@ function UBahnPanel({ gleis }: { gleis: Gleis }) {
   const here = currentStation()
   const train = trainAt(gleis)
   const ahead = uStationsAhead(here, gleis)
-  const beyond = U_GLEIS[gleis].dir === 'south' ? U_BEYOND.south : U_BEYOND.north
+  const route = uRouteOf(here)
+  const beyond = route.beyond[gleis]
   const fare = CONFIG.transit.fareEur
   return (
     <Sheet title={`Gleis ${gleis}`} icon="metro" onClose={closePanel}>
       <div className="mb-3 flex items-center gap-2" data-testid="transit-panel">
-        <Badge text={train.end.line} color={U_LINE_COLOR[train.end.line] ?? '#0065ae'} />
+        <Badge text={train.end.line} color={route.colors[train.end.line] ?? '#0065ae'} />
         <span className="min-w-0">
-          <span className="block text-[11px] font-black text-ink/55 uppercase">U-Bahn {U_STATIONS[here].name}</span>
+          <span className="block text-[11px] font-black text-ink/55 uppercase">{route.kind}-Bahn {U_STATIONS[here].name}</span>
           <span className="block truncate text-[13px] font-extrabold">Richtung {train.end.to}</span>
         </span>
         <Wallet />
@@ -159,27 +160,28 @@ function TicketPanel() {
   const today = useTime((st) => st.day)
   useFlags((st) => st.flags['pass.until'])
   const until = passUntil()
+  const brand = transitBrand()
   const left = until - today
   const kinds = Object.keys(CONFIG.transit.passes) as PassKind[]
   const BLURB: Record<PassKind, string> = {
     day: 'Đi không giới hạn đến hết hôm nay.',
-    week: '7 ngày đi U-Bahn, buýt, tram thoải mái.',
+    week: '7 ngày đi U-Bahn, S-Bahn, buýt thoải mái.',
     month: '30 ngày — rẻ nhất nếu ngày nào cũng đi làm / đi học.',
   }
   return (
     <Sheet title="Fahrkartenautomat" icon="ticket" onClose={closePanel}>
       <div data-testid="ticket-panel" className="mb-3 flex items-center gap-2 rounded-2xl bg-[#0d2a4a] px-3 py-2 text-white">
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-[#0065ae] font-display text-lg font-extrabold">M</span>
+        <span className="grid h-8 min-w-8 shrink-0 place-items-center rounded-md px-1.5 font-display text-[13px] font-extrabold" style={{ background: brand.color }}>{brand.name}</span>
         <span className="min-w-0 flex-1 text-[12px] leading-snug font-bold">
           {left >= 0 ? (
             <span data-testid="ticket-status" className="text-[#9be7b0]">
-              Đang có vé — còn {left === 0 ? 'đến hết hôm nay' : `${left + 1} ngày (kể cả hôm nay)`}. Đi U-Bahn, buýt miễn phí.
+              Đang có vé — còn {left === 0 ? 'đến hết hôm nay' : `${left + 1} ngày (kể cả hôm nay)`}. Đi U-Bahn, S-Bahn, buýt miễn phí ở cả ba thành phố.
             </span>
           ) : (
             <span data-testid="ticket-status">Chưa có vé. Không mua thì mỗi lượt trả vé lẻ {euro(CONFIG.transit.fareEur)} (Einzelfahrt).</span>
           )}
         </span>
-        <Wallet />
+        <Wallet light />
       </div>
       <div className="flex flex-col gap-2">
         {kinds.map((k) => {

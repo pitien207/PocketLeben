@@ -13,6 +13,10 @@ import { EndingPanel } from './ui/EndingPanel'
 import { MapPanel } from './ui/MapView'
 import { PhonePanel } from './ui/PhonePanel'
 import { RideButton, VehicleShop } from './ui/VehicleShop'
+import { DomesticPanel } from './ui/DomesticPanel'
+import { FlightFilm } from './ui/FlightFilm'
+import { DeCityPanel } from './ui/DeCityPanel'
+import { IcePanel } from './ui/IcePanel'
 import { CharacterCreate } from './ui/CharacterCreate'
 import { SecretCard } from './ui/SecretCard'
 import { ChapterCard } from './ui/ChapterCard'
@@ -98,6 +102,10 @@ export default function App() {
         <MapPanel />
         <PhonePanel />
         <VehicleShop />
+        <DomesticPanel />
+        <FlightFilm />
+        <DeCityPanel />
+        <IcePanel />
         <TransitPanel />
         <PickleLobby />
         <PickleInvites />

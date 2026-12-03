@@ -4,6 +4,7 @@ import manifest from '../../../assets/models/cars.json'
 import { carModelShapes } from './carModels'
 import { isLibraryCar, libraryCarShapes, libraryCarSize } from './libraryCars'
 import { PALETTE as P } from './palette'
+import { isRideModel, rideModelShapes, rideModelSize } from './rideModels'
 import { bicycleShapes, carShapes, motorbikeShapes } from './props'
 import type { ShapeItem } from './Shapes'
 import { RIDES, type RideAnchors, type RideKind } from './vehicles'
@@ -79,8 +80,10 @@ function bikeShapes(style: BikeStyle, color: string, color2: string): ShapeItem[
 
 const CAR_SIZE = new Map((manifest as unknown as { models: { name: string; size: [number, number, number] }[] }).models.map((m) => [m.name, m.size]))
 
-/** The vehicle as Shapes items (cars use the model once `carsReady`, else the hand-built car). */
-export function vehicleShapes(def: VehicleDef, carsReady: boolean): ShapeItem[] {
+/** The vehicle as Shapes items (cars use the model once `carsReady`, else the hand-built car). `paint` = repainted. */
+export function vehicleShapes(original: VehicleDef, carsReady: boolean, paint: string | null = null): ShapeItem[] {
+  const def = paint ? { ...original, color: paint } : original
+  if (isRideModel(def.model)) return rideModelShapes(def.model, paint) ?? (def.kind === 'car' ? carShapes(def.color) : bikeShapes(def.kind === 'bicycle' ? 'bicycle' : 'scooter', def.color, def.color2))
   if (def.kind === 'car') {
     if (isLibraryCar(def.model)) return libraryCarShapes(def.model, def.color) ?? carShapes(def.color)
     return (carsReady && def.model ? carModelShapes(def.model, def.color) : null) ?? carShapes(def.color)
@@ -90,6 +93,10 @@ export function vehicleShapes(def: VehicleDef, carsReady: boolean): ShapeItem[] 
 
 /** Half extents [x, y, z] of the collider while riding / of the display stand. */
 export function vehicleHalf(def: VehicleDef): Vec3 {
+  if (isRideModel(def.model)) {
+    const [w, , l] = rideModelSize(def.model)
+    return [Math.max(0.2, w / 2 - 0.04), def.kind === 'car' ? 0.55 : 0.45, Math.max(0.3, l / 2 - 0.05)]
+  }
   if (def.kind === 'car') {
     const size = isLibraryCar(def.model) ? libraryCarSize(def.model) : (def.model && CAR_SIZE.get(def.model)) || [1.5, 1.4, 3.1]
     return [size[0] / 2 - 0.02, 0.55, size[2] / 2 - 0.04]
@@ -99,12 +106,14 @@ export function vehicleHalf(def: VehicleDef): Vec3 {
 
 /** 1.49 Real outer size [w, h, l] in metres (the showroom frames the vehicle with it). Two-wheelers include the rider's height. */
 export function vehicleSize(def: VehicleDef): Vec3 {
+  if (isRideModel(def.model)) return rideModelSize(def.model)
   if (def.kind === 'car') return isLibraryCar(def.model) ? libraryCarSize(def.model) : (def.model && CAR_SIZE.get(def.model)) || [1.5, 1.4, 3.1]
   return def.kind === 'bicycle' ? [0.5, 1.1, 1.7] : [0.6, 1.2, 1.9]
 }
 
-/** The rider pose for two-wheelers (cars hide the driver). */
-export const rideKindOf = (def: VehicleDef): RideKind | null => (def.kind === 'car' ? null : def.kind)
+/** The rider pose: two-wheelers and (1.52) open cars; closed cars hide the driver. */
+export const rideKindOf = (def: VehicleDef): RideKind | null => (def.model && def.model in RIDES ? def.model : def.kind === 'car' ? null : def.kind)
+export const showsDriver = (def: VehicleDef) => rideKindOf(def) !== null
 export const rideAnchorsOf = (def: VehicleDef): RideAnchors | null => {
   const k = rideKindOf(def)
   return k ? RIDES[k] : null

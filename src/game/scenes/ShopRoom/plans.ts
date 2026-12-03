@@ -1,6 +1,7 @@
 import type { Vec3 } from '../../../data/config'
 import type { Condition } from '../../../data/conditions'
 import { CITY_PLACES } from '../../../data/cityPlaces'
+import { CITY_EATERIES, type CityEateryId } from '../../../data/cityEateries'
 import { EATERY_DEFS } from '../../../data/eateries'
 import { ITEMS, type ItemId } from '../../../data/items'
 import { NPCS, type NpcDef } from '../../../data/npcs'
@@ -1120,7 +1121,106 @@ function goldShop(): Ctx {
   return c
 }
 
+/** 1.50 The eateries of Đà Nẵng and TP.HCM: an open kitchen counter with the dish of the house, plastic or wooden sets. */
+interface CityLook {
+  style: RoomStyle
+  floor: Plan['floor']
+  trim: [string, string]
+  wood?: boolean
+  stools: string[]
+  /** What stands on the counter. */
+  dish: 'noodles' | 'pancake' | 'sea' | 'grill' | 'bread' | 'coffee'
+  poster: [string, string]
+}
+const CITY_LOOKS: Record<CityEateryId, CityLook> = {
+  miQuang: { style: { wall: '#f6d6a8', wallLow: '#d98a4a', floor: '#c98a5a', floorAlt: '#b97a4c', trim: '#8a3b1f' }, floor: 'bong', trim: ['#f3e2bd', '#8a3b1f'], stools: ['#d4473b', '#f4c04e'], dish: 'noodles', poster: ['MÌ QUẢNG', 'Nước xâm xấp · Đậu phộng · Bánh tráng'] },
+  banhXeo: { style: { wall: '#d9ecd0', wallLow: '#9fc48a', floor: '#e6dcc6', floorAlt: '#cdbf9f', trim: '#2f6b4f' }, floor: 'small', trim: ['#f7f1df', '#2f6b4f'], stools: ['#3fae72', '#f4c04e'], dish: 'pancake', poster: ['BÁNH XÈO', 'Giòn rụm · Cuốn rau rừng'] },
+  haiSan: { style: { wall: '#cfe9f2', wallLow: '#7fbcd0', floor: '#e9e2d0', floorAlt: '#d3c9b0', trim: '#2f8c9f' }, floor: 'planks', trim: ['#ffffff', '#2f8c9f'], wood: true, stools: ['#2f8c9f', '#ffffff'], dish: 'sea', poster: ['HẢI SẢN TƯƠI SỐNG', 'Về bến lúc 4 giờ sáng'] },
+  comTam: { style: { wall: '#ffe3c2', wallLow: '#f2b67a', floor: '#f0ece2', floorAlt: '#d9c9b0', trim: '#c8322b' }, floor: 'check', trim: ['#fff6e6', '#c8322b'], stools: ['#d4473b', '#4f86d9'], dish: 'grill', poster: ['CƠM TẤM', 'Sườn · Bì · Chả · Trứng'] },
+  banhMiSg: { style: { wall: '#fff0d0', wallLow: '#f4c98a', floor: '#e8d7b8', floorAlt: '#d3bd94', trim: '#8a5a1f' }, floor: 'small', trim: ['#fffaf0', '#8a5a1f'], stools: ['#f4c04e', '#c8322b'], dish: 'bread', poster: ['BÁNH MÌ CHẢO', 'Trứng · Pate · Cá mòi'] },
+  caPheVot: { style: { wall: '#d9c3a0', wallLow: '#8a6a4a', floor: '#9a7250', floorAlt: '#866244', trim: '#3a2a1e' }, floor: 'planks', trim: ['#6b4a32', '#3a2a1e'], wood: true, stools: ['#5b3a2a', '#8a5a3a'], dish: 'coffee', poster: ['CÀ PHÊ VỢT', 'Kho siêu đất · Từ 1954'] },
+}
+function cityEatery(id: CityEateryId): () => Ctx {
+  return () => {
+    const L = CITY_LOOKS[id]
+    const def = CITY_EATERIES[id]
+    const c = start(id, L.style, L.floor)
+    const { b, BK, HW } = c
+    wainscot(b, c.w, c.d, 1.1, L.trim[0], L.trim[1])
+    const cw = Math.min(4.2, c.w - 4)
+    const cz = BK + 1.4
+    const cx = -0.8
+    counter(b, cx, cz, cw, 0.62, L.trim[1], '#f4f1ea', 0.85)
+    const top = 0.87
+    const at = (i: number, n: number) => cx - cw / 2 + 0.35 + ((cw - 0.7) * i) / Math.max(1, n - 1)
+    if (L.dish === 'noodles') {
+      b.s.push(put(M('potLarge', 0.5, paintAll('#c9ced8')), at(0, 4), top, cz))
+      steam(b, at(0, 4), top + 0.7, cz, 3)
+      for (let i = 1; i < 4; i++) b.s.push(put(M('foodStew', 0.22), at(i, 4), top, cz))
+    } else if (L.dish === 'pancake') {
+      for (let i = 0; i < 4; i++) {
+        b.s.push(put(M(i % 2 ? 'panA' : 'panB', 0.14), at(i, 4), top, cz))
+        b.s.push({ cyl: [0.2, 0.2, 0.03, 14], at: [at(i, 4), top + 0.12, cz - 0.08], color: '#f2c14e' })
+        b.glow.push({ cyl: [0.12, 0.12, 0.02, 10], at: [at(i, 4), top + 0.01, cz], color: '#ff8a3a' })
+      }
+      steam(b, cx, top + 0.4, cz, 3)
+    } else if (L.dish === 'sea') {
+      for (let i = 0; i < 4; i++) {
+        b.s.push({ box: [0.85, 0.5, 0.6], at: [at(i, 4), 1.1, cz], color: '#bfe6f2' })
+        b.s.push({ box: [0.8, 0.06, 0.55], at: [at(i, 4), 1.36, cz], color: '#eaf6fa' })
+        for (let k = 0; k < 4; k++) b.s.push({ sphere: [0.08, 8, 6], at: [at(i, 4) - 0.25 + k * 0.17, 1.4, cz + (k % 2 ? 0.1 : -0.1)], scale: [1.6, 0.7, 0.8], color: ['#e8643a', '#f2b8a0', '#8a9aa8', '#d9c3a0'][(i + k) % 4] })
+      }
+    } else if (L.dish === 'grill') {
+      b.s.push({ box: [1.6, 0.16, 0.5], at: [at(0, 3) + 0.4, top + 0.08, cz], color: '#3a3a40' })
+      b.glow.push({ box: [1.5, 0.02, 0.42], at: [at(0, 3) + 0.4, top + 0.17, cz], color: '#ff6a2a' })
+      for (let i = 0; i < 5; i++) b.s.push({ box: [0.24, 0.05, 0.36], at: [at(0, 3) - 0.2 + i * 0.3, top + 0.21, cz], rot: [0, 0.2, 0], color: i % 2 ? '#a8532a' : '#8a3f1f' })
+      steam(b, at(0, 3) + 0.4, top + 0.5, cz, 3)
+      b.s.push(put(M('potA', 0.4, paintAll('#c9ced8')), at(2, 3), top, cz))
+    } else if (L.dish === 'bread') {
+      b.s.push({ box: [cw - 0.4, 0.5, 0.5], at: [cx, top + 0.3, cz], color: '#f2ead6' })
+      for (let i = 0; i < 9; i++) b.s.push({ sphere: [0.12, 8, 6], at: [cx - cw / 2 + 0.5 + i * 0.38, top + 0.62, cz + (i % 2 ? 0.1 : -0.08)], scale: [1.9, 0.8, 0.9], color: i % 3 ? '#d99a4a' : '#c9863a' })
+      b.s.push(put(M('panA', 0.16), at(3, 4), top + 0.55, cz))
+    } else {
+      for (let i = 0; i < 3; i++) {
+        b.s.push({ cyl: [0.16, 0.22, 0.34, 12], at: [at(i, 4), top + 0.18, cz], color: '#7a4a2f' })
+        b.s.push({ cyl: [0.03, 0.03, 0.2, 5], at: [at(i, 4) + 0.2, top + 0.28, cz], rot: [0, 0, -1], color: '#7a4a2f' })
+        steam(b, at(i, 4), top + 0.5, cz, 1)
+      }
+      b.glow.push({ box: [1.5, 0.03, 0.3], at: [at(1, 4), top + 0.01, cz], color: '#ff7a3a' })
+      // the cloth "sock" on its ring, glasses
+      b.s.push({ torus: [0.12, 0.015, 5, 16], at: [at(3, 4), top + 0.55, cz], rot: [Math.PI / 2, 0, 0], color: '#8d95a0' })
+      b.s.push({ cyl: [0.12, 0.03, 0.4, 10], at: [at(3, 4), top + 0.35, cz], color: '#5b3a22' })
+      for (let i = 0; i < 5; i++) b.s.push({ cyl: [0.05, 0.04, 0.14, 8], at: [at(1, 4) + i * 0.16, top + 0.08, cz + 0.22], color: '#3a2416' })
+    }
+    owner(c, def.owner as keyof typeof NPCS, { x: cx, z: BK + 0.7 }, { zone: { x: cx, z: cz + 0.95, halfX: 1.5, halfZ: 0.5 } })
+    backDoor(b, HW - 1.0, c.d, L.trim[1], '#ffffff')
+    fridge(b, -HW + 0.4, -0.6, Math.PI / 2, 0.75)
+    altar(b, -HW + 0.2, 2.3, -2.0, Math.PI / 2)
+    tube(b, cx, 2.0, BK + 0.06)
+    wallSign(c, sign(def.name.vi.toUpperCase(), def.sub, def.bg, def.fg, def.fg), cx, 3.2)
+    sidePoster(c, 1, -1.6, menu(def.shop, '#fffaf0', L.trim[1], L.trim[1]), 1.1, 1.85)
+    c.signs.push({ options: sign(L.poster[0], L.poster[1], def.bg, def.fg, def.fg, 2.4), width: 1.5, at: [-HW + 0.03, 1.9, 0.2], rotY: Math.PI / 2, flat: true })
+    const spots: [number, number][] = c.w > 10 ? [[-3.2, 0.6], [-0.4, 0.5], [2.6, 0.0], [-1.6, 2.4], [1.2, 2.2]] : [[-2.2, 0.5], [0.4, 0.4], [2.2, -0.6], [-0.9, 2.1]]
+    spots.forEach(([x, z], i) => {
+      const seats = L.wood ? diningSet(b, x, z, i, { chair: L.stools[i % 2] }) : plasticSet(b, x, z, '#ffffff', L.stools, 20 + i, i % 2 ? 3 : 4)
+      seat(c, seats, i % 2 ? [0, 2] : [1], i * 2, L.wood ? 0.45 : 0.31)
+    })
+    if (L.dish === 'sea' || L.dish === 'coffee') for (const x of [-2.6, 0.6]) lantern(b, x, 0.8, c.h, 0.5)
+    else c.ceilingFans.push({ at: [-0.4, c.h, 0.5], blade: '#e9eef5' })
+    plant(b, HW - 0.45, 0.2, 0.9, 5)
+    c.clocks.push({ at: [2.4, 2.7, BK + 0.04] })
+    c.calendars.push({ at: [2.4, 1.75, BK + 0.03] })
+    return c
+  }
+}
+
 const BUILDERS: Record<ShopRoomId, () => Ctx> = {
+  miQuang: cityEatery('miQuang'),
+  banhXeo: cityEatery('banhXeo'),
+  haiSan: cityEatery('haiSan'),
+  comTam: cityEatery('comTam'),
+  banhMiSg: cityEatery('banhMiSg'),
+  caPheVot: cityEatery('caPheVot'),
   pho,
   bunCha,
   banhCuon,

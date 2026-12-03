@@ -1,3 +1,4 @@
+import { isCityScene } from '../../data/cities'
 import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import type { Group } from 'three'
@@ -35,7 +36,7 @@ export function GrabWorld() {
   const order = useGrab((s) => s.order)
   const scene = useWorld((s) => s.scene)
   useFrame((_, dt) => grabTick(Math.min(dt, 0.1)))
-  if (!order || scene !== 'vietnam') return null
+  if (!order || !isCityScene(scene)) return null
   if (order.kind === 'ride' && order.stage === 'pickup') return <Waiting key={order.id} who={order.who} x={order.from.x} z={order.from.z} wave />
   if (order.kind !== 'ride' && order.stage === 'drop') return <Waiting key={order.id} who={order.who} x={order.to.x} z={order.to.z} wave={false} />
   return null

@@ -3,9 +3,10 @@ import { useFrame } from '@react-three/fiber'
 import { CapsuleCollider, CoefficientCombineRule, RigidBody, RoundCuboidCollider, type RapierRigidBody } from '@react-three/rapier'
 import type { Group } from 'three'
 import { CONFIG } from '../../data/config'
-import { VEHICLES } from '../../data/vehicles'
-import { rideAnchorsOf, rideKindOf, vehicleHalf } from '../scenes/shared/ownVehicles'
-import { burnFuel, dismount, rideAllowed, useRide } from '../systems/vehicles'
+import { VEHICLES, vehicleKey } from '../../data/vehicles'
+import { rideAnchorsOf, rideKindOf, showsDriver, vehicleHalf } from '../scenes/shared/ownVehicles'
+import { useFlags } from '../../store/flagsStore'
+import { burnFuel, dismount, paintIndex, paintOf, rideAllowed, useRide } from '../systems/vehicles'
 import { VehicleMesh } from './PlayerVehicle'
 import { usePlayer } from '../../store/playerStore'
 import { useUI } from '../../store/uiStore'
@@ -98,6 +99,8 @@ export function Player({ visualRef }: PlayerProps) {
   // direction you face either way, `rideSpeed` the vehicle's forward speed.
   const riding = useRide((s) => s.riding)
   const rideDef = riding ? VEHICLES[riding] : null
+  useFlags((s) => (riding ? s.flags[`veh.color.${riding}`] : null))
+  const rideColor = rideDef ? paintOf(rideDef.id) : null
   const rideHalf = rideDef ? vehicleHalf(rideDef) : null
   const heading = useRef(0)
   const rideSpeed = useRef(0)
@@ -242,7 +245,7 @@ export function Player({ visualRef }: PlayerProps) {
     m.sip = pose?.sipping && sipClock.current % 1.8 > 0.5 && sipClock.current % 1.8 < 1.4 ? 1 : 0
     localSnapshot.motion = m
     localSnapshot.yaw = heading.current
-    localSnapshot.veh = ride
+    localSnapshot.veh = ride ? vehicleKey(ride, paintIndex(ride)) : null
   }, PLAYER_FRAME_PRIORITY)
 
   return (
@@ -274,9 +277,9 @@ export function Player({ visualRef }: PlayerProps) {
       )}
       <group ref={visualRef}>
         <group ref={facing}>
-          {rideDef && <VehicleMesh def={rideDef} />}
-          {/* On a two-wheeler the rider sits at the vehicle's anchor; in a car nobody is seen. */}
-          <group position={[0, 0, rideDef ? (rideAnchorsOf(rideDef)?.riderZ ?? 0) : 0]} visible={rideDef?.kind !== 'car'}>
+          {rideDef && <VehicleMesh def={rideDef} color={rideColor} />}
+          {/* On a two-wheeler or in an open car the rider sits at the vehicle's anchor; in a closed car nobody is seen. */}
+          <group position={[0, 0, rideDef ? (rideAnchorsOf(rideDef)?.riderZ ?? 0) : 0]} visible={!rideDef || showsDriver(rideDef)}>
             <ChibiModel motion={motion} outfit={outfit} detail="high" silhouette />
           </group>
           {rideDef && rideDef.kind !== 'car' && cargo && <Cargo cargo={cargo} z={rideAnchorsOf(rideDef)?.riderZ ?? 0} />}
