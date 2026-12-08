@@ -50,6 +50,8 @@ export type ActionIconName =
   // 1.48 bus stops and the U-Bahn
   | 'bus'
   | 'metro'
+  // 1.53 the German mailbox
+  | 'mail'
 
 export interface TaskAction {
   id: string

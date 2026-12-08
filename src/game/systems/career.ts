@@ -177,7 +177,28 @@ function rentFlat() {
     pushToast('toast.needContract', 'info')
     return false
   }
-  if (!pay(c.flatDeposit)) return false
+  // 1.53: read the Mietvertrag first and find the landlord's illegal clauses (data/paperwork.ts `mietvertrag`).
+  const read = getFlag('flat.contract')
+  if (read === undefined) {
+    useMinigame.getState().start({ kind: 'clauses', doc: 'mietvertrag' }, (r) => {
+      setFlag('flat.contract', r.passed ? 'fair' : 'trap')
+      say(
+        r.passed
+          ? { vi: 'Bạn chỉ ra 4 điều trái luật — chủ nhà ngượng, gạch hết. Cọc chỉ 3 tháng như luật định.', en: 'You found all 4 illegal clauses — the landlord strikes them out.' }
+          : { vi: 'Bạn ký mà không thấy hết điều bẫy: cọc cao hơn luật cho phép…', en: 'You signed without spotting every trap: a bigger deposit than the law allows…' },
+        r.passed ? 'good' : 'bad',
+      )
+      signFlat()
+    })
+    return true
+  }
+  return signFlat()
+}
+
+/** Pay the deposit (bigger after a trap contract) and move in. */
+function signFlat() {
+  const deposit = getFlag('flat.contract') === 'trap' ? Math.round(c.flatDeposit * 1.6) : c.flatDeposit
+  if (!pay(deposit)) return false
   setFlag('de.ownFlat', today())
   usePlayer.getState().changeMood(15)
   playSfx('success')

@@ -25,6 +25,8 @@ export interface GrabStop {
   side: 'north' | 'south'
   food?: string
   post?: boolean
+  /** 1.53 Lieferfix kitchens (deliveryStops.ts): opening hours [from, to). */
+  open?: [number, number]
 }
 
 const N = (id: string, name: string, x: number, z: number, extra: Partial<GrabStop> = {}): GrabStop => ({ id, name, x, z, side: 'north', ...extra })
@@ -118,7 +120,7 @@ const GATE_S = { x: (LAKE.east + LAKE.path) / 2, z: LAKE.south + 4 }
  * Road distance estimate in metres: streets are a grid, so the straight line × 1.3; between the two sides of the
  * lake the way goes round by the east path.
  */
-export function roadDist(a: { x: number; z: number; side?: 'north' | 'south' }, b: { x: number; z: number; side?: 'north' | 'south' }, city: CityId = 'hanoi') {
+export function roadDist(a: { x: number; z: number; side?: 'north' | 'south' }, b: { x: number; z: number; side?: 'north' | 'south' }, city: CityId | 'de' = 'hanoi') {
   if (city !== 'hanoi') return Math.hypot(a.x - b.x, a.z - b.z) * 1.3
   const sideOf = (p: { z: number; side?: 'north' | 'south' }) => p.side ?? (p.z > LAKE.south - 2 ? 'south' : 'north')
   const d = (p: { x: number; z: number }, q: { x: number; z: number }) => Math.hypot(p.x - q.x, p.z - q.z)

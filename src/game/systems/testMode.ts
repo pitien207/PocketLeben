@@ -355,17 +355,19 @@ export function goToMilestone(id: string): boolean {
   return true
 }
 
-/** The sandbox's money never runs out (both wallets stay full). */
+/** The sandbox's money never runs out (both wallets and the diamonds stay full). */
 function startSandboxMoney() {
   const FULL = { VND: 999_000_000, EUR: 99_999 } as const
   const LOW = { VND: 300_000_000, EUR: 30_000 } as const
   const top = () => {
     const s = usePlayer.getState()
     const other = s.currency === 'VND' ? 'EUR' : 'VND'
-    const patch: { money?: number; otherMoney?: number } = {}
+    const patch: { money?: number; otherMoney?: number; gems?: number } = {}
     if (s.money < LOW[s.currency]) patch.money = FULL[s.currency]
     if (s.otherMoney < LOW[other]) patch.otherMoney = FULL[other]
-    if (patch.money !== undefined || patch.otherMoney !== undefined) usePlayer.setState(patch)
+    // 1.53 diamonds too
+    if (s.gems < 300) patch.gems = 9_999
+    if (Object.keys(patch).length) usePlayer.setState(patch)
   }
   top()
   usePlayer.subscribe(top)

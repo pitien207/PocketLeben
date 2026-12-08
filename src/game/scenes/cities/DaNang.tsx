@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { AdditiveBlending, Color, InstancedMesh, Matrix4, MeshBasicMaterial, Quaternion, SphereGeometry, Vector3, type Group } from 'three'
 import { SIGHTS } from '../../../data/citySights'
 import { ActiveArea } from '../../components/ActiveArea'
+import { BusStops } from '../shared/BusStops'
 import { Traffic, type VehicleKind } from '../../components/npc/Traffic'
 import { playSfx } from '../../systems/audio'
 import { dragonShow } from '../../systems/citySights'
@@ -177,6 +178,8 @@ export const DaNang = memo(function DaNang() {
       <CityBody parts={parts} walls={w} />
       <Shapes shapes={far.s} castShadow={false} receiveShadow={false} />
       <CityCore city="danang" doors={DN_DOORS} spots={DN_SPOTS} sights={SIGHTS.danang} />
+      {/* 1.53 bus line R16 on the avenue */}
+      <BusStops scene="danang" />
       <ActiveArea when={when.ave}>
         <Traffic lanes={AVE_LANES} perLane={3} kinds={KINDS} />
       </ActiveArea>

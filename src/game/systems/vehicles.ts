@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { CONFIG } from '../../data/config'
 import { currencyOfVehicle, isVehicleId, marketOf, VEHICLE_LIST, VEHICLES, type VehicleDef, type VehicleId } from '../../data/vehicles'
-import { PAINTS } from '../../data/vehiclesMore'
+import { ALL_PAINTS as PAINTS, GEM_PAINT_FROM } from '../../data/vehiclesMore'
 import { isDeScene } from '../../data/deCities'
 import { formatMoney } from '../../i18n/format'
 import { useFlags } from '../../store/flagsStore'
@@ -61,11 +61,24 @@ export function paintIndex(id: VehicleId): number {
   return Number.isInteger(n) && n > 0 && n <= PAINTS.length ? n : 0
 }
 export const paintOf = (id: VehicleId): string | null => PAINTS[paintIndex(id) - 1] ?? null
+/** 1.53 an exclusive paint bought in the gem shop (flag `gem.paint.<index>`). */
+export const paintUnlocked = (index: number) => index < GEM_PAINT_FROM || !!getFlag(`gem.paint.${index}`)
 export const paintPrice = (def: VehicleDef) => CONFIG.vehicles.paint[marketOf(def)]
 export function paintVehicle(id: VehicleId, index: number): boolean {
   const def = VEHICLES[id]
   if (!def || !ownsVehicle(id) || index === paintIndex(id) || index < 0 || index > PAINTS.length) return false
   const p = usePlayer.getState()
+  // 1.53 exclusive paints: unlocked once with diamonds (gem shop), then free on every vehicle
+  if (index >= GEM_PAINT_FROM) {
+    if (!paintUnlocked(index)) {
+      playSfx('wrong')
+      say({ vi: 'Màu độc quyền này cần mở khóa bằng kim cương trước.', en: 'Unlock this paint with diamonds first.' }, 'info')
+      return false
+    }
+    setFlag(`veh.color.${id}`, index)
+    playSfx('success')
+    return true
+  }
   const price = index === 0 ? 0 : paintPrice(def)
   if (p.currency !== currencyOfVehicle(def) || p.money < price) {
     playSfx('wrong')

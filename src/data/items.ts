@@ -4,6 +4,10 @@ import type { Localized } from '../i18n/localized'
 /** Food & drink (plan §5.5). Add an item here and list it in a shop (data/shops.ts). Every item has a weight (kg). */
 
 export type ItemIconName =
+  // 1.53 the German Apotheke
+  | 'pille'
+  | 'sirup'
+  | 'tee'
   // 1.42 from the back yard
   | 'trung'
   | 'rau'
@@ -238,6 +242,19 @@ export const ITEMS = {
     mood: 4,
     minutes: 3,
   },
+  // 1.53 Apotheke (shop room shop.deApotheke)
+  vitamine: { id: 'vitamine', weight: 0.1, name: { vi: 'Viên vitamin C (Vitamintabletten)', en: 'Vitamin C tablets', de: 'Vitamintabletten' }, icon: 'pille', price: 4.95, currency: 'EUR', energy: 5, mood: 3, minutes: 1 },
+  hustensaft: { id: 'hustensaft', weight: 0.2, name: { vi: 'Siro ho (Hustensaft)', en: 'Cough syrup', de: 'Hustensaft' }, icon: 'sirup', price: 6.5, currency: 'EUR', energy: 5, mood: 4, minutes: 1 },
+  kraeutertee: { id: 'kraeutertee', weight: 0.1, name: { vi: 'Trà thảo mộc (Kräutertee)', en: 'Herbal tea', de: 'Kräutertee' }, icon: 'tee', price: 3.2, currency: 'EUR', energy: 6, mood: 6, minutes: 5 },
+  // 1.53 festivals (data/festivals.ts)
+  banhChung: { id: 'banhChung', weight: 0.6, name: { vi: 'Bánh chưng', en: 'Bánh chưng (Tết rice cake)' }, icon: 'xoi', price: 120000, currency: 'VND', energy: 30, mood: 12, minutes: 15 },
+  mutTet: { id: 'mutTet', weight: 0.3, name: { vi: 'Hộp mứt Tết', en: 'Tết candied fruit' }, icon: 'che', price: 65000, currency: 'VND', energy: 8, mood: 10, minutes: 5 },
+  banhTrung: { id: 'banhTrung', weight: 0.2, name: { vi: 'Bánh trung thu thập cẩm', en: 'Mooncake' }, icon: 'kuchen', price: 55000, currency: 'VND', energy: 20, mood: 12, minutes: 10 },
+  wiesnBrezn: { id: 'wiesnBrezn', weight: 0.2, name: { vi: 'Bánh Brezn khổng lồ (Wiesn)', en: 'Giant Wiesn pretzel', de: 'Wiesn-Brezn' }, icon: 'brezel', price: 5.5, currency: 'EUR', energy: 18, mood: 8, minutes: 6 },
+  radler: { id: 'radler', weight: 1, name: { vi: 'Một Maß Radler (1 lít)', en: 'A litre of Radler', de: 'Maß Radler' }, icon: 'schorle', price: 14.5, currency: 'EUR', energy: 6, mood: 12, minutes: 20 },
+  gluehwein: { id: 'gluehwein', weight: 0.3, name: { vi: 'Rượu vang nóng (Glühwein)', en: 'Mulled wine', de: 'Glühwein' }, icon: 'tee', price: 4.5, currency: 'EUR', energy: 4, mood: 12, minutes: 8 },
+  lebkuchenherz: { id: 'lebkuchenherz', weight: 0.2, name: { vi: 'Bánh gừng hình tim (Lebkuchenherz)', en: 'Gingerbread heart', de: 'Lebkuchenherz' }, icon: 'kuchen', price: 6, currency: 'EUR', energy: 12, mood: 10, minutes: 4 },
+  mandeln: { id: 'mandeln', weight: 0.2, name: { vi: 'Hạnh nhân rang đường', en: 'Candied almonds', de: 'Gebrannte Mandeln' }, icon: 'kem', price: 5, currency: 'EUR', energy: 10, mood: 8, minutes: 3 },
   kaffee: {
     id: 'kaffee',
     weight: 0.35,

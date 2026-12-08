@@ -87,6 +87,8 @@ export const MORE_VEHICLES: VehicleDef[] = [
   v('vn', 'congThuc', 'car', 'Xe đua Công Thức', 'Xe đua thật sự. Phố cổ thì… hơi phí.', 6500 * tr, '#bc2f29', [4.0, 2.6, 3.2, 40, 1200], 'vhFormula'),
 
   // --- Germany: "Auto & Rad" (EUR)
+  // 1.53 lent by Lieferfix (systems/grab.ts, German mode) — not sold
+  v('de', 'lieferRad', 'bicycle', 'Xe đạp Lieferfix (mượn)', 'Xe đạp cam của hãng giao đồ ăn, có thùng giữ nhiệt. Được mượn khi chạy Lieferfix.', 0, '#ff7a1a', [2.2, 3.8, 3.4, 0, 0], 'vhCity', { borrowed: true }),
   v('de', 'deStadtrad', 'bicycle', 'Stadtrad Emma', 'Xe đạp phố, yên êm, có chuông. Ở Đức ai cũng đạp xe.', 180, '#ec7979', CYCLE, 'vhCity'),
   v('de', 'deFixie', 'bicycle', 'Fixie Blau', 'Nhẹ, nhanh, hợp đường xe đạp phẳng lì.', 320, '#1864b3', [2.15, 3.8, 3.4, 0, 0], 'vhFix'),
   v('de', 'deRennrad', 'bicycle', 'Rennrad Alpen', 'Xe đua đường trường, cuối tuần đạp ra ngoại ô.', 690, '#ff5519', [2.35, 3.6, 3.5, 0, 0], 'vhRace'),
@@ -135,3 +137,14 @@ export const MORE_VEHICLES: VehicleDef[] = [
 
 /** 1.52 paint shop: any vehicle in one of these colours (index 1…; 0 = as delivered). */
 export const PAINTS = ['#e84a3c', '#ff8a5c', '#f4c04e', '#fff176', '#8fd18a', '#2f8c7f', '#7cc6e8', '#3a64a8', '#8e6bb8', '#f7a8c8', '#ffffff', '#b9bec6', '#2b2f36', '#8a5a3a', '#c8a24a', '#0f5c4a']
+/** 1.53 exclusive paints, unlocked with diamonds (systems/gems.ts); appended so old paint indices stay valid. */
+export const GEM_PAINTS = [
+  { color: '#e3b02c', name: 'Vàng kim' },
+  { color: '#ff3fa4', name: 'Hồng neon' },
+  { color: '#12d6f0', name: 'Xanh điện' },
+  { color: '#6b2cff', name: 'Tím ngân hà' },
+  { color: '#101114', name: 'Đen bóng đêm' },
+]
+/** Paint index (into ALL_PAINTS + 1) of the first exclusive paint. */
+export const GEM_PAINT_FROM = PAINTS.length + 1
+export const ALL_PAINTS = [...PAINTS, ...GEM_PAINTS.map((p) => p.color)]

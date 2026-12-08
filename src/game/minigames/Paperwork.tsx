@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { CLAUSE_DOCS, LETTER_SETS, PASSPORT_DATA, PORTAL_FIELDS, type ClauseDocId, type LetterSetId } from '../../data/paperwork'
+import { CLAUSE_DOCS, DE_FORMS, LETTER_SETS, PASSPORT_DATA, PORTAL_FIELDS, type ClauseDocId, type DeFormId, type LetterSetId } from '../../data/paperwork'
 import { useLocalize } from '../../i18n/localized'
 import { playSfx } from '../systems/audio'
 import { getFlag } from '../systems/conditions'
@@ -135,7 +135,7 @@ export function PortalForm({ onComplete, onClose }: { onComplete: (correct: numb
 export function ClauseHunt({ doc, onComplete }: { doc: ClauseDocId; onComplete: (correct: number, total: number) => void }) {
   const localize = useLocalize()
   const def = CLAUSE_DOCS[doc]
-  const lines = def.lines as { text: { vi: string; en: string }; mark?: { vi: string; en: string } }[]
+  const lines = def.lines as { text: { vi: string; en: string }; de?: string; mark?: { vi: string; en: string } }[]
   const need = lines.filter((l) => l.mark).length
   const [found, setFound] = useState<number[]>([])
   const [wrong, setWrong] = useState<number[]>([])
@@ -174,11 +174,80 @@ export function ClauseHunt({ doc, onComplete }: { doc: ClauseDocId; onComplete: 
             }`}
           >
             <span className="mr-1 opacity-50">§{i + 1}</span>
-            {localize(l.text)}
+            {l.de ? (
+              <>
+                <span lang="de">{l.de}</span>
+                <span className="block text-[11px] font-bold opacity-55">{localize(l.text)}</span>
+              </>
+            ) : (
+              localize(l.text)
+            )}
             {found.includes(i) && l.mark && <span className="mt-0.5 block text-[12px] font-black text-jade">✓ {localize(l.mark)}</span>}
           </button>
         ))}
       </div>
+    </MinigameFrame>
+  )
+}
+
+/** 1.53: copy a German paper (the Lohnsteuerbescheinigung) into a form. Mistakes are counted, not shown. */
+export function DeFormGame({ form, onComplete }: { form: DeFormId; onComplete: (correct: number, total: number) => void }) {
+  const localize = useLocalize()
+  const def = DE_FORMS[form]
+  const fields = useMemo(() => def.fields.map((f) => ({ ...f, right: f.options[0], options: shuffle([...f.options]) })), [def])
+  const [values, setValues] = useState<(string | null)[]>(() => fields.map(() => null))
+  const filled = values.every((v) => v !== null)
+
+  return (
+    <MinigameFrame title={localize(def.title)}>
+      <p className="mb-2 text-[12px] leading-snug font-bold opacity-70">{localize(def.intro)}</p>
+      <div className="mb-2 rounded-xl bg-white p-2.5 text-[12px] leading-tight font-bold text-ink shadow-[inset_0_0_0_2px_#c9d6e6]">
+        <p className="mb-1 text-[10px] tracking-widest uppercase opacity-70">{def.source.head}</p>
+        <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
+          {def.source.rows.map(([k, v]) => (
+            <p key={k} className="contents">
+              <span className="opacity-70">{k}</span>
+              <b>{v}</b>
+            </p>
+          ))}
+        </div>
+      </div>
+      <div className="flex flex-col gap-2 short:grid short:grid-cols-2">
+        {fields.map((f, i) => (
+          <label key={f.label} className="block">
+            <span className="text-[12px] font-black">
+              {f.label} <span className="font-bold opacity-60">· {localize(f.hint)}</span>
+            </span>
+            <select
+              data-testid={`deform-${i}`}
+              value={values[i] ?? ''}
+              onChange={(e) => setValues(values.map((v, j) => (j === i ? e.target.value : v)))}
+              className="mt-0.5 w-full rounded-xl border-2 border-outline bg-white px-2 py-1.5 text-[14px] font-bold text-ink"
+            >
+              <option value="" disabled>
+                —
+              </option>
+              {f.options.map((o) => (
+                <option key={o} value={o}>
+                  {o}
+                </option>
+              ))}
+            </select>
+          </label>
+        ))}
+      </div>
+      <button
+        type="button"
+        data-testid="deform-send"
+        disabled={!filled}
+        onClick={() => {
+          playSfx('stamp')
+          onComplete(fields.filter((f, i) => values[i] === f.right).length, fields.length)
+        }}
+        className={`mt-3 w-full rounded-2xl py-2.5 font-extrabold ${filled ? 'btn-jade' : 'bg-ink/15 text-ink/50'}`}
+      >
+        Absenden · Gửi
+      </button>
     </MinigameFrame>
   )
 }

@@ -33,6 +33,8 @@ export interface ShopRoomDef {
   d: number
   /** Button on the street door. */
   enter: 'eat' | 'shop' | 'office'
+  /** 1.53 a German room: its door is a spot in every German street; "Ra phố" leads back to the city you are in. */
+  country?: 'de'
 }
 
 const L = (vi: string, en: string): Localized => ({ vi, en })
@@ -298,6 +300,12 @@ export const SHOP_ROOMS: Record<ShopRoomId, ShopRoomDef> = {
     d: 6.5,
     enter: 'eat',
   },
+  // 1.53 Germany: the doors are the old street spots (bakery, supermarket, Döner, the park kiosk) + a new Apotheke spot
+  deBaeckerei: { id: 'deBaeckerei', country: 'de', spot: 'de-bakery', name: L('Bäckerei', 'Bakery'), subtitle: L('Brezeln · Brötchen · Kuchen · seit 1921', 'Since 1921'), hours: [6, 18], w: 8.5, d: 6.5, enter: 'shop' },
+  deDoener: { id: 'deDoener', country: 'de', spot: 'de-kiosk', name: L('Döner-Imbiss', 'Döner shop'), subtitle: L('Döner · Dürüm · Lahmacun · Ayran', 'Döner · Dürüm'), hours: [10, 24], w: 8.5, d: 6.5, enter: 'eat' },
+  deMarkt: { id: 'deMarkt', country: 'de', spot: 'de-market', name: L('Supermarkt', 'Supermarket'), subtitle: L('Mo–Sa 8–22 · Pfandautomat', 'Mon–Sat 8–22'), hours: [8, 22], w: 11, d: 8, enter: 'shop' },
+  deApotheke: { id: 'deApotheke', country: 'de', spot: 'de-apotheke', name: L('Apotheke', 'Pharmacy'), subtitle: L('Nhà thuốc · Beratung · Notdienst', 'Pharmacy'), hours: [8, 20], w: 8.5, d: 6.5, enter: 'shop' },
+  deSpaeti: { id: 'deSpaeti', country: 'de', spot: 'park-kiosk', name: L('Späti am Park', 'Late-night shop'), subtitle: L('Getränke · Snacks · bis Mitternacht', 'Drinks · snacks · till midnight'), hours: [10, 24], w: 8.5, d: 6.5, enter: 'shop' },
 }
 
 export const SHOP_ROOM_LIST = SHOP_ROOM_IDS.map((id) => SHOP_ROOMS[id])

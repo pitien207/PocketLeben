@@ -44,9 +44,10 @@ function updateWeather(dt: number, indoor: boolean) {
   const k = scene !== lastScene ? 1 : 1 - Math.exp(-dt * 0.8)
   lastScene = scene
   const strength = rainStrength(kind)
-  const cloud = kind === 'cloudy' ? 1 : kind === 'fog' ? 0.5 : 0
+  const cloud = kind === 'cloudy' ? 1 : kind === 'fog' ? 0.5 : kind === 'snow' ? 0.8 : 0
   weatherState.cloud += ((indoor ? 0 : cloud) - weatherState.cloud) * k
   weatherState.fog += ((indoor || kind !== 'fog' ? 0 : 1) - weatherState.fog) * k
+  weatherState.snow += ((indoor || kind !== 'snow' ? 0 : 1) - weatherState.snow) * k
   weatherState.rainOutside += (strength - weatherState.rainOutside) * k
   weatherState.rain += ((indoor ? 0 : strength) - weatherState.rain) * k
   weatherState.petals += ((indoor ? 0 : petalAmount(minutes, country, kind)) - weatherState.petals) * k

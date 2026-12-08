@@ -15,6 +15,7 @@ import { useSettings } from '../../store/settingsStore'
 import { weekdayName } from './say'
 import { chargeRent } from './germany'
 import { SCENES } from '../scenes/registry'
+import { gemsForAchievement, gemsForQuest } from './gems'
 import { runAction } from './actions'
 
 /**
@@ -110,6 +111,7 @@ function evaluate() {
       if (visible && !wasComplete && questComplete(q)) {
         playSfx('success')
         pushToast('toast.questDone', 'good', { quest: localize(q.title, currentLanguage()) })
+        gemsForQuest(!!q.side, localize(q.title, currentLanguage()))
       }
     }
     for (const a of ACHIEVEMENTS) {
@@ -118,6 +120,7 @@ function evaluate() {
       setFlag(key, true)
       playSfx('success')
       pushToast('toast.achievement', 'good', { icon: a.icon, name: localize(a.name, currentLanguage()) })
+      gemsForAchievement(localize(a.name, currentLanguage()))
     }
   } finally {
     busy = false

@@ -15,6 +15,7 @@ import { Shapes, type ShapeItem } from '../shared/Shapes'
 import { useFlags } from '../../../store/flagsStore'
 import { houseLevel } from '../../systems/family'
 import { HouseScene } from './HouseScene'
+import { HOME_DECOR } from '../../../data/homeDecor'
 
 /**
  * Home, the ground floor of the family's tube house in the lane: a wooden bed with a
@@ -518,6 +519,76 @@ function tetDecor(): ShapeItem[] {
   return s
 }
 
+/**
+ * 1.53 decorations bought with diamonds (data/homeDecor.ts, flag `decor.<id>`): solid shapes + bulbs (the lanterns).
+ * Spots chosen against the furniture: lucky cat on the bedside table, bonsai in the front-left corner, aquarium on a
+ * stand by the front wall, lacquer painting on the front wall, lanterns over the right half, trophy on the bookshelf.
+ */
+function decorShapes(has: (id: string) => boolean): { s: ShapeItem[]; glow: ShapeItem[] } {
+  const s: ShapeItem[] = []
+  const glow: ShapeItem[] = []
+  const FRONT = D / 2
+  if (has('meoThanTai')) {
+    const [x, y, z] = [-1.75, 0.49, -3.05]
+    s.push({ box: [0.16, 0.025, 0.12], at: [x, y + 0.012, z], color: '#c8322b' })
+    s.push({ sphere: [0.07, 12, 8], at: [x, y + 0.08, z], scale: [1, 1.05, 0.85], color: '#fbf6ec' })
+    s.push({ sphere: [0.06, 12, 8], at: [x, y + 0.18, z + 0.005], color: '#fbf6ec' })
+    for (const sx of [-1, 1]) s.push({ ico: [0.022, 0], at: [x + sx * 0.035, y + 0.235, z], rot: [0, 0, sx * 0.4], color: '#fbf6ec' })
+    s.push({ sphere: [0.022, 8, 6], at: [x + 0.065, y + 0.22, z + 0.02], color: '#fbf6ec' }, { cyl: [0.012, 0.014, 0.07, 6], at: [x + 0.065, y + 0.17, z + 0.02], color: '#fbf6ec' })
+    s.push({ torus: [0.045, 0.008, 6, 14], at: [x, y + 0.135, z], rot: [Math.PI / 2, 0, 0], color: '#d4473b' })
+    s.push({ sphere: [0.014, 8, 6], at: [x, y + 0.125, z + 0.05], color: '#f4c04e' })
+    s.push({ box: [0.07, 0.045, 0.012], at: [x, y + 0.07, z + 0.06], color: '#f4c04e' })
+    s.push({ sphere: [0.008, 6, 4], at: [x - 0.02, y + 0.19, z + 0.055], color: '#2a2330' }, { sphere: [0.008, 6, 4], at: [x + 0.02, y + 0.19, z + 0.055], color: '#2a2330' })
+  }
+  if (has('bonsai')) {
+    const [x, z] = [-3.95, 3.0]
+    s.push({ cyl: [0.26, 0.2, 0.22, 16], at: [x, 0.15, z], color: '#2f64a8' }, { cyl: [0.27, 0.27, 0.03, 16], at: [x, 0.27, z], color: '#f4f1e8' })
+    s.push({ cyl: [0.04, 0.07, 0.5, 7], at: [x + 0.03, 0.5, z], rot: [0, 0, -0.25], color: '#6a4a3a' })
+    s.push({ cyl: [0.03, 0.04, 0.35, 6], at: [x - 0.06, 0.78, z], rot: [0, 0, 0.5], color: '#6a4a3a' })
+    for (const [dx, dy, dz, r] of [[0.14, 0.78, 0, 0.17], [-0.2, 0.95, 0.03, 0.15], [0.02, 1.08, -0.02, 0.16], [0.18, 1.0, 0.05, 0.1]] as const)
+      s.push({ sphere: [r, 10, 7], at: [x + dx, dy, z + dz], scale: [1.3, 0.62, 1.1], color: '#4f8f45', grad: [0.75, 1.15] })
+  }
+  if (has('beCa')) {
+    const [x, z] = [-1.3, FRONT - 0.3]
+    s.push({ box: [0.95, 0.72, 0.42], at: [x, 0.4, z], color: WOOD_DARK })
+    s.push({ box: [0.9, 0.46, 0.38], at: [x, 1.0, z], color: '#9fd8ec' })
+    s.push({ box: [0.92, 0.04, 0.4], at: [x, 1.25, z], color: '#2a2a30' }, { box: [0.86, 0.06, 0.34], at: [x, 0.8, z], color: '#e8d6a8' })
+    for (let i = 0; i < 4; i++) s.push({ cyl: [0.012, 0.02, 0.18 + (i % 2) * 0.08, 5], at: [x - 0.32 + i * 0.2, 0.92, z - 0.05], color: '#3f9a54' })
+    for (const [dx, dy] of [[-0.18, 1.02], [0.12, 0.95], [0.25, 1.1]] as const) {
+      s.push({ sphere: [0.035, 8, 6], at: [x + dx, dy, z - 0.2], scale: [1.4, 1, 0.6], color: '#ff8a2c' })
+      s.push({ box: [0.03, 0.04, 0.01], at: [x + dx + 0.06, dy, z - 0.2], color: '#ffb36b' })
+    }
+  }
+  if (has('tranhSonMai')) {
+    const [x, y, z] = [-3.0, 1.85, FRONT - 0.03]
+    s.push({ box: [1.0, 0.7, 0.04], at: [x, y, z], color: '#8a5210' })
+    s.push({ box: [0.9, 0.6, 0.02], at: [x, y, z - 0.025], color: '#1d1512' })
+    s.push({ box: [0.9, 0.12, 0.01], at: [x, y - 0.18, z - 0.037], color: '#2f5a4a' })
+    s.push({ box: [0.26, 0.12, 0.01], at: [x + 0.1, y - 0.05, z - 0.038], color: '#c89a2a' }, { box: [0.12, 0.08, 0.01], at: [x + 0.1, y + 0.05, z - 0.039], color: '#b8322a' })
+    s.push({ sphere: [0.07, 10, 6], at: [x - 0.28, y + 0.17, z - 0.035], scale: [1, 1, 0.15], color: '#e8c060' })
+    for (let i = 0; i < 3; i++) s.push({ box: [0.03, 0.22, 0.01], at: [x - 0.38 + i * 0.05, y - 0.02, z - 0.038], rot: [0, 0, 0.1 * (i - 1)], color: '#c89a2a' })
+  }
+  if (has('denLong')) {
+    s.push({ cyl: [0.006, 0.006, 1.3, 3], at: [2.2, 2.62, 1.4], rot: [0, 0, Math.PI / 2], color: '#3a2a22' })
+    ;['#d4473b', '#f4c04e', '#e86f3c'].forEach((c, i) => {
+      const x = 1.7 + i * 0.5
+      const y = 2.32 - (i % 2) * 0.08
+      s.push({ cyl: [0.005, 0.005, 2.6 - y - 0.15, 3], at: [x, (2.62 + y + 0.15) / 2, 1.4], color: '#3a2a22' })
+      glow.push({ sphere: [0.15, 12, 9], at: [x, y, 1.4], scale: [1, 1.15, 1], color: c })
+      s.push({ cyl: [0.07, 0.07, 0.04, 10], at: [x, y + 0.18, 1.4], color: '#c89a2a' }, { cyl: [0.07, 0.07, 0.04, 10], at: [x, y - 0.18, 1.4], color: '#c89a2a' })
+      s.push({ cyl: [0.012, 0.004, 0.14, 4], at: [x, y - 0.28, 1.4], color: c })
+    })
+  }
+  if (has('cupVang')) {
+    const [x, y, z] = [-W / 2 + 0.24, 1.94, 1.75]
+    s.push({ box: [0.16, 0.06, 0.16], at: [x, y + 0.03, z], color: '#3a2a22' })
+    s.push({ cyl: [0.02, 0.03, 0.1, 8], at: [x, y + 0.11, z], color: '#e3b02c' })
+    s.push({ cyl: [0.09, 0.04, 0.16, 14], at: [x, y + 0.24, z], color: '#f4c04e', grad: [0.85, 1.2] })
+    for (const sz of [-1, 1]) s.push({ torus: [0.04, 0.01, 5, 10, Math.PI], at: [x, y + 0.25, z + sz * 0.09], rot: [0, sz > 0 ? Math.PI / 2 : -Math.PI / 2, -Math.PI / 2], color: '#e3b02c' })
+  }
+  return { s, glow }
+}
+
 const Home = memo(function Home() {
   const shapes = useMemo(furniture, [])
   const tet = useMemo(tetDecor, [])
@@ -529,6 +600,8 @@ const Home = memo(function Home() {
   const state = useMemo(() => houseShapes(level, mortgage, clock), [level, mortgage, clock])
   const glow = useMemo(() => homeGlow(level), [level])
   const webs = useMemo(() => homeWebs(level), [level])
+  const decorKey = useFlags((st) => HOME_DECOR.filter((d) => st.flags[`decor.${d.id}`]).map((d) => d.id).join(','))
+  const decor = useMemo(() => decorShapes((id) => decorKey.split(',').includes(id)), [decorKey])
   const { bed, desk } = HOME_ROOM
   // Bố and Mẹ wear what is left: faded, then patched, then ragged.
   const bo = useMemo(() => ({ ...NPCS.bo, outfit: raggedOutfit(NPCS.bo.outfit, level) }), [level])
@@ -555,10 +628,14 @@ const Home = memo(function Home() {
           [W / 2 - 0.4, -2.3, 0.33, 0.33],
           [-W / 2 + 0.22, 1.75, 0.22, 0.32],
           [-1.75, -3.1, 0.25, 0.25],
+          ...(decorKey.includes('bonsai') ? [[-3.95, 3.0, 0.28, 0.28] as [number, number, number, number]] : []),
+          ...(decorKey.includes('beCa') ? [[-1.3, D / 2 - 0.3, 0.5, 0.22] as [number, number, number, number]] : []),
         ]}
       />
       <Shapes shapes={state} />
       <Shapes shapes={glow} material={glowMaterial} castShadow={false} />
+      {decor.s.length > 0 && <Shapes shapes={decor.s} />}
+      {decor.glow.length > 0 && <Shapes shapes={decor.glow} material={glowMaterial} castShadow={false} />}
       {webs.length > 0 && <Cobwebs webs={webs} />}
       {level < 2 && <CeilingFan position={[0.9, H, 0.6]} drop={0.35} />}
       <HouseScene />

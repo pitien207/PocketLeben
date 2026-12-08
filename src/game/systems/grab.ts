@@ -21,9 +21,12 @@ import type { CityEateryId } from '../../data/cityEateries'
 import { currentCity } from './city'
 import { jobRank, rankMultiplier, recordJob } from './jobs'
 import { playerState } from './playerState'
-import { L, say, vnd } from './say'
+import { L, say } from './say'
 import { currentVehicle, ownedVehicles, rideHooks, useRide } from './vehicles'
 import { isRaining } from './weather'
+import { formatMoney } from '../../i18n/format'
+import { deliveryStopsOf, isDeStreet, menuOf, type DeScene } from './deliveryStops'
+import { deRankMultiplier, recordDeJob } from './deJobs'
 
 /**
  * 1.40 Chạy Grab ngay trong thành phố (user: no mini-game any more). Turn the app on (phone → Việc, or ask Bố to
@@ -94,6 +97,18 @@ interface GrabState {
 export const useGrab = create<GrabState>()(() => ({ online: false, offers: [], order: null, shiftEarned: 0, shiftDone: 0, last: null, hint: null }))
 
 const G = CONFIG.vnJobs.grab
+const LF = CONFIG.deJobs.liefer
+
+/**
+ * 1.53 in München / Berlin / Hamburg the same app is **Lieferfix** (a made-up delivery app): food only, by bicycle (your
+ * own German one or the lent `lieferRad`), paid in euro; stops from deliveryStops.ts; flags `liefer.*`, rank via deJobs.ts.
+ */
+export const deliveryMode = (scene = useWorld.getState().scene): 'vn' | 'de' => (isDeStreet(scene) ? 'de' : 'vn')
+export const appName = (m = deliveryMode()) => (m === 'de' ? 'Lieferfix' : 'Grab')
+export const appMoney = (n: number, m = deliveryMode()) => formatMoney(n, m === 'de' ? 'EUR' : 'VND')
+const inStreet = (scene = useWorld.getState().scene) => isCityScene(scene) || isDeStreet(scene)
+const flagPrefix = () => (deliveryMode() === 'de' ? 'liefer' : 'grab')
+const round10c = (n: number) => Math.round(n * 10) / 10
 
 /** Customers: a name and how they look (passengers ride on the back; others wait at the door). */
 export const GRAB_PEOPLE: { name: string; outfit: Outfit }[] = [
@@ -109,6 +124,18 @@ export const GRAB_PEOPLE: { name: string; outfit: Outfit }[] = [
   { name: 'Chị Mai Phương', outfit: { skin: '#fbdcc4', hair: '#5b3a2c', hairStyle: 'ponytail', shirt: '#ffe08a', shorts: '#ffffff', shoe: '#d4473b', bag: '#ffffff', accessory: null, bottom: 'skirt', top: 'dress', lashes: true, expression: 'happy' } },
 ]
 
+/** 1.53 Lieferfix customers (indices from VN_PEOPLE on). */
+const DE_PEOPLE: { name: string; outfit: Outfit }[] = [
+  { name: 'Frau Huber', outfit: { skin: '#f6d5c0', hair: '#bdb6bd', hairStyle: 'bun', shirt: '#7a5ea8', shorts: '#3a3a44', shoe: '#5b4038', bag: null, accessory: 'glasses', bottom: 'skirt', top: 'cardigan', patternColor: '#f6f1e6', lashes: true, expression: 'happy' } },
+  { name: 'Jonas', outfit: { skin: '#f3cdb4', hair: '#c98a4a', hairStyle: 'short', shirt: '#3f7d5c', shorts: '#3f4a6b', shoe: '#ffffff', bag: '#3a3a40', accessory: 'beanie', accent: '#d4473b', bottom: 'pants', top: 'hoodie', expression: 'neutral' } },
+  { name: 'Lena', outfit: { skin: '#f8dcc8', hair: '#e0b45e', hairStyle: 'ponytail', shirt: '#a9d6ff', shorts: '#2c3a5a', shoe: '#ffffff', bag: '#e8dcc0', accessory: null, bottom: 'pants', top: 'tee', lashes: true, eye: '#4f86d9', expression: 'happy' } },
+  { name: 'Herr Yılmaz', outfit: { skin: '#e3b48f', hair: '#2a2020', hairStyle: 'short', shirt: '#f8f8f2', shorts: '#2a2a30', shoe: '#2a2224', bag: null, accessory: null, bottom: 'pants', top: 'long', neck: 'tie', neckColor: '#c8322b', expression: 'happy' } },
+  { name: 'Oma Gerlinde', outfit: { skin: '#f6d5c0', hair: '#efefef', hairStyle: 'curly', shirt: '#f4c6cf', shorts: '#5d6b8a', shoe: '#7a4f33', bag: '#8a5a3a', accessory: 'beret', accent: '#3a3a44', bottom: 'longSkirt', top: 'sweater', patternColor: '#ffffff', lashes: true, expression: 'happy' } },
+  { name: 'Studi-WG 3. OG', outfit: { skin: '#f0c8a8', hair: '#5b3a2c', hairStyle: 'spiky', shirt: '#ffe08a', shorts: '#4f6fa8', shoe: '#d4473b', bag: '#3f7d5c', accessory: 'headphones', accent: '#2a2a30', bottom: 'shorts', top: 'tee', expression: 'happy' } },
+]
+export const VN_PEOPLE = GRAB_PEOPLE.length
+GRAB_PEOPLE.push(...DE_PEOPLE)
+
 const PARCELS = ['Hộp quà sinh nhật', 'Thùng sách', 'Túi hồ sơ gấp', 'Hộp điện thoại mới', 'Kiện quần áo', 'Thư bảo đảm', 'Thùng hoa quả quê gửi lên']
 
 // --- The clock and helpers ----------------------------------------------------------------------------------------
@@ -121,7 +148,8 @@ let lastPos = { x: 0, z: 0 }
 let speed = 0
 
 const hour = () => useTime.getState().minutes / 60
-const inHours = () => hour() >= G.hours[0] && hour() < G.hours[1]
+const hoursNow = () => (deliveryMode() === 'de' ? LF.hours : G.hours)
+const inHours = () => hour() >= hoursNow()[0] && hour() < hoursNow()[1]
 const rand = (a: number, b: number) => a + Math.random() * (b - a)
 const pick = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)]
 const round1k = (n: number) => Math.round(n / 1000) * 1000
@@ -129,9 +157,11 @@ const round1k = (n: number) => Math.round(n / 1000) * 1000
 /** Bố's Wave is yours while you are registered and the house is not at level 3 (he sells it then). */
 const waveLent = () => !!getFlag('job.grab') && houseLevel() < 3
 /** Any vehicle at all (yours or Bố's)? */
-export const hasGrabVehicle = () => ownedVehicles().some((v) => marketOf(v) === 'vn')
+export const hasGrabVehicle = () =>
+  deliveryMode() === 'de' ? ownedVehicles().some((v) => marketOf(v) === 'de' && v.kind === 'bicycle') : ownedVehicles().some((v) => marketOf(v) === 'vn')
 
 const pickupOpen = (s: GrabStop) => {
+  if (s.open) return hour() >= s.open[0] && hour() < s.open[1]
   if (s.food === 'nhaHang') return hour() >= 10 && hour() < 22
   if (s.food) return eateryOpen(s.food as EateryId | CityEateryId)
   if (s.post) return hour() >= G.postHours[0] && hour() < G.postHours[1]
@@ -139,6 +169,7 @@ const pickupOpen = (s: GrabStop) => {
 }
 
 function itemFor(kind: GrabKind, from: GrabStop) {
+  if (deliveryMode() === 'de') return pick(menuOf(from))
   if (kind === 'parcel') return pick(PARCELS)
   if (kind === 'food') return from.food === 'nhaHang' ? pick(['2 suất cơm gia đình', '1 lẩu cua đồng', '3 suất nem + cơm']) : pick(ordersOf(from.food as EateryId | CityEateryId))
   return ''
@@ -147,7 +178,7 @@ function itemFor(kind: GrabKind, from: GrabStop) {
 /** The point you are heading for now, and what to call it. */
 export function grabTarget(): { x: number; z: number; label: string } | null {
   const { online, order } = useGrab.getState()
-  if (!online || !order || !isCityScene(useWorld.getState().scene)) return null
+  if (!online || !order || !inStreet()) return null
   const s = order.stage === 'pickup' ? order.from : order.to
   return { x: s.x, z: s.z, label: s.name }
 }
@@ -164,15 +195,22 @@ function makeOffer(): GrabOffer | null {
   const veh = currentVehicle()
   if (!veh) return null
   const p = { x: playerState.position.x, z: playerState.position.z }
-  const city = currentCity()
-  const STOPS = grabStopsOf(city)
+  const mode = deliveryMode()
+  // Lieferfix rides bicycles only
+  if (mode === 'de' && veh.kind !== 'bicycle') return null
+  const city = mode === 'de' ? 'de' : currentCity()
+  const STOPS = mode === 'de' ? deliveryStopsOf(useWorld.getState().scene as DeScene) : grabStopsOf(currentCity())
   const kinds: GrabKind[] = []
   const w = G.weights
-  const pool: [GrabKind, number][] = [
-    ['ride', veh.kind === 'bicycle' ? 0 : w.ride],
-    ['food', w.food],
-    ['parcel', pickupOpen(STOPS.find((s) => s.post)!) ? w.parcel : 0],
-  ]
+  const post = STOPS.find((s) => s.post)
+  const pool: [GrabKind, number][] =
+    mode === 'de'
+      ? [['food', 1]]
+      : [
+          ['ride', veh.kind === 'bicycle' ? 0 : w.ride],
+          ['food', w.food],
+          ['parcel', post && pickupOpen(post) ? w.parcel : 0],
+        ]
   const total = pool.reduce((a, [, x]) => a + x, 0)
   let r = Math.random() * total
   for (const [k, x] of pool) {
@@ -202,18 +240,23 @@ function makeOffer(): GrabOffer | null {
   if (!to) return null
   const dist = to.d
   const toPickup = roadDist(p, from, city)
-  const rain = isRaining(useTime.getState().day, useTime.getState().minutes, 'vn')
+  const rain = isRaining(useTime.getState().day, useTime.getState().minutes, mode)
   const rates = G[kind]
-  const fare = round1k((rates.base + rates.perMetre * dist) * (rain ? 1 + G.rainBonus : 1) * rankMultiplier('grab'))
+  const fare =
+    mode === 'de'
+      ? round10c((LF.base + LF.perMetre * dist) * (rain ? 1 + LF.rainBonus : 1) * deRankMultiplier('liefer'))
+      : round1k((rates.base + rates.perMetre * dist) * (rain ? 1 + G.rainBonus : 1) * rankMultiplier('grab'))
+  const who = mode === 'de' ? VN_PEOPLE + Math.floor(Math.random() * (GRAB_PEOPLE.length - VN_PEOPLE)) : Math.floor(Math.random() * VN_PEOPLE)
   const v = CONFIG.player.walkSpeed * veh.speed * G.etaSpeed
   const eta = Math.round((toPickup + dist) / v + G.etaExtra + (kind === 'food' ? 6 : 0))
-  return { id: offerId++, kind, from, to: to.s, dist: Math.round(dist), toPickup: Math.round(toPickup), fare, eta, who: Math.floor(Math.random() * GRAB_PEOPLE.length), item: itemFor(kind, from), expires: grabClock.t + G.offerTtl, rain }
+  return { id: offerId++, kind, from, to: to.s, dist: Math.round(dist), toPickup: Math.round(toPickup), fare, eta, who, item: itemFor(kind, from), expires: grabClock.t + G.offerTtl, rain }
 }
 
 // --- Going on / off -----------------------------------------------------------------------------------------------
 
 export function grabOnline(): boolean {
   if (useGrab.getState().online) return true
+  if (deliveryMode() === 'de') return lieferOnline()
   if (!hasGrabVehicle()) {
     say(
       getFlag('job.grab')
@@ -223,7 +266,7 @@ export function grabOnline(): boolean {
     )
     return false
   }
-  if (!isCityScene(useWorld.getState().scene)) {
+  if (!inStreet()) {
     say(L('Ra phố đã rồi hãy bật app Grab nhé.', 'Go out into the street first.'), 'info')
     return false
   }
@@ -244,13 +287,54 @@ export function grabOnline(): boolean {
   return true
 }
 
+/** 1.53 the German side of the app. */
+function lieferOnline(): boolean {
+  if (!getFlag('job.liefer')) {
+    say(L('Chưa đăng ký Lieferfix: mở điện thoại → Việc → „Đăng ký Lieferfix" (được mượn xe đạp cam).', 'Sign up for Lieferfix first (phone → Jobs).'), 'info')
+    return false
+  }
+  if (!hasGrabVehicle()) {
+    say(L('Lieferfix chỉ giao bằng xe đạp: mua một chiếc ở Auto & Rad hoặc đăng ký lại để mượn xe.', 'Lieferfix delivers by bicycle only.'), 'info')
+    return false
+  }
+  if (!inHours()) {
+    say(L('Lieferfix: giờ này bếp nào cũng đóng ({a}–{b}h).', 'Lieferfix: all kitchens are closed ({a}–{b}).'), 'info', { a: LF.hours[0], b: LF.hours[1] })
+    return false
+  }
+  useGrab.setState({ online: true, offers: [], order: null, shiftEarned: 0, shiftDone: 0, last: null, hint: null })
+  nextOfferAt = grabClock.t + 1.5
+  playSfx('ding')
+  say(
+    useRide.getState().riding
+      ? L('Lieferfix đang bật. Đơn mới hiện ở góc trên — bấm „Nhận" rồi đạp tới quán!', 'Lieferfix is on. Accept an order and ride to the kitchen!')
+      : L('Lieferfix đang bật. Lên xe đạp (nút xe / phím F) rồi nhận đơn nhé!', 'Lieferfix is on. Get on your bicycle (F)!'),
+    'good',
+  )
+  return true
+}
+
+/** 1.53 sign up: Lieferfix lends an orange company bike (vehicle `lieferRad`) while you have no bicycle of your own. */
+function lieferRegister() {
+  if (!isDeStreet(useWorld.getState().scene) && !getFlag('de.arrived')) return false
+  const first = !getFlag('job.liefer')
+  setFlag('job.liefer', true)
+  if (typeof getFlag('veh.own.lieferRad') !== 'number') {
+    setFlag('veh.own.lieferRad', useTime.getState().day)
+    setFlag('veh.fuel.lieferRad', 1)
+    if (!getFlag('veh.currentDe')) setFlag('veh.currentDe', 'lieferRad')
+  }
+  playSfx('success')
+  if (first) say(L('Đăng ký Lieferfix xong! Được mượn xe đạp cam của hãng. Lên xe (phím F) rồi điện thoại → Việc → „Bật Lieferfix".', 'Signed up! You may use the orange company bike.'), 'good')
+  return true
+}
+
 export function grabOffline(reason?: string) {
   const s = useGrab.getState()
   if (!s.online) return
   if (s.order) fail(reason ?? 'Bạn tắt app giữa chừng — cuốc bị hủy.', false)
   const { shiftDone, shiftEarned } = useGrab.getState()
   useGrab.setState({ online: false, offers: [], order: null, hint: null })
-  if (shiftDone > 0) say(L('Tắt app Grab: {n} cuốc, +{m}.', 'Grab off: {n} fares, +{m}.'), 'good', { n: shiftDone, m: vnd(shiftEarned) })
+  if (shiftDone > 0) say(L('Tắt app {app}: {n} đơn, +{m}.', '{app} off: {n} jobs, +{m}.'), 'good', { app: appName(), n: shiftDone, m: appMoney(shiftEarned) })
   else if (reason) say({ vi: reason, en: reason }, 'info')
 }
 
@@ -278,14 +362,14 @@ export function cancelOrder() {
 // --- Finishing a fare ---------------------------------------------------------------------------------------------
 
 function rate(stars: number) {
-  bumpFlag('grab.starSum', stars)
-  bumpFlag('grab.starCount')
+  bumpFlag(`${flagPrefix()}.starSum`, stars)
+  bumpFlag(`${flagPrefix()}.starCount`)
 }
 
-/** Average stars of all fares (5 before the first one). */
+/** Average stars of all fares of this app (5 before the first one). */
 export function grabRating() {
-  const n = flagNumber('grab.starCount')
-  return n ? flagNumber('grab.starSum') / n : 5
+  const n = flagNumber(`${flagPrefix()}.starCount`)
+  return n ? flagNumber(`${flagPrefix()}.starSum`) / n : 5
 }
 
 function fail(why: string, rated: boolean) {
@@ -302,19 +386,27 @@ function complete(o: GrabOrder) {
   const took = grabClock.t - o.started
   const k = took / o.eta
   const stars = k <= 1 ? 5 : k <= 1.25 ? 4 : k <= 1.6 ? 3 : 2
-  const tip = stars === 5 && o.kind !== 'parcel' ? round1k(G.tip * rand(0.5, 1.6)) : 0
-  const pay = o.fare + tip
+  const de = deliveryMode() === 'de'
+  const tip = stars === 5 && o.kind !== 'parcel' ? (de ? round10c(LF.tip * rand(0.5, 1.6)) : round1k(G.tip * rand(0.5, 1.6))) : 0
+  const pay = de ? round10c(o.fare + tip) : o.fare + tip
   usePlayer.getState().addMoney(pay)
   rate(stars)
-  bumpFlag('grab.done')
-  bumpFlag(`grab.${o.kind}`)
-  recordJob('grab')
+  if (de) {
+    bumpFlag('liefer.done')
+    recordDeJob('liefer')
+  } else {
+    bumpFlag('grab.done')
+    bumpFlag(`grab.${o.kind}`)
+    recordJob('grab')
+  }
   playSfx('coin')
   useGrab.setState((s) => ({ order: null, hint: null, shiftEarned: s.shiftEarned + pay, shiftDone: s.shiftDone + 1, last: { kind: o.kind, stars, pay, tip, at: grabClock.t } }))
   nextOfferAt = grabClock.t + rand(1.5, 3.5)
   const who = GRAB_PEOPLE[o.who].name
-  const thanks = stars >= 5 ? pick(['Cảm ơn em, chạy nhanh mà êm quá!', 'Tuyệt vời, 5 sao cho em!', 'Đồ còn nóng hổi luôn, cảm ơn nhé!']) : stars >= 4 ? 'Cảm ơn em nhé.' : 'Hơi lâu đấy em…'
-  say({ vi: `${who}: „${thanks}" ${'★'.repeat(stars)} · +${vnd(pay)}${tip ? ` (tip ${vnd(tip)})` : ''}`, en: `${stars}★ · +${vnd(pay)}` }, stars >= 4 ? 'good' : 'info')
+  const thanks = de
+    ? stars >= 5 ? pick(['Danke, das ging ja schnell!', 'Noch ganz heiß — vielen Dank!', 'Super, fünf Sterne!']) : stars >= 4 ? 'Danke schön.' : 'Hat ein bisschen gedauert…'
+    : stars >= 5 ? pick(['Cảm ơn em, chạy nhanh mà êm quá!', 'Tuyệt vời, 5 sao cho em!', 'Đồ còn nóng hổi luôn, cảm ơn nhé!']) : stars >= 4 ? 'Cảm ơn em nhé.' : 'Hơi lâu đấy em…'
+  say({ vi: `${who}: „${thanks}" ${'★'.repeat(stars)} · +${appMoney(pay)}${tip ? ` (tip ${appMoney(tip)})` : ''}`, en: `${stars}★ · +${appMoney(pay)}` }, stars >= 4 ? 'good' : 'info')
 }
 
 // --- Every frame (GrabWorld) --------------------------------------------------------------------------------------
@@ -344,7 +436,7 @@ export function grabTick(dt: number) {
     if (live.length !== s.offers.length) useGrab.setState({ offers: live })
     if (now >= nextOfferAt && live.length < G.maxOffers) {
       if (!inHours()) {
-        grabOffline('Hết giờ chạy Grab rồi (6–23h), app tự tắt.')
+        grabOffline(`Hết giờ chạy ${appName()} rồi (${hoursNow()[0]}–${hoursNow()[1]}h), app tự tắt.`)
         return
       }
       const offer = makeOffer()
@@ -354,7 +446,8 @@ export function grabTick(dt: number) {
       }
       nextOfferAt = now + rand(G.offerGap[0], G.offerGap[1])
     }
-    setHint(useRide.getState().riding ? null : 'Lên xe để chạy (nút xe / phím F)')
+    const v = currentVehicle()
+    setHint(deliveryMode() === 'de' && v && v.kind !== 'bicycle' ? 'Lieferfix chỉ nhận xe đạp — đổi sang xe đạp nhé' : useRide.getState().riding ? null : 'Lên xe để chạy (nút xe / phím F)')
     return
   }
 
@@ -414,7 +507,7 @@ rideHooks.onGetOff = () => {
 
 // Leaving the street (home, an office, the airport…) switches the app off.
 useWorld.subscribe((s, prev) => {
-  if (s.scene !== prev.scene) grabOffline('App Grab tự tắt khi bạn rời phố.')
+  if (s.scene !== prev.scene) grabOffline(`App ${appName(deliveryMode(prev.scene))} tự tắt khi bạn rời phố.`)
 })
 useUI.subscribe((s, prev) => {
   if (s.sleeping && !prev.sleeping) grabOffline()
@@ -469,6 +562,8 @@ registerActions({
   'grab.on': grabOnline,
   'grab.off': () => (grabOffline(), true),
   'grab.accept': () => acceptOffer(),
+  'job.liefer': toggleApp,
+  'job.lieferRegister': lieferRegister,
 })
 
 registerTests({

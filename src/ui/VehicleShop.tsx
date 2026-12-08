@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import type { Group } from 'three'
 import { currencyOfVehicle, marketOf, SHOP_VEHICLES, VEHICLES, type VehicleDef, type VehicleId } from '../data/vehicles'
-import { PAINTS } from '../data/vehiclesMore'
+import { ALL_PAINTS as PAINTS, GEM_PAINT_FROM, GEM_PAINTS } from '../data/vehiclesMore'
 import { VehicleMesh } from '../game/components/PlayerVehicle'
 import { vehicleSize } from '../game/scenes/shared/ownVehicles'
-import { buyVehicle, chooseVehicle, currentVehicle, fuelOf, marketHere, mount, ownedHere, ownsVehicle, paintIndex, paintOf, paintPrice, paintVehicle, plateOf, resaleOf, rideAllowed, sellVehicle, toggleRide, useRide } from '../game/systems/vehicles'
+import { buyVehicle, chooseVehicle, currentVehicle, fuelOf, marketHere, mount, ownedHere, ownsVehicle, paintIndex, paintOf, paintPrice, paintUnlocked, paintVehicle, plateOf, resaleOf, rideAllowed, sellVehicle, toggleRide, useRide } from '../game/systems/vehicles'
 import { hornFor, playSfx } from '../game/systems/audio'
+import { unlockPaint } from '../game/systems/gems'
+import { CONFIG } from '../data/config'
 import { formatMoney } from '../i18n/format'
 import { useT } from '../i18n'
 import { useLocalize } from '../i18n/localized'
@@ -257,16 +259,24 @@ export function VehicleShop() {
                       aria-label={i ? `Màu ${i}` : 'Màu gốc'}
                       data-testid={`veh-paint-${i}`}
                       onClick={() => setTryPaint(i)}
-                      className={`h-6 w-6 rounded-full border-2 ${paint === i ? 'border-lacquer ring-2 ring-gold' : 'border-outline/50'}`}
+                      title={i >= GEM_PAINT_FROM ? GEM_PAINTS[i - GEM_PAINT_FROM].name : undefined}
+                      className={`relative h-6 w-6 rounded-full border-2 ${paint === i ? 'border-lacquer ring-2 ring-gold' : i >= GEM_PAINT_FROM ? 'border-[#7fd8ff]' : 'border-outline/50'}`}
                       style={{ background: i ? PAINTS[i - 1] : `linear-gradient(135deg, ${def.color} 50%, #fff 50%)` }}
-                    />
+                    >
+                      {i >= GEM_PAINT_FROM && !paintUnlocked(i) && <Icon3d name="gem-stone" className="absolute -right-1.5 -bottom-1.5 h-3.5 w-3.5" />}
+                    </button>
                   ))}
                 </div>
-                {paint !== paintIndex(def.id) && (
-                  <button type="button" data-testid="veh-paint-ok" onClick={() => paintVehicle(def.id, paint) && setTryPaint(null)} className="mt-1 w-full rounded-xl btn-jade py-1.5 text-sm font-black">
-                    {paint ? `Sơn màu này · ${formatMoney(paintPrice(def), cur)}` : 'Trả về màu gốc · miễn phí'}
-                  </button>
-                )}
+                {paint !== paintIndex(def.id) &&
+                  (paint >= GEM_PAINT_FROM && !paintUnlocked(paint) ? (
+                    <button type="button" data-testid="veh-paint-unlock" onClick={() => unlockPaint(paint) && paintVehicle(def.id, paint) && setTryPaint(null)} className="mt-1 flex w-full items-center justify-center gap-1 rounded-xl btn-lacquer py-1.5 text-sm font-black">
+                      Mở khóa {GEM_PAINTS[paint - GEM_PAINT_FROM].name} · <Icon3d name="gem-stone" className="h-4 w-4" /> {CONFIG.gems.paint}
+                    </button>
+                  ) : (
+                    <button type="button" data-testid="veh-paint-ok" onClick={() => paintVehicle(def.id, paint) && setTryPaint(null)} className="mt-1 w-full rounded-xl btn-jade py-1.5 text-sm font-black">
+                      {paint >= GEM_PAINT_FROM ? `Sơn ${GEM_PAINTS[paint - GEM_PAINT_FROM].name} · miễn phí` : paint ? `Sơn màu này · ${formatMoney(paintPrice(def), cur)}` : 'Trả về màu gốc · miễn phí'}
+                    </button>
+                  ))}
               </div>
             )}
           </div>

@@ -21,6 +21,9 @@ import { startFamily } from './game/systems/family'
 import { startVnStory } from './game/systems/vnStory'
 import { isSandbox } from './sandbox'
 import { startSandbox } from './game/systems/testMode'
+import { startGems } from './game/systems/gems'
+import { startPost } from './game/systems/dePost'
+import { startFestivals } from './game/systems/festivals'
 
 /**
  * The game itself, loaded after the title screen (keeps the first paint light).
@@ -61,6 +64,10 @@ onBeforeReload(() => {
 })
 if (SECRETS_ENABLED) startSecrets()
 startStory()
+// 1.53 diamonds: today's login reward
+startGems()
+startPost()
+startFestivals()
 // Story 2.1 (Vietnam): office bookings + BA approval, morning family effects, cracked phone.
 startVisa()
 startFamily()

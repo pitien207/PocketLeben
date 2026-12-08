@@ -37,7 +37,7 @@ Chương 5  Hợp đồng chính thức → Tết về quê → căn hộ riêng
 
 **Các nhánh ở phần Việt Nam:** (1) sau A2: ký **Chương trình Cầu nối Sonnenhof** (được trả B1 + vé máy bay, chỉ còn Ausbildung) hay **tự đi**; (2) chương 2: **Ausbildung** hay **Studium** (Studium cần Sperrkonto 11.904 € → họp gia đình: thế chấp sổ đỏ / nhờ cô Lan / đổi sang Ausbildung). Ngoài ra: vay bố mẹ (căn nhà xuống cấp), tự làm giấy tờ hay nhờ văn phòng, cảnh báo Linh hay không.
 
-**Đang tắt:** toàn bộ phần **bí mật** (18 điểm bí mật, 2 nhiệm vụ phụ dựa trên bí mật). Bạn đã bảo "tạm bỏ"; nội dung vẫn còn trong code, ghi ở mục 8.
+🆕 (1.53) Phần **bí mật** bật lại: 34 điểm (18 cũ + 16 ở Đà Nẵng, Sài Gòn, Berlin, Hamburg), xem mục 8.
 
 ---
 
@@ -52,6 +52,8 @@ Chương 5  Hợp đồng chính thức → Tết về quê → căn hộ riêng
   danh: `src/data/citySights.ts`. Cầu Rồng phun lửa 21:00–21:20; cáp treo Bà Nà 250.000đ khứ hồi (7h–20h).
 - Quán riêng: ĐN – Mì Quảng Bà Mua, Bánh Xèo Bà Dưỡng, Hải Sản Mỹ Khê (chú Tư); SG – Cơm Tấm Ba Ghiền (dì Năm), Bánh Mì Hòa Mã (chú
   Ba), Cà Phê Vợt (ông Ba).
+- 🆕 (1.53) **Metro số 1** ở TP.HCM: ga Bến Thành, Nhà hát Thành phố, Ba Son (vé 15.000đ). **Xe buýt** 8.000đ: Đà Nẵng tuyến R16 (Cầu
+  Rồng – Bảo tàng Chăm – Hùng Vương), Sài Gòn tuyến 03 (Nguyễn Huệ – Chợ Bến Thành – Bùi Viện).
 
 ## 0c. 🆕 Ba thành phố nước Đức (1.51)
 
@@ -831,6 +833,25 @@ Trò chơi: Bin làm bài, bạn phải tìm lỗi sai trong lời giải trư�
 1. Để dành 900 € tiền đặt cọc (Kaution) `home.save`
 2. Thuê căn hộ riêng ở Lindenstraße 12 (160 €/tuần) `home.flat`
 
+**🆕 Học thêm một nghề (1.53, phụ)** `ausbildungPlus` — sau khi Anmeldung, ba nghề bên cạnh nghề chính:
+| Nghề | Nơi làm | Mini-game | Thi |
+|---|---|---|---|
+| Koch (đầu bếp) | bếp khách sạn (Berlin / Hamburg), Hofbräuhaus (München) | phiếu món: bấm đúng thứ tự bước (Schnitzel, Spätzle, Suppe, Kartoffelsalat, Roulade, Strudel) | Gesellenprüfung |
+| Elektroniker (thợ điện) | xưởng ở ga Hbf | ngắt cầu dao → đo điện → đấu dây đúng màu (nâu L, xanh dương N, xanh-vàng PE, đen/xám L2/L3) | Gesellenprüfung |
+| Fachinformatiker (IT) | phòng IT Bürgeramt | ticket hỗ trợ (máy in, mật khẩu, mạng, mail lừa đảo…) + tìm dòng code lỗi | IHK-Abschlussprüfung |
+Thư Bewerbung → 8 ca đạt (42/48/55 € mỗi ca) → thi (120 €, cần 70 %) → có bằng, 96 €/ca.
+
+**🆕 Hợp đồng thuê nhà (1.53):** bấm thuê → đọc Mietvertrag, tìm 4 điều trái luật: cọc 5 tháng (luật: tối đa 3), cấm khách ngủ lại, phải sơn nhà 2 năm/lần, báo hủy 12 tháng (luật: 3). Tìm đủ → cọc 900 €; sót → cọc 1.440 €.
+
+**🆕 Hộp thư ở Đức (1.53)** — tủ thấp cạnh cửa phòng WG / căn hộ, nút "Xem thư":
+| Thư | Đến khi | Việc phải làm | Đúng | Sai |
+|---|---|---|---|---|
+| Bürgeramt – Anhörung | 2 ngày sau Anmeldung | tìm: thiếu Wohnungsgeberbestätigung · hạn 14 ngày · nộp bưu điện/online | Lena ký giấy, xong | phạt 35 € |
+| Rundfunkbeitrag (WG) | 5 ngày sau khi vào WG | thư trả lời: Lena đã đóng cho căn hộ, mã số 482 157 903 | không phải đóng | mất 55,08 € |
+| Rundfunkbeitrag (căn hộ riêng) | 3 ngày sau khi thuê | tìm: 55,08 €/quý · hạn ngày 15 · mã số 517 204 668 | đóng 55,08 € | đóng 63,08 € |
+| FitFabrik – hết tháng tập thử | 6 ngày sau khi mở tài khoản | viết Kündigung trong 7 ngày | không mất gì | trễ hạn: mất 89,70 € |
+| Finanzamt – Lohnsteuerbescheinigung | 35 ngày sau Anmeldung | chép 8 ô vào ELSTER (Steuer-ID, Steuerklasse I, lương 17.880 €, thuế 1.214 €, tôn giáo "keine", 12 km, 220 ngày, đồ nghề 588 €) | hoàn tới 412 € | dưới một nửa đúng: không hoàn |
+
 **5.4 Định cư ở Đức** `residence`
 1. Ở Đức và đóng tiền nhà đủ 6 tuần `pr.rent`
 2. Thi đậu "Leben in Deutschland" (Bürgeramt, 6 câu, cần 60%) `pr.lid`
@@ -857,7 +878,7 @@ Thẻ kết thúc ghi số liệu (tiền tiết kiệm…) và **các dòng k�
 | Làm bạn với Bà Gerda | 👵 Chủ nhật nào bạn cũng uống Kaffee với Bà Gerda bên hồ vịt. Ở Đức, bạn có thêm một người bà. |
 | Về ăn Tết | 🧧 Cái Tết đoàn viên năm ấy, cả nhà ngồi quanh nồi bánh chưng nghe bạn kể chuyện nước Đức đến tận khuya. |
 | Nghe chuyện chú Hưng | 📖 Chú Hưng hiệu sách cũ đã đi trước bạn 35 năm. Bạn hứa sẽ gửi chú một tấm bưu thiếp từ Leipzig. |
-| Tìm hết bí mật *(đang tắt)* | 🗝️ Không góc phố nào giấu được bạn — từ con mèo trong ngõ Hàng Gai đến chú nhím Herbert ở Stadtpark. |
+| Tìm hết bí mật | 🗝️ Không góc phố nào giấu được bạn — từ con mèo trong ngõ Hàng Gai đến chú nhím Herbert ở Stadtpark. |
 | Nhập quốc tịch | 🇩🇪 Và rồi bạn cầm trên tay tấm hộ chiếu Đức — nhưng câu đầu tiên bạn nói khi về nhà vẫn là "Con chào bố mẹ ạ!" |
 
 ### Sau kết thúc: Ước mơ tiếp theo `dreams` (phụ)
@@ -868,6 +889,17 @@ Thẻ kết thúc ghi số liệu (tiền tiết kiệm…) và **các dòng k�
 - Trả 1.000 chai Pfand
 
 ---
+
+## 6b. 🆕 Lễ hội theo mùa (1.53)
+Theo lịch trong game (ngày 1 = 1/9/2025). Mỗi lễ hội có một gian hàng và một hoạt động mỗi ngày; lần đầu mỗi năm được 8 kim cương.
+| Lễ hội | Khi nào | Ở đâu | Bán | Hoạt động |
+|---|---|---|---|---|
+| Tết Nguyên Đán | 23 tháng Chạp → mùng 3 | phố đi bộ Hàng Đào | bánh chưng 120.000đ, mứt Tết 65.000đ | xin chữ ông đồ (Phúc / An / Chí / Học) |
+| Trung thu | 3 ngày trước rằm tháng Tám → hôm sau | phố đi bộ Hàng Đào | bánh trung thu 55.000đ, trà đá | rước đèn ông sao |
+| Oktoberfest | 20/9 → 5/10 | Marienplatz (München) | Wiesn-Brezn 5,50 €, Maß Radler 14,50 € | búa „Hau den Lukas" |
+| Weihnachtsmarkt | 27/11 → 23/12 | Marienplatz, Gedächtniskirche (Berlin), Rathausmarkt (Hamburg) | Glühwein 4,50 €, Lebkuchenherz 6 €, hạnh nhân 5 € | hát mừng Giáng sinh |
+Lời chào ngày đầu: Tết „Tết đến rồi! Phố treo đèn lồng, chợ Tết bán bánh chưng, ông đồ cho chữ trên phố đi bộ." · Trung thu „Rằm tháng Tám: phố Hàng Đào treo đèn ông sao…" · Oktoberfest „O’zapft is!…" · Weihnachtsmarkt „Weihnachtsmarkt đã mở…".
+**Tuyết:** ở Đức tháng 12 – tháng 2, mưa thành tuyết rơi.
 
 ## 7. Sự kiện ngẫu nhiên buổi sáng (45% mỗi ngày)
 
@@ -894,12 +926,32 @@ Thẻ kết thúc ghi số liệu (tiền tiết kiệm…) và **các dòng k�
 
 ---
 
-## 8. Phần đang TẮT (bí mật)
+## 8. Bí mật (bật lại từ 1.53)
 
-Bật lại bằng `SECRETS_ENABLED = true` trong `src/data/secrets.ts`. Khi bật sẽ có:
-- **18 điểm bí mật** trên phố Hà Nội và ở Đức, ví dụ: con mèo mướp nhà bà Sáu cạnh giếng cổ trong ngõ, đèn lồng chợ đêm, cụ Rùa, chú nhím Herbert, thư trong chai, tờ ghi chú cũ trong thư viện. Mỗi điểm có một đoạn truyện ngắn và phần thưởng (có cả quần áo tặng).
+Công tắc: `SECRETS_ENABLED` trong `src/data/secrets.ts` (đang **bật**). Đi tới gần là tìm thấy; trong 6 m có lấp lánh; sổ nhiệm vụ có tab "Khám phá". Mỗi bí mật cho **2 kim cương** (bí mật mới 3–5). Tìm hết → áo hoodie vàng.
+- **18 điểm bí mật cũ** trên phố Hà Nội và ở Đức, ví dụ: con mèo mướp nhà bà Sáu cạnh giếng cổ trong ngõ, đèn lồng chợ đêm, cụ Rùa, chú nhím Herbert, thư trong chai, tờ ghi chú cũ trong thư viện. Mỗi điểm có một đoạn truyện ngắn và phần thưởng (có cả quần áo tặng).
 - **Hành trang kỷ niệm** `kyNiem` (chương 2): khăn bà nội đan (cuối giường), ảnh cưới bố mẹ (bàn thờ), lá thư năm 1989 trong cuốn từ điển ở hiệu sách cũ.
 - **Không ai cô đơn** `notAlone` (chương 4): thư trong chai ở đài phun nước phía tây, tờ ghi chú cũ trong thư viện đại học, gọi video về nhà.
+- 🆕 **16 bí mật mới** (1.53):
+
+| Thành phố | Bí mật | Ở đâu / khi nào | Thưởng |
+|---|---|---|---|
+| Đà Nẵng | Ổ khóa không chìa ("Đợi anh – 1999" / "Anh về rồi. 2024") | Cầu Tình Yêu | 3 💎 |
+| Đà Nẵng | Bình minh Mỹ Khê (cô chú tập dưỡng sinh) | bãi Mỹ Khê, 5–7 giờ | 3 💎 + 20.000đ |
+| Đà Nẵng | Gói mực của cô Sáu | góc chợ Hàn | 3 💎 |
+| Đà Nẵng | Cầu trên mây | Cầu Vàng Bà Nà, 6–10 giờ | 5 💎 |
+| Sài Gòn | Tờ vé số của bà Tư (trúng giải an ủi) | gần nhà thờ Đức Bà | 3 💎 + 100.000đ |
+| Sài Gòn | Bịch bánh tráng trộn (dạy sinh viên "Prost!") | Hồ Con Rùa, 15–22 giờ | 3 💎 + 10 XP |
+| Sài Gòn | Bài hát trên phố đi bộ | Nguyễn Huệ, 19–23 giờ | 3 💎 |
+| Sài Gòn | Chiếc thuyền giấy ("Ba ơi về sớm") | bến Bạch Đằng | 3 💎 |
+| Berlin | Ampelmännchen | gần Checkpoint Charlie | 3 💎 + 10 XP |
+| Berlin | Chữ Việt trên Bức tường ("Hùng, 1988") | cuối East Side Gallery | 5 💎 |
+| Berlin | Chú Hải ở Alex (Späti từ 1995) | Alexanderplatz, 22–3 giờ | 3 💎 + 3 € |
+| Berlin | Chú gấu Berlin (Buddy Bär vẽ hoa sen, nón lá) | cổng voi Sở thú | 3 💎 |
+| Hamburg | Tên trộm có cánh (hải âu cướp Fischbrötchen) | Landungsbrücken | 3 💎 |
+| Hamburg | Hummel, Hummel! — Mors, Mors! | quanh Tòa thị chính | 3 💎 + 15 XP |
+| Hamburg | Ông vua la hét chợ cá | Fischmarkt, 5–10 giờ | 3 💎 + 2 € |
+| Hamburg | Vỏ ốc trên bãi sông Elbe (tàu "HAIPHONG") | bãi biển sông Elbe | 3 💎 |
 
 ---
 

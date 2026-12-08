@@ -1,4 +1,6 @@
 import { CONFIG } from '../../data/config'
+import { snowSeason } from '../../data/festivals'
+import { dateOf } from './calendar'
 
 export type Country = 'vn' | 'de'
 
@@ -6,7 +8,7 @@ export type Country = 'vn' | 'de'
  * 1.20: the weather changes during the day. Every block of a few hours has its own kind, decided
  * by the day and the block (the same on every device, and a reload doesn't change it).
  */
-export type WeatherKind = 'clear' | 'cloudy' | 'breeze' | 'drizzle' | 'rain' | 'fog'
+export type WeatherKind = 'clear' | 'cloudy' | 'breeze' | 'drizzle' | 'rain' | 'fog' | 'snow'
 
 export const WEATHER_LABELS: Record<WeatherKind, { icon: string; vi: string }> = {
   clear: { icon: '☀️', vi: 'Trời đẹp' },
@@ -15,6 +17,7 @@ export const WEATHER_LABELS: Record<WeatherKind, { icon: string; vi: string }> =
   drizzle: { icon: '🌦️', vi: 'Mưa phùn' },
   rain: { icon: '🌧️', vi: 'Mưa' },
   fog: { icon: '🌫️', vi: 'Sương mù' },
+  snow: { icon: '❄️', vi: 'Tuyết rơi' },
 }
 
 /** Smoothed weather values (0–1), written by <Lighting /> every frame and read by effects. */
@@ -28,6 +31,8 @@ export const weatherState = {
   /** Overcast sky and mist (0 indoors). */
   cloud: 0,
   fog: 0,
+  /** 1.53 falling snow in a German winter (0 indoors). */
+  snow: 0,
 }
 
 function hash(n: number) {
@@ -36,7 +41,7 @@ function hash(n: number) {
 }
 
 const W = CONFIG.weather
-const KINDS: WeatherKind[] = ['clear', 'cloudy', 'breeze', 'drizzle', 'rain', 'fog']
+const KINDS: Exclude<WeatherKind, 'snow'>[] = ['clear', 'cloudy', 'breeze', 'drizzle', 'rain', 'fog']
 
 /** The weather of the block that contains this moment. */
 export function weatherAt(day: number, minutes: number, country: Country): WeatherKind {
@@ -55,6 +60,11 @@ export function weatherAt(day: number, minutes: number, country: Country): Weath
   }
   // Mist belongs to the early morning; later it is just a grey sky.
   if (kind === 'fog' && m / 60 >= W.fogUntilHour) kind = 'cloudy'
+  // 1.53: in a German winter (Dec – Feb) rain falls as snow, and some grey blocks bring snow too.
+  if (country === 'de' && snowSeason(dateOf(day).month)) {
+    if (kind === 'rain' || kind === 'drizzle') kind = 'snow'
+    else if (kind === 'cloudy' && hash(day * 13 + block) < 0.5) kind = 'snow'
+  }
   return kind
 }
 

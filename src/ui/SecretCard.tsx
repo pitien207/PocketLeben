@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { getClothing } from '../data/clothes'
 import { SECRETS, getSecret } from '../data/secrets'
-import { secretFound } from '../game/systems/secrets'
+import { secretFound, secretGems } from '../game/systems/secrets'
 import { wear } from '../game/systems/wardrobe'
 import { useT } from '../i18n'
 import { formatMoney } from '../i18n/format'
@@ -40,8 +40,7 @@ export function SecretCard() {
   const currency = SCENES[s.scene].country === 'de' ? 'EUR' : 'VND'
   const chips: string[] = []
   if (r.money) chips.push(`+${formatMoney(r.money, currency)}`)
-  if (r.mood) chips.push(`+${r.mood} ${t('hud.mood')}`)
-  if (r.energy) chips.push(`+${r.energy} ${t('hud.energy')}`)
+  chips.push(`+${secretGems(s)} kim cương`)
   if (r.german) chips.push(`+${r.german} XP Deutsch`)
 
   return (

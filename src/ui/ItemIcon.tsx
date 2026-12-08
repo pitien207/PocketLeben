@@ -182,6 +182,10 @@ function Hoa(props: Props) {
 }
 
 const ICONS: Record<ItemIconName, (props: Props) => JSX.Element> = {
+  // 1.53 always drawn as Fluent 3D pictures (THREE_D); the SVG is only a fallback
+  pille: Kaffee,
+  sirup: Kaffee,
+  tee: Kaffee,
   trung: Trung,
   rau: Rau,
   hoa: Hoa,
@@ -312,6 +316,7 @@ const THREE_D: Partial<Record<ItemIconName, string>> = {
   kuchen: 'shortcake', hoa: 'bouquet', pho: 'steaming-bowl', rice: 'sheaf-of-rice', fishSauce: 'amphora',
   che: 'shaved-ice', banhTrang: 'rice-cracker', kem: 'soft-ice-cream', bunCha: 'meat-on-bone', nemRan: 'tamale',
   lau: 'pot-of-food', com: 'bento-box', oil: 'oil-drum', banhCuon: 'flatbread',
+  pille: 'pill', sirup: 'droplet', tee: 'teacup-without-handle',
 }
 
 export function ItemIcon({ name, ...props }: Props & { name: ItemIconName }) {

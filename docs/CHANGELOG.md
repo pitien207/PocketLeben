@@ -1,5 +1,116 @@
 # Changelog
 
+## 1.53.0 — Kim cương, việc làm và giấy tờ ở Đức, học nghề, lễ hội + tuyết, nội thất, Metro TP.HCM, bí mật quay lại
+
+### Added — kim cương (user: "cách kiếm và tiêu kim cương")
+- **Bấm vào ví kim cương trên HUD** → Cửa hàng kim cương (5 thẻ: Nhận / Trang phục / Sơn xe / Trang trí nhà / Vé đi nhanh).
+- **Kiếm**: quà đăng nhập mỗi ngày (theo ngày thật, chuỗi 7 ngày: 5 5 6 7 8 10 15), xong nhiệm vụ chính +10 / phụ +3, mỗi thành tựu +5,
+  mỗi chai Pfand vàng trả ở máy +2, thắng pickleball online +3 (tối đa 5 trận/ngày).
+- **Tiêu**: tủ đồ kim cương (13 món độc quyền: áo dài gấm vàng trống đồng, áo Nhật Bình, váy dạ hội trời sao, vương miện, hào quang, kỳ lân,
+  cánh thiên thần, ba lô phản lực…), 5 màu sơn độc quyền (mở một lần 25, sơn miễn phí mọi xe), 6 món trang trí nhà (mèo thần tài, bonsai,
+  đèn lồng Hội An, tranh sơn mài, bể cá vàng, cúp vàng), vé "đi nhanh" 15 (bay nội địa từ bất cứ đâu ở Việt Nam, giờ nào cũng được, miễn vé).
+- Chơi thử: kim cương luôn đầy.
+
+### Added — việc làm thêm ở Đức (user: "bên Đức hiện chỉ có nhặt Pfand")
+- **Lieferfix** (app giao đồ ăn hư cấu) bằng xe đạp ở München, Berlin, Hamburg: điện thoại → Việc → "Đăng ký Lieferfix" (được mượn xe đạp
+  cam) → bật app → nhận đơn ở tiệm bánh, Döner, Currywurst, Fischbrötchen, Hofbräuhaus, Viktualienmarkt… → đạp tới cửa nhà / địa danh / bến xe
+  buýt. Trả bằng euro (2,60 € + theo quãng đường, tip, mưa +25 %), lên hạng sau 8 / 20 đơn. Chỉ nhận xe đạp (xe đạp mua ở Auto & Rad cũng được).
+- **Minijob** ở tiệm bánh (6–14h) và Späti / kiosk Döner (14–24h): nút "Làm Minijob" ở quầy. Khách gọi món bằng tiếng Đức, nghe giá bằng chữ
+  ("Das macht drei Euro zwanzig"), thối tiền, trả lời câu hỏi ("Kann ich mit Karte zahlen?"). Hạng Mới có dòng dịch, từ hạng 2 phải bấm "Dịch".
+  12,82 €/giờ × 3 giờ, thêm chút XP tiếng Đức.
+
+### Added — cửa hàng có phòng bên trong ở Đức + Hàng Khay mở cửa
+- 5 phòng mới (dùng chung cho München, Berlin, Hamburg, mỗi phòng một phòng chơi chung): **Bäckerei** (tủ kính bánh, bàn cà phê), **Döner-Imbiss**
+  (2 xiên Döner, tủ Ayran), **Supermarkt** (3 dãy kệ, tủ mát, quầy thu ngân, máy trả chai Pfand), **Apotheke** (tủ trăm ngăn kéo, chữ A đỏ sáng
+  đèn; bán vitamin, siro ho, trà thảo mộc), **Späti** (tủ nước, đèn neon). Nút "Vào" ở quầy bánh, siêu thị, Döner, kiosk công viên và cửa
+  Apotheke mới (München Lindenstraße, Berlin, Hamburg). Trong phòng: mua đồ, làm Minijob, trả chai Pfand.
+- **Hàng Khay**: 13 chỗ treo "sắp mở cửa" đã mở: ngân hàng (đổi 1 triệu sang euro), siêu thị, nhà sách (đọc sách), rạp phim (90k, 2 giờ),
+  khách sạn, cửa hàng điện thoại (thay màn hình vỡ), karaoke (150k/giờ), phòng tập (50k, 1 lần/ngày), bệnh viện (khám 300k), trường học,
+  công an phường, thư viện (học tiếng Đức), chợ hoa.
+
+### Added — giấy tờ Đức thành mini-game (user: "thư Bürgeramt, GEZ, Steuererklärung, Mietvertrag, Kündigung")
+- **Hộp thư (Briefkasten)** ở tủ thấp cạnh cửa phòng WG / căn hộ riêng (nút "Xem thư"). Thư đến theo ngày, có thông báo:
+  - **Bürgeramt** (2 ngày sau Anmeldung): tìm 3 điều trong thư (thiếu giấy gì, hạn, cách nộp); sai → phạt 35 €.
+  - **Rundfunkbeitrag** khi ở WG (5 ngày sau): viết thư trả lời "WG đã đóng, Lena trả" (mỗi căn hộ chỉ đóng một lần); sai → mất 55,08 €.
+  - **Rundfunkbeitrag căn hộ riêng** (3 ngày sau khi thuê): tìm số tiền / hạn / mã số rồi đóng 55,08 €; sai → thêm 8 € phí nhắc.
+  - **FitFabrik** (6 ngày sau khi mở tài khoản): tháng tập thử tự gia hạn — viết **Kündigung** trong 7 ngày (có hạn chót trong hộp
+    thư); trễ → bị trừ 89,70 €.
+  - **Steuererklärung** (35 ngày sau Anmeldung): chép Lohnsteuerbescheinigung vào ELSTER (8 ô) → hoàn thuế tới 412 €.
+- **Mietvertrag**: trước khi thuê căn hộ riêng phải đọc hợp đồng và tìm 4 điều khoản trái luật (cọc 5 tháng, cấm khách ngủ lại, sơn nhà
+  2 năm/lần, báo hủy 12 tháng). Tìm đủ → cọc 900 €; sót → cọc 1.440 €.
+- Thư tiếng Đức hiện chữ Đức to + dịch tiếng Việt nhỏ bên dưới.
+
+### Added — học thêm nghề ở Đức (user: "Ausbildung đầu bếp, điện, Fachinformatiker — mỗi nghề một mini-game")
+- Không đụng mạch truyện chính (điều dưỡng / đại học): 3 nghề phụ, quest phụ **"Học thêm một nghề"** (chương 4).
+- Cách học: đến nơi làm → nút "Học nghề …" → lần đầu viết **thư Bewerbung** (mini-game thư) → mỗi lần sau là **một ca** (1 ca/ngày khi bật
+  giới hạn; 42–55 €/ca theo hạng) → đủ 8 ca đạt thì **thi** (lệ phí 120 €, cần 70 %) → có bằng: 96 €/ca.
+  - **Koch** (bếp khách sạn Berlin / Hamburg, Hofbräuhaus ở München): phiếu gọi món, bấm đúng thứ tự các bước (Wiener Schnitzel, Käsespätzle,
+    Gemüsesuppe, Kartoffelsalat, Rinderroulade, Apfelstrudel), có đồng hồ, sai 2 lần là hỏng món.
+  - **Elektroniker** (xưởng điện ở ga Hbf): an toàn trước (ngắt cầu dao → đo điện; "đấu luôn" = điện giật), rồi chọn đúng màu dây cho từng cực
+    (ổ cắm, đèn trần, công tắc, bếp 3 pha 400 V).
+  - **Fachinformatiker** (phòng IT ở Bürgeramt): ticket hỗ trợ bằng tiếng Đức (chọn bước đầu tiên đúng) + tìm dòng code lỗi.
+  - Nút "Dịch" hiện nghĩa tiếng Việt. Tab Việc trên điện thoại có 3 thẻ nghề (trạng thái, số ca, lương).
+
+### Added — lễ hội theo mùa + tuyết (user: "Tết, Trung thu; Oktoberfest, Weihnachtsmarkt, tuyết")
+- Theo lịch trong game (ngày 1 = 1/9/2025; Tết và Trung thu theo bảng âm lịch 2025–2032):
+  - **Tết** (23 tháng Chạp → mùng 3) và **Trung thu** (3 ngày trước rằm → hôm sau): gian hàng trên phố đi bộ Hàng Đào (Hà Nội).
+  - **Oktoberfest** (20/9 → 5/10): lều Wiesn ở Marienplatz (chỉ München). **Weihnachtsmarkt** (27/11 → 23/12): Marienplatz, cạnh
+    Gedächtniskirche (Berlin), Rathausmarkt (Hamburg).
+  - Gian hàng: mua món mùa lễ (bánh chưng, mứt, bánh trung thu, Brezn khổng lồ, Maß Radler, Glühwein, Lebkuchenherz, hạnh nhân rang) và
+    một hoạt động mỗi ngày (xin chữ ông đồ, rước đèn ông sao, búa „Hau den Lukas", hát mừng Giáng sinh) — lần đầu mỗi năm +8 kim cương.
+  - Ngày đầu lễ hội có thông báo chào.
+- **Tuyết** ở Đức tháng 12–2: mưa thành tuyết, một số buổi nhiều mây cũng có tuyết; bông tuyết rơi nhẹ, trời xám; bảng giờ ghi "Tuyết rơi".
+
+### Added — trang trí căn hộ riêng ở Đức (user: "cửa hàng nội thất kiểu IKEA, kéo thả đồ")
+- Laptop trong căn hộ riêng → **"Mua & xếp nội thất"**: cửa hàng online **ELCH Möbel** (14 món: sofa, ghế bành, kệ sách, tủ, bàn tròn,
+  ghế, đèn cây, cây cảnh, thảm tròn / thảm dài, thùng rác phân loại…; 9–249 €) giao tận nhà và đặt vào chỗ trống đầu tiên.
+- Tab **Xếp đồ**: bản vẽ mặt bằng nhìn từ trên — chạm và kéo để đổi chỗ (đỏ = chỗ không đặt được, thả ra sẽ quay về), **Xoay 90°**,
+  **Cất vào kho** / **Đặt** lại. Không đè lên đồ cố định, lối ra cửa, chỗ đứng dùng laptop / giường / hộp thư; thảm nằm dưới đồ khác được.
+- Đồ hiện ngay trong phòng 3D (thư viện nội thất Quaternius), có va chạm.
+
+### Added — Metro TP.HCM + xe buýt Đà Nẵng / Sài Gòn (user: "Metro Bến Thành – Suối Tiên, xe buýt Đà Nẵng / Sài Gòn")
+- **Metro số 1** ở TP.HCM: 3 lối xuống (Bến Thành dưới mái kính có sẵn, Nhà hát Thành phố, Ba Son) → sân ga ngầm (cảnh `metro`, dùng chung
+  sảnh U-Bahn nhưng chữ tiếng Việt, logo M, tàu trắng sọc xanh, không có máy bán vé); vé 15.000đ một lượt; bảng "Tàu kế tiếp" ghi các ga
+  phía sau tới Suối Tiên. Điểm "Ngắm cảnh" ga Bến Thành dời sang cạnh mái kính để không chồng lên lối xuống.
+- **Xe buýt**: Đà Nẵng tuyến R16 trên đại lộ (Cầu Rồng – Bảo tàng Chăm – Hùng Vương; xe chui ra từ hầm), Sài Gòn tuyến 03 trên Lê Lợi
+  (Nguyễn Huệ – Chợ Bến Thành – Bùi Viện); 8.000đ như ở Hà Nội.
+
+### Changed — bật lại bí mật (user: "viết bí mật cho 4 thành phố mới, bật lại")
+- `SECRETS_ENABLED = true`: lấp lánh, tab "Khám phá" trong sổ nhiệm vụ, nhiệm vụ phụ **Hành trang kỷ niệm** / **Không ai cô đơn**, thành tựu
+  Nhà thám hiểm / Thổ địa chính hiệu quay lại.
+- **16 bí mật mới**, 4 ở mỗi thành phố Đà Nẵng, Sài Gòn, Berlin, Hamburg (vài cái chỉ hiện vào giờ nhất định: bình minh Mỹ Khê, mây Bà Nà, phố
+  đi bộ buổi tối, Späti đêm ở Alex, chợ cá sáng sớm). Tổng 34.
+- Mỗi bí mật cho **kim cương** (2, bí mật mới 3–5); thẻ bí mật bỏ dòng tâm trạng / năng lượng (đã bỏ từ 1.18), hiện kim cương.
+
+### Test (headless, scratchpad `v153.mjs` scan + flow, vite 5199)
+- Quét va chạm + chỗ đi được ở 8 cảnh: cả 34 bí mật, gian hàng lễ hội, lối xuống metro, trạm xe buýt đều tới được và không đè lên gì.
+  Sửa sau lần chạy đầu: gian hàng Oktoberfest đứng trên cầu thang U-Bahn Marienplatz → dời sang phía đông quảng trường (−9, −32);
+  gian hàng Giáng sinh Berlin đứng trên lối U Zoologischer Garten → dời sang (−20, 54); Hamburg nhích 0,6 m; bí mật cũ `igel` (nhím
+  Herbert, bản đồ München đổi từ 1.44) và `thuyenGiay` dời vào chỗ đi được.
+- Chạy thật qua giao diện / action: cửa hàng kim cương, Hàng Khay (phim, karaoke, gym, trường, công an), Tết (+8 kim cương), Trung thu,
+  Oktoberfest, Weihnachtsmarkt, tuyết tháng 12, bí mật Đà Nẵng + thẻ, xe buýt R16 (lên xe → xuống Bảo tàng Chăm), xe buýt Sài Gòn,
+  Metro Bến Thành → Nhà hát → lên phố, 4 tiệm ở München + 2 ở Berlin (vào / ra), Minijob, Lieferfix (đăng ký, bật app, có đơn),
+  Bewerbung + 3 nghề, hộp thư (3 thư, thư Bürgeramt, Steuererklärung), nội thất (mua sofa + kệ, kéo thả). Không có lỗi trang.
+- Còn lại 2 cặp va chạm CŨ (không phải 1.53): một khối cạnh Sendlinger Tor lấn vào dãy nhà München 2,1 m; lan can cầu tàu
+  Landungsbrücken Hamburg chạm nhau 0,2 m.
+
+### Thử trên điện thoại
+- [ ] Sổ nhiệm vụ → tab Khám phá có 34 mục; đi tới Cầu Tình Yêu (Đà Nẵng), nhà thờ Đức Bà (Sài Gòn), Checkpoint Charlie (Berlin),
+  Landungsbrücken (Hamburg): thấy lấp lánh, tìm được, nhận kim cương.
+- [ ] TP.HCM: xuống ga Metro Bến Thành, lên tàu đi Ba Son, ra phố; thử xuống ở Nhà hát; xem "Ngắm cảnh" ga Bến Thành vẫn bấm được.
+- [ ] Đà Nẵng / Sài Gòn: đứng ở trạm xe buýt chờ xe, lên xe, xuống trạm khác.
+- [ ] Căn hộ riêng: laptop → Mua & xếp nội thất, mua sofa + thảm + cây, kéo đổi chỗ, xoay, cất kho, đặt lại; đi quanh phòng xem đồ 3D.
+- [ ] (Chế độ thử) chỉnh ngày sang 20/9, 6/10, 27/11, tháng 12, Tết: xem gian hàng, mua món, tham gia; ở Đức tháng 12 thấy tuyết rơi.
+- [ ] Ở Đức (sau Anmeldung): Bürgeramt → "Học nghề IT", Hbf → "Học nghề điện", khách sạn / Hofbräuhaus → "Học nghề bếp": viết Bewerbung, làm ca, xem thẻ trong tab Việc.
+- [ ] Ở Đức: hộp thư trong phòng WG — đọc thư Bürgeramt, trả lời GEZ, viết Kündigung (thử để trễ hạn), khai thuế; thuê căn hộ → đọc Mietvertrag.
+- [ ] Ở Đức: vào Bäckerei / Supermarkt / Apotheke / Döner / Späti ở cả 3 thành phố, ra phố đúng chỗ; trả chai Pfand ở máy trong siêu thị.
+- [ ] Hàng Khay: xem phim, karaoke, phòng tập, thư viện, chợ hoa.
+- [ ] Ở Đức: điện thoại → Việc → đăng ký Lieferfix, lên xe đạp cam, giao 2 đơn; thử bật khi đang đi ô tô (không nhận đơn).
+- [ ] Minijob ở tiệm bánh buổi sáng và ở kiosk buổi tối; bấm "Dịch", thử chọn sai.
+- [ ] Vào game → sau vài giây có thông báo quà đăng nhập; mở cửa hàng kim cương, xem chuỗi ngày.
+- [ ] Mua một món ở tủ đồ kim cương, mặc thử; mở khóa màu sơn ở showroom; mua bonsai / bể cá rồi về nhà xem.
+- [ ] Mua vé đi nhanh, đứng ở phố hoặc trong nhà → "Chọn nơi bay ngay" → bay.
+
 ## 1.52.0 — Tàu xe thật ở Berlin và Hamburg, máy chủ nhẹ hơn, thêm 103 xe và 1.488 món đồ
 
 ### Added (user: "Làm thêm đi U-Bahn, S-Bahn hay xe buýt thật ở Berlin và Hamburg. Tối ưu code để giảm tải server. Thêm càng nhiều phương tiện, quần áo được càng tốt")

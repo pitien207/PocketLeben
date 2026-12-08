@@ -71,6 +71,7 @@ export const BE_ROWS: Row[] = [
       L('bank', -28, 7, 'SPARBANK', 'Geldautomat 24h', '#2f8c7f', '#ffffff', { mod: 'nachkrieg', wall: '#dfe8ef', floors: 5 }),
       L('asia', -36, 7, 'ASIA-MARKT', 'Reis · Nudeln · Nước mắm · Phở', '#c8322b', '#ffe08a', { mod: 'altbau', wall: '#efe2c4' }),
       L('hotel', -46, 9, 'HOTEL AM TOR', 'Zimmer ab 39 €', '#6b4a8a', '#fff3c4', { mod: 'jugendstil', wall: '#e9d8ee', floors: 6 }),
+      L('apotheke', -68, 7, 'APOTHEKE', 'Nhà thuốc · Notdienst', '#ffffff', '#d4473b', { mod: 'altbau', wall: '#eef3ee' }),
       L('b-kino', -58, 8, 'KINO INTERNATIONAL', 'Heute: Berlinale-Filme', '#2a2440', '#ffd76a', { mod: 'nachkrieg', wall: '#cfd4da' }),
     ],
   },

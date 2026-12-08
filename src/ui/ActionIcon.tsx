@@ -362,6 +362,7 @@ const THREE_D: Partial<Record<ActionIconName, string>> = {
   sight: 'round-pushpin',
   bus: 'bus',
   metro: 'metro',
+  mail: 'page-with-curl',
 }
 
 /** 1.42: `flat` forces the old drawing (e.g. inside SVG layouts). */

@@ -14,8 +14,11 @@ import { BE_DOORS, BE_SPOTS } from './cities/berlinLayout'
 import { HH_DOORS, HH_SPOTS } from './cities/hamburgLayout'
 
 /** 1.51 spawns of a German city: the WG, the Bürgeramt, the hotel, the tram stop, the station. */
-function deSpawns(doors: Record<string, Door>, spots: { tram: { x: number; z: number }; hbf: { x: number; z: number } }): { default: SpawnPoint } & Record<string, SpawnPoint> {
-  return { default: doorSpawn(doors.wg), wg: doorSpawn(doors.wg), buergeramt: doorSpawn(doors.amt), hotel: doorSpawn(doors.hotel), tram: { x: spots.tram.x, z: spots.tram.z, yaw: spots.tram.z > 2 ? Math.PI : 0 }, hbf: { x: spots.hbf.x, z: spots.hbf.z + 0.5, yaw: 0 } }
+function deSpawns(doors: Record<string, Door>, spots: { tram: { x: number; z: number }; hbf: { x: number; z: number }; kiosk: { x: number; z: number } }, parkKiosk: { x: number; z: number }): { default: SpawnPoint } & Record<string, SpawnPoint> {
+  // 1.53 out of the German shop rooms (data/shopRooms.ts)
+  const shops: Record<string, SpawnPoint> = { 'shop-deBaeckerei': doorSpawn(doors.bakery), 'shop-deMarkt': doorSpawn(doors.market), 'shop-deDoener': { x: spots.kiosk.x, z: spots.kiosk.z, yaw: Math.PI }, 'shop-deSpaeti': { x: parkKiosk.x, z: parkKiosk.z + 1.7, yaw: 0 } }
+  if (doors.apotheke) shops['shop-deApotheke'] = doorSpawn(doors.apotheke)
+  return { ...shops, default: doorSpawn(doors.wg), wg: doorSpawn(doors.wg), buergeramt: doorSpawn(doors.amt), hotel: doorSpawn(doors.hotel), tram: { x: spots.tram.x, z: spots.tram.z, yaw: spots.tram.z > 2 ? Math.PI : 0 }, hbf: { x: spots.hbf.x, z: spots.hbf.z + 0.5, yaw: 0 } }
 }
 
 /** 1.50 spawns of a new city: in front of every door (shop-<id>, home, center, maiDoor, hotel), the xe ôm, the airport shuttle. */
@@ -77,7 +80,7 @@ const shopRoomScenes = Object.fromEntries(
       id,
       {
         id,
-        country: 'vn',
+        country: r.country ?? 'vn',
         indoor: true,
         name: r.name,
         plaque: { style: 'room', title: r.name, subtitle: r.subtitle },
@@ -120,8 +123,8 @@ export const SCENES: Record<SceneId, SceneInfo> = {
     indoor: false,
     name: { vi: 'Thành phố Đà Nẵng', en: 'Đà Nẵng' },
     plaque: { style: 'hanoi', title: { vi: 'ĐÀ NẴNG', en: 'ĐÀ NẴNG' }, subtitle: { vi: 'Q. Hải Châu · Thành phố những cây cầu', en: 'The city of bridges' } },
-    spawns: { default: doorSpawn(DN_DOORS.home), ...citySpawns(DN_DOORS, DN_SPOTS), cable: { x: -72, z: -50.5, yaw: 0 }, baNa: { x: -24, z: -190, yaw: 0 }, cauVang: { x: 0, z: deckZ(0), yaw: 0 }, myKhe: { x: 62.5, z: 6, yaw: -Math.PI / 2 }, linhUng: { x: 35, z: -76, yaw: 0 }, cauRong: { x: 20, z: 11.2, yaw: 0 }, choHan: { x: -36, z: -42.6, yaw: 0 }, nguHanh: { x: 34, z: 43, yaw: Math.PI } },
-    load: withModels(['nature', 'city', 'food', 'town', 'facade', 'street', 'towers', 'citybits', 'urban', 'vehicles', 'rail', 'farm', 'sights'], () => import('./cities/DaNang')),
+    spawns: { default: doorSpawn(DN_DOORS.home), ...transitSpawns('danang'), ...citySpawns(DN_DOORS, DN_SPOTS), cable: { x: -72, z: -50.5, yaw: 0 }, baNa: { x: -24, z: -190, yaw: 0 }, cauVang: { x: 0, z: deckZ(0), yaw: 0 }, myKhe: { x: 62.5, z: 6, yaw: -Math.PI / 2 }, linhUng: { x: 35, z: -76, yaw: 0 }, cauRong: { x: 20, z: 11.2, yaw: 0 }, choHan: { x: -36, z: -42.6, yaw: 0 }, nguHanh: { x: 34, z: 43, yaw: Math.PI } },
+    load: withModels(['nature', 'city', 'food', 'town', 'facade', 'street', 'towers', 'citybits', 'urban', 'vehicles', 'rail', 'farm', 'sights', 'bus'], () => import('./cities/DaNang')),
   },
   saigon: {
     id: 'saigon',
@@ -129,8 +132,8 @@ export const SCENES: Record<SceneId, SceneInfo> = {
     indoor: false,
     name: { vi: 'Thành phố Hồ Chí Minh', en: 'Hồ Chí Minh City' },
     plaque: { style: 'hanoi', title: { vi: 'TP. HỒ CHÍ MINH', en: 'HỒ CHÍ MINH CITY' }, subtitle: { vi: 'Quận 1 · Sài Gòn', en: 'District 1 · Sài Gòn' } },
-    spawns: { default: doorSpawn(SG_DOORS.home), ...citySpawns(SG_DOORS, SG_SPOTS), nguyenHue: { x: 3, z: 15, yaw: 0 }, benThanh: { x: -60, z: -9.4, yaw: 0 }, ducBa: { x: 3, z: -68, yaw: 0 }, dinh: { x: -52, z: -68, yaw: 0 }, benBachDang: { x: 0, z: 60, yaw: Math.PI }, buiVien: { x: -30, z: 33, yaw: 0 } },
-    load: withModels(['nature', 'city', 'food', 'town', 'facade', 'street', 'towers', 'citybits', 'urban', 'vehicles', 'sights'], () => import('./cities/SaiGon')),
+    spawns: { default: doorSpawn(SG_DOORS.home), ...transitSpawns('saigon'), ...citySpawns(SG_DOORS, SG_SPOTS), nguyenHue: { x: 3, z: 15, yaw: 0 }, benThanh: { x: -60, z: -9.4, yaw: 0 }, ducBa: { x: 3, z: -68, yaw: 0 }, dinh: { x: -52, z: -68, yaw: 0 }, benBachDang: { x: 0, z: 60, yaw: Math.PI }, buiVien: { x: -30, z: 33, yaw: 0 } },
+    load: withModels(['nature', 'city', 'food', 'town', 'facade', 'street', 'towers', 'citybits', 'urban', 'vehicles', 'sights', 'bus'], () => import('./cities/SaiGon')),
   },
   home: {
     id: 'home',
@@ -244,6 +247,12 @@ export const SCENES: Record<SceneId, SceneInfo> = {
       hbf: { x: -50, z: -1.5, yaw: 0 },
       garten: { x: 10, z: -114, yaw: 0 },
       isar: { x: 38, z: -40, yaw: 0 },
+      // 1.53 out of the German shop rooms
+      'shop-deBaeckerei': { x: 9.6, z: -2.6, yaw: 0 },
+      'shop-deMarkt': { x: 4.6, z: -2.6, yaw: 0 },
+      'shop-deApotheke': { x: -16.4, z: -2.6, yaw: 0 },
+      'shop-deDoener': { x: 9.2, z: 0.7, yaw: Math.PI },
+      'shop-deSpaeti': { x: 32, z: -9.3, yaw: 0 },
       ...transitSpawns('germany'),
     },
     // 1.45 the car models too (parked taxis are built once when the city mounts)
@@ -256,7 +265,7 @@ export const SCENES: Record<SceneId, SceneInfo> = {
     indoor: false,
     name: { vi: 'Berlin, nước Đức', en: 'Berlin, Germany', de: 'Berlin' },
     plaque: { style: 'german', title: { vi: 'Berlin', en: 'Berlin', de: 'Berlin' }, subtitle: { vi: 'Kastanienallee · thủ đô nước Đức', en: 'Kastanienallee · capital of Germany', de: 'Kastanienallee · Berlin-Mitte' } },
-    spawns: { ...transitSpawns('berlin'), ...deSpawns(BE_DOORS, BE_SPOTS), tor: { x: -50, z: -34, yaw: 0 }, reichstag: { x: -50, z: -58, yaw: 0 }, alex: { x: 52, z: -10.6, yaw: 0 }, dom: { x: 38, z: -39, yaw: 0 }, eastSide: { x: 48, z: 18.4, yaw: 0 }, gendarmen: { x: -52, z: 39, yaw: 0 }, zoo: { x: -12, z: 64, yaw: 0 }, park: { x: -50, z: 55, yaw: 0 }, museum: { x: 56, z: -78, yaw: 0 } },
+    spawns: { ...transitSpawns('berlin'), ...deSpawns(BE_DOORS, BE_SPOTS, { x: -41, z: 62 }), tor: { x: -50, z: -34, yaw: 0 }, reichstag: { x: -50, z: -58, yaw: 0 }, alex: { x: 52, z: -10.6, yaw: 0 }, dom: { x: 38, z: -39, yaw: 0 }, eastSide: { x: 48, z: 18.4, yaw: 0 }, gendarmen: { x: -52, z: 39, yaw: 0 }, zoo: { x: -12, z: 64, yaw: 0 }, park: { x: -50, z: 55, yaw: 0 }, museum: { x: 56, z: -78, yaw: 0 } },
     load: withModels(['nature', 'city', 'food', 'town', 'facade', 'street', 'towers', 'citybits', 'urban', 'vehicles', 'bus', 'rail', 'sights', 'bund'], () => import('./cities/Berlin').then((m) => import('./shared/carModels').then((c) => c.loadCarModels()).then(() => m, () => m))),
   },
   hamburg: {
@@ -265,7 +274,7 @@ export const SCENES: Record<SceneId, SceneInfo> = {
     indoor: false,
     name: { vi: 'Hamburg, nước Đức', en: 'Hamburg, Germany', de: 'Hamburg' },
     plaque: { style: 'german', title: { vi: 'Hamburg', en: 'Hamburg', de: 'Hamburg' }, subtitle: { vi: 'Lange Reihe · Hansestadt', en: 'Lange Reihe · Hanseatic city', de: 'Lange Reihe · Hansestadt' } },
-    spawns: { ...transitSpawns('hamburg'), ...deSpawns(HH_DOORS, HH_SPOTS), elphi: { x: 30, z: 58.6, yaw: 0 }, speicher: { x: 40.5, z: 20.8, yaw: 0 }, landung: { x: -33, z: 53.4, yaw: 0 }, reeperbahn: { x: -36, z: -29, yaw: 0 }, alster: { x: 12, z: -31, yaw: 0 }, rathaus: { x: 4, z: -6, yaw: 0 }, michel: { x: -48, z: 33, yaw: 0 }, dom: { x: -52, z: -68, yaw: 0 }, strand: { x: 60, z: 55, yaw: 0 }, park: { x: 60, z: -46, yaw: 0 }, pier: { x: -36, z: 63.8, yaw: Math.PI } },
+    spawns: { ...transitSpawns('hamburg'), ...deSpawns(HH_DOORS, HH_SPOTS, { x: 60, z: -57 }), elphi: { x: 30, z: 58.6, yaw: 0 }, speicher: { x: 40.5, z: 20.8, yaw: 0 }, landung: { x: -33, z: 53.4, yaw: 0 }, reeperbahn: { x: -36, z: -29, yaw: 0 }, alster: { x: 12, z: -31, yaw: 0 }, rathaus: { x: 4, z: -6, yaw: 0 }, michel: { x: -48, z: 33, yaw: 0 }, dom: { x: -52, z: -68, yaw: 0 }, strand: { x: 60, z: 55, yaw: 0 }, park: { x: 60, z: -46, yaw: 0 }, pier: { x: -36, z: 63.8, yaw: Math.PI } },
     load: withModels(['nature', 'city', 'food', 'town', 'facade', 'street', 'towers', 'citybits', 'urban', 'vehicles', 'bus', 'rail', 'sights', 'bund'], () => import('./cities/Hamburg').then((m) => import('./shared/carModels').then((c) => c.loadCarModels()).then(() => m, () => m))),
   },
   /** 1.48 a U-Bahn / S-Bahn platform (1.52 all three German cities): the same hall for every station, flag ubahn.at says which (data/transit.ts). */
@@ -275,6 +284,17 @@ export const SCENES: Record<SceneId, SceneInfo> = {
     indoor: true,
     name: { vi: 'Ga U-Bahn / S-Bahn', en: 'U-Bahn / S-Bahn station', de: 'U-Bahn / S-Bahn' },
     plaque: { style: 'german', title: { vi: 'Ga tàu', en: 'Station', de: 'Bahnhof' }, subtitle: { vi: 'U-Bahn · S-Bahn', en: 'U-Bahn · S-Bahn', de: 'U-Bahn · S-Bahn' } },
+    spawns: { default: U_SPAWNS.default, gleis1: U_SPAWNS.gleis1, gleis2: { ...U_SPAWNS.gleis2, yaw: Math.PI } },
+    cameraZoom: 0.95,
+    load: withModels(['nature', 'city', 'rail'], () => import('./UBahn')),
+  },
+  /** 1.53 the Metro TP.HCM platform: the same hall as the U-Bahn, Vietnamese signs, paid in đồng (country vn keeps the wallet). */
+  metro: {
+    id: 'metro',
+    country: 'vn',
+    indoor: true,
+    name: { vi: 'Ga Metro', en: 'Metro station' },
+    plaque: { style: 'room', title: { vi: 'Ga Metro', en: 'Metro station' }, subtitle: { vi: 'Tuyến số 1 · Bến Thành – Suối Tiên', en: 'Line 1 · Bến Thành – Suối Tiên' } },
     spawns: { default: U_SPAWNS.default, gleis1: U_SPAWNS.gleis1, gleis2: { ...U_SPAWNS.gleis2, yaw: Math.PI } },
     cameraZoom: 0.95,
     load: withModels(['nature', 'city', 'rail'], () => import('./UBahn')),
@@ -297,7 +317,7 @@ export const SCENES: Record<SceneId, SceneInfo> = {
     plaque: { style: 'room', title: { vi: 'Căn hộ WG', en: 'The WG', de: 'Die WG' }, subtitle: { vi: 'Lindenstraße 12, tầng 3', en: 'Lindenstraße 12, 3rd floor', de: 'Lindenstraße 12, 3. OG' }, alt: { if: { flag: 'de.ownFlat' }, title: { vi: 'Căn hộ của mình', en: 'My own flat', de: 'Meine Wohnung' }, subtitle: { vi: 'Lindenstraße 12, tầng 4', en: 'Lindenstraße 12, 4th floor', de: 'Lindenstraße 12, 4. OG' } } },
     spawns: { default: { x: 1.5, z: 2.4, yaw: 0 } },
     cameraZoom: 0.78,
-    load: withModels(['nature'], () => import('./WgRoom')),
+    load: withModels(['nature', 'interior'], () => import('./WgRoom')),
   },
   university: {
     id: 'university',

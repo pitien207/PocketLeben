@@ -10,10 +10,10 @@ import type { Condition } from './conditions'
  */
 
 /**
- * Switched off for now (1.10, the user's request): no discovery, no sparkles, no "Khám phá" tab,
- * and the side quests / achievements that need secrets are hidden. Set to true to bring it all back.
+ * Off from 1.10 (the user's request), back on in 1.53 with secrets for Đà Nẵng, Sài Gòn, Berlin and Hamburg.
+ * false = no discovery, no sparkles, no "Khám phá" tab, and the side quests / achievements that need secrets hidden.
  */
-export const SECRETS_ENABLED = false
+export const SECRETS_ENABLED = true
 /** Condition that holds only while secrets are on (for quests). */
 export const SECRETS_ON = { flag: SECRETS_ENABLED ? 'tut.done' : 'feature.secrets.off' } as const
 
@@ -25,6 +25,8 @@ export interface SecretReward {
   clothing?: string
   /** German XP (vocabulary practice). */
   german?: number
+  /** Diamonds (1.53); every secret gives at least 2. */
+  gems?: number
 }
 
 export interface SecretDef {
@@ -193,7 +195,7 @@ export const SECRETS: SecretDef[] = [
   {
     id: 'igel',
     scene: 'germany',
-    at: { x: 32.5, z: -11.2 },
+    at: { x: 34.3, z: -11.0 },
     radius: 1.4,
     icon: '🦔',
     name: L('Chú nhím trong bụi cây', 'The hedgehog in the bush', 'Der Igel im Gebüsch'),
@@ -303,6 +305,244 @@ export const SECRETS: SecretDef[] = [
       'A yellowed note from 1992: "I can’t do this…" and below, in another hand: "Yes you can. Step by step." Signed: K. Schulz. The professor was once like you!',
     ),
     reward: { mood: 12, german: 20 },
+  },
+
+  // --- 1.53 Đà Nẵng -------------------------------------------------------------------
+  {
+    id: 'khoaTinhYeu',
+    scene: 'danang',
+    at: { x: 15.2, z: -23 },
+    radius: 1.3,
+    icon: '🔒',
+    name: L('Ổ khóa không chìa', 'The lock without a key'),
+    hint: L('Giữa rừng ổ khóa trên Cầu Tình Yêu có một cái khác hẳn…', 'Among all the locks on the Love Bridge, one is different…'),
+    story: L(
+      'Một ổ khóa đồng cũ khắc hai chữ "Đợi anh – 1999". Kẹp bên dưới là mẩu giấy mới tinh: "Anh về rồi. 2024." Có những lời hứa mất 25 năm mới giữ được.',
+      'An old brass lock engraved "Waiting for you – 1999". Tucked under it, a brand-new note: "I’m back. 2024." Some promises take 25 years to keep.',
+    ),
+    reward: { gems: 3 },
+  },
+  {
+    id: 'binhMinhMyKhe',
+    scene: 'danang',
+    at: { x: 66, z: 9.5 },
+    radius: 2.2,
+    when: { hourBetween: [5, 7] },
+    icon: '🌅',
+    name: L('Bình minh Mỹ Khê', 'Sunrise at Mỹ Khê'),
+    hint: L('Người Đà Nẵng ra biển lúc trời còn chưa sáng. Thử dậy sớm một hôm xem.', 'Đà Nẵng goes to the beach before dawn. Try getting up early.'),
+    story: L(
+      'Mặt trời nhô lên từ biển, cả trăm người đã tắm xong. Một nhóm cô chú tập dưỡng sinh kéo bạn vào hàng: "Hít vô… thở ra… Con đi Đức hả? Bên đó lạnh, tập cho khỏe!"',
+      'The sun rises out of the sea and a hundred people have already swum. A group of seniors doing morning exercises pulls you into line: "Breathe in… breathe out… Going to Germany? It’s cold there, stay strong!"',
+    ),
+    reward: { gems: 3, money: 20_000 },
+  },
+  {
+    id: 'mucKho',
+    scene: 'danang',
+    at: { x: -31, z: -45.4 },
+    radius: 1.2,
+    icon: '🦑',
+    name: L('Gói mực của cô Sáu', 'Auntie Sáu’s dried squid'),
+    hint: L('Ở góc chợ Hàn có một sạp chỉ bán cho người sắp đi xa.', 'In a corner of Hàn Market, one stall only sells to people leaving for far away.'),
+    story: L(
+      'Cô Sáu nghe bạn sắp sang Đức thì gói ngay một bịch mực rim, buộc ba vòng dây thun: "Mang theo, nhớ nhà thì xé một miếng. Ở bển không có đâu con!" Cô không lấy tiền.',
+      'Auntie Sáu hears you are off to Germany and wraps a bag of sweet dried squid with three rubber bands: "Take it, chew a piece when you miss home. They don’t have this over there!" She won’t take money.',
+    ),
+    reward: { gems: 3 },
+  },
+  {
+    id: 'suongBaNa',
+    scene: 'danang',
+    at: { x: 5.5, z: -206.4 },
+    radius: 1.6,
+    when: { hourBetween: [6, 10] },
+    icon: '🌫️',
+    name: L('Cầu trên mây', 'A bridge in the clouds'),
+    hint: L('Buổi sáng trên đỉnh Bà Nà, mây đi qua cây cầu vàng…', 'Mornings on top of Bà Nà, clouds drift over the golden bridge…'),
+    story: L(
+      'Mây trôi ngang cầu, đôi bàn tay đá khổng lồ hiện ra rồi biến mất. Trong một phút cả cây cầu chỉ còn mình bạn, như đang đi trên trời. Không ai chụp được khoảnh khắc này — chỉ bạn nhớ.',
+      'Clouds roll across the bridge, the giant stone hands appear and vanish. For one minute the bridge is yours alone, as if walking on the sky. Nobody can photograph this — only you will remember.',
+    ),
+    reward: { gems: 5 },
+  },
+
+  // --- 1.53 Sài Gòn -------------------------------------------------------------------
+  {
+    id: 'veSo',
+    scene: 'saigon',
+    at: { x: 8, z: -66 },
+    radius: 1.3,
+    icon: '🎫',
+    name: L('Tờ vé số của bà Tư', 'Grandma Tư’s lottery ticket'),
+    hint: L('Gần nhà thờ Đức Bà có bà cụ bán vé số đã 40 năm.', 'Near the Notre-Dame Cathedral, an old lady has sold lottery tickets for 40 years.'),
+    story: L(
+      'Bà Tư dúi cho bạn một tờ vé số: "Bà cho, lấy hên đi xa." Chiều xổ — trúng giải an ủi! Bà cười móm mém: "Thấy chưa, Sài Gòn thương người đi xa lắm."',
+      'Grandma Tư presses a lottery ticket into your hand: "On me, for luck on the road." The draw comes in the afternoon — a consolation prize! She grins: "See? Sài Gòn loves people who leave."',
+    ),
+    reward: { gems: 3, money: 100_000 },
+  },
+  {
+    id: 'banhTrangTron',
+    scene: 'saigon',
+    at: { x: 57.5, z: -67.5 },
+    radius: 1.4,
+    when: { hourBetween: [15, 22] },
+    icon: '🥢',
+    name: L('Bịch bánh tráng trộn', 'A bag of bánh tráng trộn'),
+    hint: L('Chiều chiều quanh Hồ Con Rùa, sinh viên ngồi bệt ăn vặt…', 'In the afternoons round Turtle Lake, students sit on the kerb and snack…'),
+    story: L(
+      'Một nhóm sinh viên kéo bạn ngồi chung, chia bịch bánh tráng trộn: "Bạn học tiếng Đức hả? Dạy tụi mình câu gì đi!" Bạn dạy "Prost!", cả nhóm nâng ly trà tắc: "Prost!!"',
+      'A group of students pull you down to share a bag of rice-paper salad: "You learn German? Teach us something!" You teach "Prost!" and they all raise their kumquat tea: "Prost!!"',
+    ),
+    reward: { gems: 3, german: 10 },
+  },
+  {
+    id: 'ngheSiDuongPho',
+    scene: 'saigon',
+    at: { x: -4, z: 17 },
+    radius: 2.0,
+    when: { hourBetween: [19, 23] },
+    icon: '🎸',
+    name: L('Bài hát trên phố đi bộ', 'A song on the walking street'),
+    hint: L('Tối tối trên phố đi bộ Nguyễn Huệ có người hát rong.', 'In the evenings someone sings on Nguyễn Huệ walking street.'),
+    story: L(
+      'Anh nghệ sĩ đường phố đang hát "Sài Gòn đẹp lắm". Thấy bạn đứng nghe lâu, anh đổi sang một bài tiếng Đức anh học trên YouTube — sai gần hết lời, nhưng cả phố vỗ tay.',
+      'A street singer is playing "Sài Gòn đẹp lắm". Seeing you listen for a while, he switches to a German song he learnt on YouTube — almost every word wrong, but the whole street claps.',
+    ),
+    reward: { gems: 3 },
+  },
+  {
+    id: 'thuyenGiay',
+    scene: 'saigon',
+    at: { x: 3.2, z: 64 },
+    radius: 1.4,
+    icon: '⛵',
+    name: L('Chiếc thuyền giấy', 'The paper boat'),
+    hint: L('Ở bến Bạch Đằng, có ai đó thả gì xuống sông…', 'At Bạch Đằng wharf, someone drops something into the river…'),
+    story: L(
+      'Một bé gái gấp thuyền giấy thả xuống sông Sài Gòn, bên trong viết "Ba ơi về sớm". Ba bé làm ở nước ngoài. Bé gấp thêm một chiếc đưa bạn: "Cho bạn nè, để nhà bạn cũng nhớ bạn."',
+      'A little girl folds a paper boat and sets it on the Saigon river, inside: "Dad, come home soon". Her father works abroad. She folds one more for you: "For you, so your family remembers you too."',
+    ),
+    reward: { gems: 3 },
+  },
+
+  // --- 1.53 Berlin --------------------------------------------------------------------
+  {
+    id: 'ampelmann',
+    scene: 'berlin',
+    at: { x: -15.5, z: 26.6 },
+    radius: 1.2,
+    icon: '🚦',
+    name: L('Ampelmännchen', 'The little traffic-light man', 'Das Ampelmännchen'),
+    hint: L('Gần Checkpoint Charlie, người đèn giao thông đội mũ…', 'Near Checkpoint Charlie, the traffic-light man wears a hat…'),
+    story: L(
+      'Đèn đi bộ ở Đông Berlin có hình người đội mũ — "Ampelmännchen". Khi nước Đức thống nhất người ta suýt bỏ đi, dân Berlin phản đối nên giữ lại. Bà cụ chờ đèn cạnh bạn nói: "Có những thứ nhỏ mà là cả một thời."',
+      'East Berlin’s pedestrian lights show a little man in a hat — the "Ampelmännchen". After reunification they almost replaced him, Berliners protested and he stayed. The old lady waiting beside you says: "Some small things are a whole era."',
+    ),
+    reward: { gems: 3, german: 10 },
+  },
+  {
+    id: 'mauerStueck',
+    scene: 'berlin',
+    at: { x: 63, z: 17.6 },
+    radius: 1.3,
+    icon: '🧱',
+    name: L('Chữ Việt trên Bức tường', 'Vietnamese words on the Wall'),
+    hint: L('Đi tới cuối East Side Gallery, nhìn thật kỹ dưới chân tường.', 'Walk to the end of the East Side Gallery and look closely at the bottom of the wall.'),
+    story: L(
+      'Giữa hàng ngàn chữ ký, có một dòng sơn nhỏ: "Bố mẹ ơi, con tới Berlin rồi! – Hùng, 1988". Một người Việt khác từng đứng đúng chỗ này, xa nhà như bạn.',
+      'Among thousands of signatures, one small painted line: "Mum, Dad, I made it to Berlin! – Hùng, 1988". Another Vietnamese stood right here once, as far from home as you.',
+    ),
+    reward: { gems: 5 },
+  },
+  {
+    id: 'spaetiNacht',
+    scene: 'berlin',
+    at: { x: 53, z: -8.5 },
+    radius: 1.6,
+    when: { any: [{ hourBetween: [22, 24] }, { hourBetween: [0, 3] }] },
+    icon: '🌙',
+    name: L('Chú Hải ở Alex', 'Uncle Hải at Alex'),
+    hint: L('Đêm khuya ở Alexanderplatz, có tiếng nói tiếng Việt…', 'Late at night at Alexanderplatz, someone speaks Vietnamese…'),
+    story: L(
+      'Chú Hải mở Späti cạnh quảng trường từ năm 1995. Nghe bạn nói tiếng Việt, chú cho ngay chai nước: "Chú cũng đi như con. Mệt thì ghé đây, có mì gói, có nước mắm."',
+      'Uncle Hải has run the Späti by the square since 1995. Hearing you speak Vietnamese, he hands you a drink: "I came just like you. When you’re tired, drop by — there’s instant noodles and fish sauce."',
+    ),
+    reward: { gems: 3, money: 3 },
+  },
+  {
+    id: 'buddyBaer',
+    scene: 'berlin',
+    at: { x: -26.5, z: 64.4 },
+    radius: 1.3,
+    icon: '🐻',
+    name: L('Chú gấu Berlin', 'The Berlin bear', 'Der Buddy-Bär'),
+    hint: L('Gần cổng voi Sở thú có một chú gấu đứng giơ tay…', 'Near the Zoo’s elephant gate, a bear stands with its arms raised…'),
+    story: L(
+      'Một chú gấu nhựa sơn đầy hình vẽ — "Buddy Bär", biểu tượng Berlin. Chú gấu này vẽ hoa sen và nón lá, do một họa sĩ Việt tặng. Bạn chụp hình gửi về nhà ngay.',
+      'A plastic bear covered in paintings — a "Buddy Bär", Berlin’s symbol. This one has lotus flowers and a conical hat, a gift from a Vietnamese painter. You send a photo home right away.',
+    ),
+    reward: { gems: 3 },
+  },
+
+  // --- 1.53 Hamburg -------------------------------------------------------------------
+  {
+    id: 'moewe',
+    scene: 'hamburg',
+    at: { x: -29, z: 52.4 },
+    radius: 1.4,
+    icon: '🐦',
+    name: L('Tên trộm có cánh', 'The winged thief', 'Der Möwendieb'),
+    hint: L('Ở cầu tàu Landungsbrücken, coi chừng đồ ăn trên tay!', 'At the Landungsbrücken piers, watch the food in your hand!'),
+    story: L(
+      'Bạn vừa cắn một miếng Fischbrötchen thì "vụt!" — một con hải âu cướp mất nửa cái. Ông bán hàng cười lớn, đưa cái mới: "Willkommen in Hamburg! Lần sau giấu kỹ nghen."',
+      'You take one bite of a Fischbrötchen and — whoosh! — a gull steals half of it. The seller laughs and hands you a new one: "Willkommen in Hamburg! Hide it better next time."',
+    ),
+    reward: { gems: 3 },
+  },
+  {
+    id: 'hummel',
+    scene: 'hamburg',
+    at: { x: -2, z: -8.6 },
+    radius: 1.3,
+    icon: '💧',
+    name: L('Hummel, Hummel!', 'Hummel, Hummel!'),
+    hint: L('Ở Hamburg, hét "Hummel, Hummel!" thì người ta đáp gì? Hỏi quanh Tòa thị chính.', 'In Hamburg, if you shout "Hummel, Hummel!", what do people answer? Ask around City Hall.'),
+    story: L(
+      'Một ông già kể chuyện anh gánh nước Hummel ngày xưa bị trẻ con trêu "Hummel, Hummel!", anh cáu đáp "Mors, Mors!". Giờ đó là câu chào của dân Hamburg. Bạn thử hét — cả nhóm du khách đáp lại "Mors, Mors!"',
+      'An old man tells of Hummel the water carrier, teased by kids shouting "Hummel, Hummel!" — he snapped back "Mors, Mors!". Now it’s Hamburg’s greeting. You try it — a group of tourists answers "Mors, Mors!"',
+    ),
+    reward: { gems: 3, german: 15 },
+  },
+  {
+    id: 'fischmarktFrueh',
+    scene: 'hamburg',
+    at: { x: -63, z: 27.5 },
+    radius: 1.6,
+    when: { hourBetween: [5, 10] },
+    icon: '🐟',
+    name: L('Ông vua la hét chợ cá', 'The fish-market shouter'),
+    hint: L('Chợ cá chỉ họp sáng sớm. Đến sớm sẽ nghe một giọng to nhất Hamburg.', 'The fish market is only on early mornings. Come early and hear the loudest voice in Hamburg.'),
+    story: L(
+      '"Noch’n Aal dazu!" — ông bán lươn hét to tới mức tiếng vang qua sông. Ông ném thêm vào túi bạn một con cá trích nữa, rồi một con nữa: "Für Vietnam!" Túi nặng trĩu mà rẻ bèo.',
+      '"Noch\'n Aal dazu!" — the eel seller shouts so loud it echoes across the river. He tosses another herring into your bag, then one more: "Für Vietnam!" A heavy bag for next to nothing.',
+    ),
+    reward: { gems: 3, money: 2 },
+  },
+  {
+    id: 'elbMuschel',
+    scene: 'hamburg',
+    at: { x: 59.5, z: 55.6 },
+    radius: 1.4,
+    icon: '🐚',
+    name: L('Vỏ ốc trên bãi sông Elbe', 'A shell on the Elbe beach'),
+    hint: L('Bãi cát bên sông Elbe — tàu container đi qua, có gì đó lấp lánh dưới cát.', 'The sandy Elbe beach — container ships pass, something glints in the sand.'),
+    story: L(
+      'Một chiếc tàu container khổng lồ chạy qua, sóng đánh vào bờ để lại một vỏ ốc. Trên thân tàu ghi "HAIPHONG" — từ cảng Hải Phòng tới đây. Hàng hóa đi xa như bạn vậy.',
+      'A huge container ship passes, its wake leaves a shell on the shore. On its hull: "HAIPHONG" — all the way from Hải Phòng. Cargo travels as far as you do.',
+    ),
+    reward: { gems: 3 },
   },
 ]
 

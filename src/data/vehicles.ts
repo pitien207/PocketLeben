@@ -1,5 +1,5 @@
 import type { Localized } from '../i18n/localized'
-import { MORE_VEHICLES, PAINTS } from './vehiclesMore'
+import { MORE_VEHICLES, ALL_PAINTS } from './vehiclesMore'
 
 /**
  * 1.35 Showroom Xe Phố Cổ (Phố Tràng Tiền, next to the petrol station): bicycles, motorbikes and cars you can buy,
@@ -292,5 +292,5 @@ export const vehicleKey = (id: VehicleId, paint: number) => (paint > 0 ? `${id}#
 export function parseVehicleKey(key: unknown): { def: VehicleDef; color: string | null } | null {
   if (typeof key !== 'string') return null
   const [id, n] = key.split('#')
-  return isVehicleId(id) ? { def: VEHICLES[id], color: PAINTS[Number(n) - 1] ?? null } : null
+  return isVehicleId(id) ? { def: VEHICLES[id], color: ALL_PAINTS[Number(n) - 1] ?? null } : null
 }

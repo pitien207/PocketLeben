@@ -15,7 +15,12 @@ export type BusStopId =
   | 'boHo' | 'trangTien' | 'hangKhay' | 'hbf' | 'linden' | 'maxStr' | 'prinz'
   | 'beTorstr' | 'beFriedrich' | 'beAlex' | 'beEast'
   | 'hhDavid' | 'hhMichel' | 'hhRathaus' | 'hhSpeicher' | 'hhHbf'
-export type BusScene = 'vietnam' | DeScene
+  | 'dnRong' | 'dnCham' | 'dnHungVuong' | 'sgNguyenHue' | 'sgBenThanhBus' | 'sgBuiVien'
+export type BusScene = 'vietnam' | 'danang' | 'saigon' | DeScene
+/** 1.53 Vietnamese bus look (shelters, signs) for these scenes. */
+export const isVnBus = (scene: string) => scene === 'vietnam' || scene === 'danang' || scene === 'saigon'
+/** Where trains / U-Bahn routes run. */
+export type TransitScene = DeScene | 'saigon'
 
 export interface BusStop {
   id: BusStopId
@@ -66,6 +71,14 @@ export const BUS_STOPS: Record<BusStopId, BusStop> = {
   hhMichel: { id: 'hhMichel', scene: 'hamburg', name: { vi: 'Michel', en: 'Michaeliskirche', de: 'Michaeliskirche' }, x: -46.5, z: 13.9, face: -1, lane: { z: 10.4, dir: 1 } },
   hhRathaus: { id: 'hhRathaus', scene: 'hamburg', name: { vi: 'Rathausmarkt', en: 'Rathausmarkt', de: 'Rathausmarkt' }, x: 18, z: 0.2, face: 1, lane: { z: 3.6, dir: -1 } },
   hhSpeicher: { id: 'hhSpeicher', scene: 'hamburg', name: { vi: 'Speicherstadt', en: 'Speicherstadt', de: 'Speicherstadt' }, x: 43, z: 14, face: -1, lane: { z: 10.4, dir: 1 } },
+  // 1.53 Đà Nẵng: north pavement of the avenue (danangLayout AVE z −8…8, lane −6 westbound; buses come out of the underpass at x 40)
+  dnRong: { id: 'dnRong', scene: 'danang', name: { vi: 'Cầu Rồng', en: 'Dragon Bridge' }, x: 29, z: -9.6, face: 1, lane: { z: -6.0, dir: -1 } },
+  dnCham: { id: 'dnCham', scene: 'danang', name: { vi: 'Bảo tàng Chăm', en: 'Cham Museum' }, x: -40.5, z: -9.6, face: 1, lane: { z: -6.0, dir: -1 } },
+  dnHungVuong: { id: 'dnHungVuong', scene: 'danang', name: { vi: 'Hùng Vương', en: 'Hùng Vương' }, x: -62, z: -9.6, face: 1, lane: { z: -6.0, dir: -1 } },
+  // 1.53 Sài Gòn: north pavement of Lê Lợi (saigonLayout LE_LOI z −5.5…5.5, lane −3.85 westbound)
+  sgNguyenHue: { id: 'sgNguyenHue', scene: 'saigon', name: { vi: 'Nguyễn Huệ', en: 'Nguyễn Huệ' }, x: 24, z: -7.6, face: 1, lane: { z: -3.85, dir: -1 } },
+  sgBenThanhBus: { id: 'sgBenThanhBus', scene: 'saigon', name: { vi: 'Chợ Bến Thành', en: 'Bến Thành Market' }, x: -27, z: -7.6, face: 1, lane: { z: -3.85, dir: -1 } },
+  sgBuiVien: { id: 'sgBuiVien', scene: 'saigon', name: { vi: 'Phạm Ngũ Lão – Bùi Viện', en: 'Bùi Viện' }, x: -62, z: -7.6, face: 1, lane: { z: -3.85, dir: -1 } },
   hhHbf: { id: 'hhHbf', scene: 'hamburg', name: { vi: 'Hauptbahnhof', en: 'Hauptbahnhof', de: 'Hauptbahnhof' }, x: 54.5, z: 0.2, face: 1, lane: { z: 3.6, dir: -1 } },
 }
 
@@ -102,16 +115,36 @@ export const BUS_LINES: BusLine[] = [
     color: '#d4202a',
     stops: ['hhDavid', 'hhMichel', 'hhRathaus', 'hhSpeicher', 'hhHbf'],
   },
+  {
+    id: 'dnR16',
+    scene: 'danang',
+    number: 'R16',
+    towards: { vi: 'Cầu Rồng – Bảo tàng Chăm – Hùng Vương', en: 'Dragon Bridge – Cham Museum – Hùng Vương' },
+    color: '#0f8a5f',
+    stops: ['dnRong', 'dnCham', 'dnHungVuong'],
+  },
+  {
+    id: 'sg03',
+    scene: 'saigon',
+    number: '03',
+    towards: { vi: 'Nguyễn Huệ – Bến Thành – Bùi Viện', en: 'Nguyễn Huệ – Bến Thành – Bùi Viện' },
+    color: '#1f5fae',
+    stops: ['sgNguyenHue', 'sgBenThanhBus', 'sgBuiVien'],
+  },
 ]
 
 /** 1.49 where the buses come from / drive off to: the ends of the street in the fog (= the Traffic wrap of each city). */
-export const BUS_EDGE: Record<BusScene, number> = { vietnam: 48, germany: 82, berlin: 112, hamburg: 112 }
+export const BUS_EDGE: Record<BusScene, number> = { vietnam: 48, germany: 82, berlin: 112, hamburg: 112, danang: 112, saigon: 100 }
+/** 1.53 roads that do not run both ways to the fog: [min x, max x] where buses appear / vanish (Đà Nẵng: the underpass at x 40). */
+export const BUS_RANGE: Partial<Record<BusScene, [number, number]>> = { danang: [-112, 40] }
 
 export const busLineOf = (stop: BusStopId) => BUS_LINES.find((l) => l.stops.includes(stop))!
 export const busStopsIn = (scene: string) => Object.values(BUS_STOPS).filter((s) => s.scene === scene)
 /** 1.52 the transport company of each city: the name on the machines / passes and its colour. */
 export const TRANSIT_BRAND: Record<BusScene, { name: string; color: string }> = {
   vietnam: { name: 'Transerco', color: '#1f5fae' },
+  danang: { name: 'Buýt Đà Nẵng', color: '#0f8a5f' },
+  saigon: { name: 'Buýt Sài Gòn', color: '#1f5fae' },
   germany: { name: 'MVV', color: '#0065ae' },
   berlin: { name: 'BVG', color: '#c99a00' },
   hamburg: { name: 'HVV', color: '#c8102e' },
@@ -126,7 +159,7 @@ export const busSpawn = (s: BusStop) => ({ x: s.x - s.lane.dir * 2.9, z: s.z + s
 // --- U-Bahn / S-Bahn ---------------------------------------------------------------------------------------------------
 
 export type Gleis = 1 | 2
-export type URouteId = 'mucU' | 'beU5' | 'beU2' | 'beS' | 'hhU3' | 'hhU1' | 'hhS'
+export type URouteId = 'mucU' | 'beU5' | 'beU2' | 'beS' | 'hhU3' | 'hhU1' | 'hhS' | 'sgM1'
 /** One platform hall. The four München ids are older than 1.52 (saved in flag ubahn.at). */
 export type UStationId =
   | 'universitaet' | 'odeonsplatz' | 'marienplatz' | 'sendlingerTor'
@@ -136,6 +169,7 @@ export type UStationId =
   | 'hh3pauli' | 'hh3landung' | 'hh3baumwall' | 'hh3rathaus' | 'hh3hbf'
   | 'hh1stephan' | 'hh1jungfern' | 'hh1messberg' | 'hh1hbf'
   | 'hhsReeper' | 'hhsLandung' | 'hhsJungfern' | 'hhsHbf'
+  | 'sgBenThanh' | 'sgNhaHat' | 'sgBaSon'
 export interface TrainEnd {
   line: string
   to: string
@@ -143,8 +177,9 @@ export interface TrainEnd {
 
 export interface URoute {
   id: URouteId
-  scene: DeScene
-  kind: 'U' | 'S'
+  scene: TransitScene
+  /** 'M' = 1.53 Metro TP.HCM (Vietnamese signs, fare in đồng). */
+  kind: 'U' | 'S' | 'M'
   /** 'tunnel' = underground hall, 'glass' = the elevated S-Bahn / harbour stations: glass walls, daylight, steel arches. */
   hall: 'tunnel' | 'glass'
   /** Platforms in the order trains of Gleis 1 pass them. */
@@ -207,6 +242,14 @@ export const U_ROUTES: Record<URouteId, URoute> = {
     colors: { U1: '#1c6ab3' },
     train: { body: '#e4e7ea', stripe: '#d4202a' },
   },
+  sgM1: {
+    id: 'sgM1', scene: 'saigon', kind: 'M', hall: 'tunnel',
+    stations: ['sgBenThanh', 'sgNhaHat', 'sgBaSon'],
+    beyond: { 1: ['Văn Thánh', 'Tân Cảng', 'Thảo Điền', 'An Phú', 'Suối Tiên'], 2: [] },
+    ends: { 1: [{ line: 'M1', to: 'Suối Tiên' }], 2: [{ line: 'M1', to: 'Bến Thành' }] },
+    colors: { M1: '#d7262f' },
+    train: { body: '#f2f4f6', stripe: '#1f5fae' },
+  },
   hhS: {
     id: 'hhS', scene: 'hamburg', kind: 'S', hall: 'tunnel',
     stations: ['hhsReeper', 'hhsLandung', 'hhsJungfern', 'hhsHbf'],
@@ -266,20 +309,26 @@ const STATION_LIST: UStation[] = [
   st('hhsLandung', 'hhS', 'hhLandung', 'Landungsbrücken', 'Hafen · Alter Elbtunnel', '#3f7f95'),
   st('hhsJungfern', 'hhS', 'hhJungfern', 'Jungfernstieg', 'Binnenalster · Alsterarkaden', '#6aa6bb'),
   st('hhsHbf', 'hhS', 'hhHbfU', 'Hauptbahnhof', 'Hauptbahnhof · Chilehaus', '#8f9aa5'),
+  // 1.53 Metro số 1 TP.HCM (the three underground stations of the real line)
+  st('sgBenThanh', 'sgM1', 'sgBenThanh', 'Bến Thành', 'Chợ Bến Thành · Lê Lợi', '#d9c27a'),
+  st('sgNhaHat', 'sgM1', 'sgNhaHat', 'Nhà hát Thành phố', 'Nhà hát · Đồng Khởi', '#c98a7a'),
+  st('sgBaSon', 'sgM1', 'sgBaSon', 'Ba Son', 'Tôn Đức Thắng · Bến Bạch Đằng', '#7aa6c9'),
 ]
 export const U_STATIONS = Object.fromEntries(STATION_LIST.map((q) => [q.id, q])) as Record<UStationId, UStation>
 
 /** An entrance in the street: centre of the stairwell, and the side you walk in from (+1 = +z). */
 export interface UPlace {
   id: string
-  scene: DeScene
+  scene: TransitScene
+  /** 1.53 the entrance is built by the city scene itself (only the spot comes from UBahnEntrances). */
+  drawn?: boolean
   name: string
   street: { x: number; z: number; open: 1 | -1 }
   stations: UStationId[]
 }
-const pl = (id: string, scene: DeScene, x: number, z: number, open: 1 | -1): UPlace => {
+const pl = (id: string, scene: TransitScene, x: number, z: number, open: 1 | -1, drawn = false): UPlace => {
   const list = STATION_LIST.filter((q) => q.place === id)
-  return { id, scene, name: list[0].name, street: { x, z, open }, stations: list.map((q) => q.id) }
+  return { id, scene, name: list[0].name, street: { x, z, open }, stations: list.map((q) => q.id), drawn }
 }
 export const U_PLACES: UPlace[] = [
   // mucLayout.ts: LUDWIG x −52…−34 (Ludwigstraße), ODEONSPLATZ, MARIENPLATZ, Sendlinger Straße just north of the gate
@@ -307,6 +356,11 @@ export const U_PLACES: UPlace[] = [
   pl('hhJungfern', 'hamburg', -16, -31, 1),
   pl('hhMessberg', 'hamburg', 34, 15, 1),
   pl('hhReeper', 'hamburg', -53, -26, -1),
+  // 1.53 Sài Gòn: Bến Thành = the glass canopy of saigonSights (METRO −44.6, −9.6; steps down toward −z), Nhà hát = between the
+  // Lê Lợi row r5e (x ≤ 50) and Bitexco (x ≥ 57), Ba Son = the pavement north of Tôn Đức Thắng in front of row r6e
+  pl('sgBenThanh', 'saigon', -44.6, -9.6, 1, true),
+  pl('sgNhaHat', 'saigon', 53.5, 13.5, -1),
+  pl('sgBaSon', 'saigon', 35, 35.5, 1),
 ]
 export const uPlace = (id: string) => U_PLACES.find((p) => p.id === id)
 export const uPlacesIn = (scene: string) => U_PLACES.filter((p) => p.scene === scene)
@@ -328,3 +382,10 @@ export function uStationsAhead(from: UStationId, g: Gleis): UStationId[] {
 export const uSpawnKey = (place: string) => `u-${place}`
 /** Where you come up in the street: beside the stairwell, on its open side. */
 export const uStreetSpawn = (p: UPlace) => ({ x: p.street.x, z: p.street.z + p.street.open * 3.4, yaw: 0 })
+
+/** 1.53 words on the platform signs: German, or Vietnamese for the Metro TP.HCM. */
+export function routeWords(r: URoute) {
+  return r.kind === 'M'
+    ? { gleis: 'Sân ga', exit: 'Lối ra', next: 'chuyến sau', now: 'đang vào ga', change: 'Đổi tuyến', kind: 'Metro', min: 'phút' }
+    : { gleis: 'Gleis', exit: 'Ausgang', next: 'danach', now: 'sofort', change: 'Umsteigen', kind: `${r.kind}-Bahn`, min: 'min' }
+}

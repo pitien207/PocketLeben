@@ -1,10 +1,15 @@
 import { memo, useMemo } from 'react'
+import { CuboidCollider, RigidBody } from '@react-three/rapier'
+import { furnitureById } from '../../../data/furniture'
 import { NPCS } from '../../../data/npcs'
 import { useFlags } from '../../../store/flagsStore'
 import { ActionSpot, type SpotAction } from '../../components/ActionSpot'
 import { NPC } from '../../components/npc/NPC'
 import { PALETTE as P } from '../shared/palette'
 import { place, plantShapes } from '../shared/props'
+import { modelShapes, modelSize } from '../shared/models'
+import { PROP_GROUPS } from '../../systems/collisionGroups'
+import { flatItems, halfOf } from '../../systems/flatDecor'
 import { Room } from '../shared/Room'
 import { Shapes, type ShapeItem } from '../shared/Shapes'
 import { SignBoard } from '../shared/SignBoard'
@@ -54,6 +59,13 @@ function furniture(): ShapeItem[] {
   s.push({ cyl: [0.12, 0.1, 0.12, 10], at: [2.6, 0.85, -0.1], color: '#7fb8e8' })
   s.push({ box: [0.4, 0.06, 0.3], at: [2.1, 0.8, -0.3], color: '#f2b45c' })
   s.push(place(plantShapes(P.leafDark, '#c49a6c'), [-0.4, 0, -3.1], 0, 1.1))
+  // 1.53 sideboard by the door with the letter tray (spot wg-post)
+  s.push({ box: [0.8, 0.78, 0.36], at: [2.6, 0.39, 3.27], color: P.wood })
+  s.push({ box: [0.82, 0.04, 0.38], at: [2.6, 0.8, 3.27], color: P.woodDark })
+  s.push({ box: [0.36, 0.06, 0.26], at: [2.45, 0.85, 3.27], color: '#c49a6c' })
+  s.push({ box: [0.3, 0.012, 0.21], at: [2.45, 0.89, 3.27], rot: [0, 0.12, 0], color: '#fff6e3' })
+  s.push({ box: [0.28, 0.012, 0.2], at: [2.46, 0.9, 3.26], rot: [0, -0.1, 0], color: '#f3e6a8' })
+  s.push({ box: [0.22, 0.012, 0.12], at: [2.86, 0.83, 3.27], color: '#d4473b' })
   return s
 }
 
@@ -82,17 +94,53 @@ const ROOM_ACTIONS: SpotAction[] = [
   { id: 'insurance', labelKey: 'action.insurance', icon: 'laptop', action: 'de.insurance', primary: true, if: { all: [{ flag: 'de.wg' }, { noFlag: 'de.insurance' }] } },
   { id: 'callHome', labelKey: 'action.callHome', icon: 'talk', action: 'de.callHome', if: { flag: 'de.wg' } },
   { id: 'study', labelKey: 'action.selfStudy', icon: 'book', action: 'german.selfStudy', if: { flag: 'de.wg' } },
+  { id: 'furnish', labelKey: 'action.furnish', icon: 'shop', action: 'flat.decor', if: { flag: 'de.ownFlat' } },
   { id: 'trip', labelKey: 'action.bookTrip', icon: 'passport', action: 'trip.book', if: { all: [{ flag: 'job.fulltime' }, { noFlag: 'trip.away' }] } },
   { id: 'ending', labelKey: 'action.replayEnding', icon: 'start', action: 'story.ending', if: { flag: 'story.done' } },
 ]
 const BED: SpotAction[] = [{ id: 'sleep', labelKey: 'action.sleep', icon: 'sleep', action: 'de.sleep', primary: true, if: { flag: 'de.wg' } }]
+const POST: SpotAction[] = [{ id: 'post', labelKey: 'action.post', icon: 'mail', action: 'post.open', primary: true, if: { flag: 'de.wg' } }]
 const EXIT: SpotAction[] = [{ id: 'exit', labelKey: 'action.exit', icon: 'door', action: 'de.leaveWg', primary: true }]
+
+/** 1.53 furniture you bought for your own flat (flag flat.items, systems/flatDecor.ts): one mesh + colliders. */
+const FlatFurniture = memo(function FlatFurniture({ json }: { json: string }) {
+  const placed = useMemo(() => flatItems().filter((i) => i.p), [json])
+  const shapes = useMemo(() => {
+    const s: ShapeItem[] = []
+    for (const it of placed) {
+      const f = furnitureById(it.id)!
+      const size = modelSize(f.model)
+      const k = size[0] > 0 && size[2] > 0 ? Math.min(f.w / size[0], f.d / size[2]) : 1
+      const model = modelShapes(f.model, { scale: k })
+      const rot = (it.r * Math.PI) / 2
+      if (model) s.push(place(model, [it.x, f.flat ? 0.012 : 0, it.z], rot))
+      else s.push({ box: [f.w, f.h, f.d], at: [it.x, f.h / 2, it.z], rot: [0, rot, 0], color: f.color })
+    }
+    return s
+  }, [placed])
+  if (!placed.length) return null
+  return (
+    <>
+      <Shapes shapes={shapes} />
+      <RigidBody key={json} type="fixed" colliders={false}>
+        {placed
+          .filter((it) => !furnitureById(it.id)!.flat)
+          .map((it, k) => {
+            const [hx, hz] = halfOf(it)
+            const h = furnitureById(it.id)!.h
+            return <CuboidCollider key={k} args={[hx, h / 2, hz]} position={[it.x, h / 2, it.z]} collisionGroups={PROP_GROUPS} />
+          })}
+      </RigidBody>
+    </>
+  )
+})
 
 const WgRoom = memo(function WgRoom() {
   const shapes = useMemo(furniture, [])
   const decor = useMemo(ownFlatDecor, [])
   const isHome = useFlags((s) => !!s.flags['de.wg'])
   const ownFlat = useFlags((s) => !!s.flags['de.ownFlat'])
+  const furnitureJson = useFlags((s) => (typeof s.flags['flat.items'] === 'string' ? (s.flags['flat.items'] as string) : ''))
   return (
     <>
       <Room
@@ -101,10 +149,13 @@ const WgRoom = memo(function WgRoom() {
         style={STYLE}
         windows={[-2.6, 1.0]}
         furniture={shapes}
-        blockers={[[-3.6, -2.3, 0.6, 1.0], [-1.6, -3.15, 0.75, 0.3], [-4.0, 0.2, 0.5, 0.3], [2.9, -3.1, 1.3, 0.35], [4.2, -2.2, 0.35, 0.35], [2.4, -0.2, 0.7, 0.45]]}
+        blockers={[[-3.6, -2.3, 0.6, 1.0], [-1.6, -3.15, 0.75, 0.3], [-4.0, 0.2, 0.5, 0.3], [2.9, -3.1, 1.3, 0.35], [4.2, -2.2, 0.35, 0.35], [2.4, -0.2, 0.7, 0.45], [2.6, 3.27, 0.42, 0.2]]}
       />
       {ownFlat ? (
-        <Shapes shapes={decor} />
+        <>
+          <Shapes shapes={decor} />
+          <FlatFurniture json={furnitureJson} />
+        </>
       ) : (
         <>
           <SignBoard options={PUTZPLAN} width={0.8} position={[1.2, 1.65, -3.48]} flat />
@@ -115,6 +166,7 @@ const WgRoom = memo(function WgRoom() {
       {isHome && (
         <>
           <ActionSpot id="wg-laptop" nameKey="interact.laptop" zone={{ x: -1.6, z: -2.4, halfX: 0.9, halfZ: 0.8 }} actions={ROOM_ACTIONS} />
+          <ActionSpot id="wg-post" nameKey="interact.post" zone={{ x: 2.6, z: 2.75, halfX: 0.6, halfZ: 0.45 }} actions={POST} />
           <ActionSpot id="wg-bed" nameKey="interact.bed" zone={{ x: -3.6, z: -0.9, halfX: 0.9, halfZ: 0.6 }} actions={BED} />
         </>
       )}

@@ -159,7 +159,10 @@ function Wallets() {
     <div className="pointer-events-auto flex shrink-0 items-center gap-1.5">
       <Wallet id="vnd" label="Việt Nam đồng" value={vnd} text={whole(vnd)} icon={<DongIcon />} />
       <Wallet id="eur" label="Euro" value={eur} text={euros(eur)} decimals={Number.isInteger(eur) ? 0 : 2} icon={<Icon3d name="euro-banknote" className="h-full w-full" />} />
-      <Wallet id="gem" label="Kim cương" value={gems} text={whole(gems)} icon={<Icon3d name="gem-stone" className="h-full w-full" />} />
+      {/* 1.53 tap the diamonds: the diamond shop */}
+      <button type="button" aria-label="Cửa hàng kim cương" data-testid="gem-shop-btn" onClick={() => useUI.getState().openPanel({ type: 'gems' })} className="rounded-full active:scale-95">
+        <Wallet id="gem" label="Kim cương" value={gems} text={whole(gems)} icon={<Icon3d name="gem-stone" className="h-full w-full" />} />
+      </button>
     </div>
   )
 }

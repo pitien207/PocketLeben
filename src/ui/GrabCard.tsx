@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react'
 import { CONFIG } from '../data/config'
-import { acceptOffer, cancelOrder, GRAB_PEOPLE, grabClock, grabOffline, grabRating, skipOffer, useGrab, type GrabKind, type GrabOffer } from '../game/systems/grab'
+import { appMoney, appName, acceptOffer, cancelOrder, GRAB_PEOPLE, grabClock, grabOffline, grabRating, skipOffer, useGrab, type GrabKind, type GrabOffer } from '../game/systems/grab'
 import { playerState } from '../game/systems/playerState'
 import { useRide } from '../game/systems/vehicles'
-import { formatMoney } from '../i18n/format'
 import { useDialogue } from '../store/dialogueStore'
 import { useUI } from '../store/uiStore'
 import { Icon3d } from './Icon3d'
@@ -15,7 +14,8 @@ import { Icon3d } from './Icon3d'
  */
 
 const GREEN = '#00b14f'
-const vnd = (n: number) => formatMoney(n, 'VND')
+/** 1.53 đồng for Grab, euro for Lieferfix (the same card). */
+const vnd = (n: number) => appMoney(n)
 const ICON: Record<GrabKind, string> = { ride: 'motor-scooter', food: 'takeout-box', parcel: 'package' }
 const KIND: Record<GrabKind, string> = { ride: 'Chở khách', food: 'Giao đồ ăn', parcel: 'Giao hàng' }
 const clock = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`
@@ -91,8 +91,8 @@ export function GrabCard() {
   return (
     <div className="pointer-events-auto flex w-full max-w-[min(17.5rem,100%)] flex-col gap-1" data-testid="grab-card">
       <div className="hud-slim flex items-center gap-1.5 py-0.5 pr-1 pl-1.5">
-        <span className="rounded px-1.5 py-px text-[10px] font-black tracking-wide text-white" style={{ background: GREEN }}>
-          GRAB
+        <span className="rounded px-1.5 py-px text-[10px] font-black tracking-wide text-white uppercase" style={{ background: appName() === 'Grab' ? GREEN : '#ff7a1a' }}>
+          {appName()}
         </span>
         <span className="min-w-0 flex-1 truncate text-[10.5px] font-extrabold text-ink/80 tabular-nums">
           {grabRating().toFixed(1).replace('.', ',')}★ · {s.shiftDone} cuốc · {vnd(s.shiftEarned)}

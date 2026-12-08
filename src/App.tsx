@@ -35,6 +35,9 @@ import { LoadingScreen } from './ui/LoadingScreen'
 import { SettingsPanel } from './ui/SettingsPanel'
 import { ShopPanel } from './ui/ShopPanel'
 import { GoldPanel } from './ui/GoldPanel'
+import { GemShop } from './ui/GemShop'
+import { PostPanel } from './ui/PostPanel'
+import { FlatDecorPanel } from './ui/FlatDecorPanel'
 import { BoardingPassPanel, FlightBoardPanel } from './ui/BoardingPass'
 import { TestPanel } from './ui/TestTools'
 import { PickleInvites, PickleLobby } from './ui/PickleLobby'
@@ -89,6 +92,9 @@ export default function App() {
         <CareResults />
         <ShopPanel />
         <GoldPanel />
+        <GemShop />
+        <PostPanel />
+        <FlatDecorPanel />
         <BoardingPassPanel />
         <FlightBoardPanel />
         <TestPanel />

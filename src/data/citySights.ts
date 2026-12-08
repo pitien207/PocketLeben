@@ -55,7 +55,7 @@ export const SIGHTS: Record<SightCity, CitySight[]> = {
     S('chuaBa', 'Chùa Bà Thiên Hậu', 'Thiên Hậu Temple', 54, 38.4, 3, 1.2, 'Ngôi chùa của người Hoa Chợ Lớn (1760), mái gốm tượng người nhỏ xíu. Vòng nhang khổng lồ treo cháy cả tháng.', { label: 'action.prayHere', icon: 'comfort', id: 'city.pray', arg: 'chuaBa' }),
     S('chungCuCafe', 'Chung cư cà phê 42', 'Café Apartments', 8, 28, 1.6, 4, 'Khu chung cư cũ mà mỗi căn hộ là một quán cà phê. Đi thang máy mất 3.000đ, vào quán uống nước được trả lại.'),
     S('tranHungDao', 'Tượng Trần Hưng Đạo', 'Trần Hưng Đạo statue', 24, 58.4, 3, 1.2, 'Đức Thánh Trần chỉ tay xuống sông — tượng đài quen thuộc của Hải quân bên bến Bạch Đằng.'),
-    S('metro', 'Ga Metro Bến Thành', 'Bến Thành metro station', -44.6, -6.6, 1.6, 1.0, 'Tuyến Metro số 1 Bến Thành – Suối Tiên, chạy từ tháng 12/2024. Ga ngầm có giếng trời hình hoa sen.'),
+    S('metro', 'Ga Metro Bến Thành', 'Bến Thành metro station', -41.6, -8.4, 1.0, 1.1, 'Tuyến Metro số 1 Bến Thành – Suối Tiên, chạy từ tháng 12/2024. Ga ngầm có giếng trời hình hoa sen.'),
   ],
   berlin: [
     S('tor', 'Cổng Brandenburg', 'Brandenburg Gate', -50, -38, 5, 1.4, 'Cổng thành 1791 với cỗ xe bốn ngựa trên nóc. Suốt thời Bức tường cổng nằm giữa vùng cấm; đêm 9/11/1989 người hai miền ôm nhau ở đây.'),

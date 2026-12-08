@@ -10,11 +10,14 @@ import { SCENES } from '../scenes/registry'
 import { playSfx } from './audio'
 import { bumpFlag, check, getFlag, setFlag } from './conditions'
 import { playerState } from './playerState'
+import { earnGems } from './gems'
 import { giftClothing } from './wardrobe'
 
 /** Exploration (data/secrets.ts): walk close to a hidden thing to find it. */
 
 export const secretFound = (id: string) => !!getFlag(`secret.${id}`)
+/** Diamonds a secret gives (1.53): its own number or 2. */
+export const secretGems = (s: SecretDef) => s.reward.gems ?? 2
 export const secretsFound = () => SECRETS.filter((s) => secretFound(s.id)).length
 
 /** Secrets that could be found here and now (for the sparkles). */
@@ -41,6 +44,7 @@ export function discoverSecret(id: string) {
   if (r.energy) p.restoreEnergy(r.energy)
   if (r.german) p.addGermanXp(r.german)
   if (r.clothing) giftClothing(r.clothing)
+  earnGems(secretGems(s), localize(s.name, currentLanguage()))
   playSfx('success')
   // All of them: the golden hoodie.
   if (secretsFound() === SECRETS.length && giftClothing('giftHoodie')) setFlag('secret.all', true)

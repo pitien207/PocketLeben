@@ -336,6 +336,19 @@ export const QUESTS: QuestDef[] = [
     ],
   },
   {
+    // 1.53 optional Ausbildungen (data/trades.ts, systems/trades.ts)
+    id: 'ausbildungPlus',
+    chapter: 4,
+    title: L('Học thêm một nghề', 'Learn another trade'),
+    after: 'arrival',
+    side: true,
+    steps: [
+      step('ap.apply', 'Nộp đơn học nghề: bếp (khách sạn / Hofbräuhaus), điện (ga Hbf) hoặc IT (Bürgeramt)', 'Apply for an apprenticeship: cook, electrician or IT', { flag: 'trade.enrolled' }),
+      step('ap.shifts', 'Làm 8 ca học nghề đạt yêu cầu', 'Work 8 good apprenticeship shifts', { flag: 'trade.shifts', atLeast: 8 }),
+      step('ap.exam', 'Thi đậu Gesellenprüfung / IHK-Prüfung', 'Pass the final exam', { flag: 'trade.geselle' }),
+    ],
+  },
+  {
     id: 'berlin',
     chapter: 4,
     title: L('Khám phá Berlin', 'Exploring Berlin'),

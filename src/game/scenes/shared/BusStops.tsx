@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { CuboidCollider, RigidBody, type RapierRigidBody } from '@react-three/rapier'
 import type { Group } from 'three'
 import { CONFIG } from '../../../data/config'
-import { BUS_EDGE, BUS_STOPS, busLineOf, busStopsIn, TRANSIT_BRAND, type BusLine, type BusScene, type BusStop, type BusStopId } from '../../../data/transit'
+import { BUS_EDGE, BUS_RANGE, BUS_STOPS, busLineOf, busStopsIn, isVnBus, TRANSIT_BRAND, type BusLine, type BusScene, type BusStop, type BusStopId } from '../../../data/transit'
 import { ActionSpot, type SpotAction } from '../../components/ActionSpot'
 import { PROP_GROUPS } from '../../systems/collisionGroups'
 import { clearOccupant, gapAhead, setOccupant } from '../../systems/laneTraffic'
@@ -32,7 +32,7 @@ const DE = { frame: '#69737f', glass: '#d7e6ee', sign: '#1f8a4c', bay: '#f2c230'
 
 /** Paint of the city bus per line: body, roof / front band, accents (the original Montreal colours → ours). */
 function busPaint(line: BusLine): Record<string, string> {
-  const vn = line.scene === 'vietnam'
+  const vn = isVnBus(line.scene)
   const body = line.color
   const light = vn ? '#f5ecd2' : '#f6f7f8'
   const accent = vn ? '#f2c230' : '#f6f7f8'
@@ -48,7 +48,7 @@ function busPaint(line: BusLine): Record<string, string> {
 }
 
 function shelterShapes(stops: BusStop[], scene: BusScene): { s: ShapeItem[]; glow: ShapeItem[] } {
-  const c = scene === 'vietnam' ? VN : DE
+  const c = isVnBus(scene) ? VN : DE
   const brand = TRANSIT_BRAND[scene]
   const s: ShapeItem[] = []
   const glow: ShapeItem[] = []
@@ -70,7 +70,7 @@ function shelterShapes(stops: BusStop[], scene: BusScene): { s: ShapeItem[]; glo
     const bx = st.x + st.lane.dir * 1.5
     const kerbZ = st.lane.z - st.face * 1.15
     const len = 13
-    if (scene === 'vietnam') {
+    if (isVnBus(scene)) {
       s.push({ box: [len, 0.012, 0.14], at: [bx, 0.013, kerbZ], color: c.bay })
       s.push({ box: [len, 0.012, 0.14], at: [bx, 0.013, st.lane.z + st.face * 1.1], color: c.bay })
       for (const e of [-1, 1]) s.push({ box: [0.14, 0.012, 2.25], at: [bx + (e * len) / 2, 0.013, st.lane.z], color: c.bay })
@@ -82,7 +82,7 @@ function shelterShapes(stops: BusStop[], scene: BusScene): { s: ShapeItem[]; glo
     }
     // a little lamp under the roof (lit at night)
     glow.push({ box: [2.4, 0.04, 0.12], at: [st.x, 2.36, st.z - st.face * 0.2], color: '#fff2cc' })
-    if (scene !== 'vietnam') {
+    if (!isVnBus(scene)) {
       const m = machineAt(st)
       const p = ticketMachineShapes(m.x, m.z, m.rotY, brand)
       s.push(...p.s)
@@ -94,7 +94,7 @@ function shelterShapes(stops: BusStop[], scene: BusScene): { s: ShapeItem[]; glo
 
 function stopSignDraw(st: BusStop, line: BusLine, scene: BusScene) {
   return (ctx: CanvasRenderingContext2D, W: number, H: number) => {
-    if (scene !== 'vietnam') {
+    if (!isVnBus(scene)) {
       // the German stop sign: green H on a yellow disc, the stop name and the line under it
       ctx.fillStyle = '#ffffff'
       ctx.fillRect(0, 0, W, H)
@@ -164,7 +164,7 @@ function stopSignDraw(st: BusStop, line: BusLine, scene: BusScene) {
 /** Timetable on the shelter's back wall: the line's stops with this one marked. */
 function timetableDraw(st: BusStop, line: BusLine, scene: BusScene) {
   return (ctx: CanvasRenderingContext2D, W: number, H: number) => {
-    const de = scene !== 'vietnam'
+    const de = !isVnBus(scene)
     ctx.fillStyle = '#fbfbf7'
     ctx.fillRect(0, 0, W, H)
     ctx.fillStyle = line.color
@@ -204,7 +204,7 @@ function timetableDraw(st: BusStop, line: BusLine, scene: BusScene) {
 }
 
 function busLabels(line: BusLine): Label[] {
-  const vn = line.scene === 'vietnam'
+  const vn = isVnBus(line.scene)
   const last = BUS_STOPS[line.stops[line.stops.length - 1]].name
   const text = `${line.number}  ${vn ? last.vi : (last.de ?? last.en)}`
   const draw = (ctx: CanvasRenderingContext2D, W: number, H: number) => {
@@ -244,7 +244,9 @@ function StopBus({ stop }: { stop: BusStop }) {
   // 1.49 buses come in from the end of the street (in the fog) and drive off to the other end — before, each one
   // appeared 70 m up the road, which could be right at the previous stop (München: the Hbf bus popped up at Lindenstraße)
   const edge = BUS_EDGE[stop.scene]
-  const startX = -dir * edge
+  // 1.53 one-sided roads (Đà Nẵng: buses come out of the underpass)
+  const range = BUS_RANGE[stop.scene]
+  const startX = range ? (dir > 0 ? range[0] : range[1]) : -dir * edge
   const st = useRef<{ phase: BusPhase; x: number; v: number; t: number }>({ phase: 'wait', x: startX, v: 0, t: 4 + (stop.id.length * 7) % 20 })
   useEffect(
     () => () => {
@@ -302,7 +304,7 @@ function StopBus({ stop }: { stop: BusStop }) {
     } else {
       s.v = capGap(Math.min(c.busSpeed, s.v + 1.6 * dt))
       s.x += dir * s.v * dt
-      if (s.x * dir > edge) {
+      if (range ? (dir > 0 ? s.x > range[1] : s.x < range[0]) : s.x * dir > edge) {
         s.phase = 'wait'
         const [a, b] = c.busGap
         s.t = a + Math.random() * (b - a)
@@ -345,14 +347,14 @@ export const BusStops = memo(function BusStops({ scene }: { scene: BusScene }) {
       const sign = stopSignDraw(st, line, scene)
       const px = st.x + st.lane.dir * 2.6
       const pz = st.z + st.face * 0.9
-      const w = scene !== 'vietnam' ? 0.62 : 0.6
-      const h = scene !== 'vietnam' ? 0.95 : 0.9
+      const w = !isVnBus(scene) ? 0.62 : 0.6
+      const h = !isVnBus(scene) ? 0.95 : 0.9
       // the sign plate faces along the road, both ways
       out.push({ w, h, at: [px, 2.55, pz], rotY: Math.PI / 2, draw: sign })
       out.push({ w, h, at: [px, 2.55, pz], rotY: -Math.PI / 2, draw: sign })
       // timetable inside on the back wall, facing the road
       out.push({ w: 1.9, h: 0.75, at: [st.x - 0.4, 1.55, st.z - st.face * 0.98], rotY: st.face > 0 ? 0 : Math.PI, draw: timetableDraw(st, line, scene) })
-      if (scene !== 'vietnam') {
+      if (!isVnBus(scene)) {
         const m = machineAt(st)
         out.push(...ticketMachineLabels(m.x, m.z, m.rotY, TRANSIT_BRAND[scene]))
       }
@@ -379,7 +381,7 @@ export const BusStops = memo(function BusStops({ scene }: { scene: BusScene }) {
       {stops.map((st) => (
         <StopBus key={`bus-${st.id}`} stop={st} />
       ))}
-      {scene !== 'vietnam' &&
+      {!isVnBus(scene) &&
         stops.map((st) => {
           const m = machineAt(st)
           return (

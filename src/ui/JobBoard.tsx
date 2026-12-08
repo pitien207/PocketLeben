@@ -1,8 +1,13 @@
+import { Icon3d } from './Icon3d'
+import { TRADES } from '../data/trades'
+import { tradeCount, tradeDone, tradeEnrolled, tradeExamReady, tradeShiftPay } from '../game/systems/trades'
 import { CONFIG } from '../data/config'
 import { runAction } from '../game/systems/actions'
 import { getFlag } from '../game/systems/conditions'
 import { debtTotal, houseLevel } from '../game/systems/family'
 import { useGrab } from '../game/systems/grab'
+import { deJobCount, deJobRank, minijobHours, type DeJob } from '../game/systems/deJobs'
+import { SCENES } from '../game/scenes/registry'
 import { jobCount, jobDoneToday, jobRank, jobUnlocked, RANK_NAMES, teaBanLeft, teaStrikes, VN_JOBS, type VnJob } from '../game/systems/jobs'
 import { formatMoney } from '../i18n/format'
 import { useT } from '../i18n'
@@ -61,11 +66,9 @@ export function JobBoard() {
   const scene = useWorld((s) => s.scene)
   const grabOn = useGrab((s) => s.online)
   const closePanel = useUI((s) => s.closePanel)
-  const inVietnam = scene !== 'germany' && !getFlag('de.arrived')
+  const inVietnam = SCENES[scene].country !== 'de' && !getFlag('de.arrived')
 
-  if (!inVietnam) {
-    return <p className="m-auto p-6 text-center text-[14px] font-bold text-ink/60">{localize(L('Bảng việc này dành cho Hà Nội. Ở Đức thì làm ca ở Sonnenhof nhé!', 'This job board is for Hà Nội. In Germany, work shifts at Sonnenhof!'))}</p>
-  }
+  if (!inVietnam) return <DeJobBoard />
   const run = (id: string) => {
     closePanel()
     window.setTimeout(() => runAction(id), 50)
@@ -143,6 +146,90 @@ export function JobBoard() {
         </div>
       )}
       <span className="sr-only">{t('phone.title')}</span>
+    </div>
+  )
+}
+
+/** 1.53 the job board in Germany: Lieferfix by bicycle and the Minijob at the bakery / Späti. */
+function DeJobBoard() {
+  const localize = useLocalize()
+  useFlags((st) => st.flags)
+  useTime((st) => Math.floor(st.minutes / 30))
+  const on = useGrab((st) => st.online)
+  const closePanel = useUI((st) => st.closePanel)
+  const run = (id: string, arg?: string) => {
+    closePanel()
+    window.setTimeout(() => runAction(id, arg), 50)
+  }
+  const D = CONFIG.deJobs
+  const signed = !!getFlag('job.liefer')
+  const card = 'rounded-2xl border-2 border-outline/20 bg-white/80 px-3 py-2'
+  const rank = (job: DeJob) => (
+    <span className="rounded-full bg-ink/8 px-2 py-0.5 text-[10px] font-black text-ink/70">
+      {localize(RANK_NAMES[deJobRank(job)])}
+      {deJobRank(job) < 2 ? ` ${deJobCount(job)}/${D.rankAt[deJobRank(job)]}` : ''}
+    </span>
+  )
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-2 ui-scroll overflow-y-auto p-3" data-testid="job-board-de">
+      <p className="text-[12px] font-bold text-ink/60">Việc làm thêm ở Đức, ngoài các ca chính. Lương tính bằng euro.</p>
+      <div className={card} data-testid="job-liefer">
+        <div className="flex items-center gap-2">
+          <span className="flex-1 text-[14px] leading-tight font-black">Giao đồ ăn Lieferfix (xe đạp)</span>
+          {rank('liefer')}
+        </div>
+        <p className="mt-0.5 text-[12px] font-bold text-ink/65">
+          {formatMoney(D.liefer.base, 'EUR')} + theo quãng đường · tip · {D.liefer.hours[0]}–{D.liefer.hours[1]}h
+        </p>
+        <p className="text-[11px] font-bold text-ink/50">Nhận đơn ở quán, đạp xe tới cửa nhà khách — chạy ngay trên phố München, Berlin, Hamburg.</p>
+        <button
+          type="button"
+          data-testid={signed ? 'job-liefer-start' : 'job-liefer-register'}
+          onClick={() => run(signed ? 'job.liefer' : 'job.lieferRegister')}
+          className={`mt-1.5 w-full rounded-xl py-1.5 text-[13px] font-extrabold ${on ? 'btn-lacquer' : 'btn-jade'}`}
+        >
+          {!signed ? 'Đăng ký Lieferfix (mượn xe đạp)' : on ? 'Tắt Lieferfix' : 'Bật Lieferfix, nhận đơn'}
+        </button>
+      </div>
+      {(['baeckerei', 'spaeti'] as const).map((shop) => (
+        <div key={shop} className={card} data-testid={`job-minijob-${shop}`}>
+          <div className="flex items-center gap-2">
+            <span className="flex-1 text-[14px] leading-tight font-black">Minijob {shop === 'baeckerei' ? 'tiệm bánh (Bäckerei)' : 'Späti / kiosk'}</span>
+            {rank('minijob')}
+          </div>
+          <p className="mt-0.5 text-[12px] font-bold text-ink/65">
+            {formatMoney(D.minijob.perHour, 'EUR')}/giờ · ca {D.minijob.hours} giờ · {minijobHours(shop)[0]}–{minijobHours(shop)[1] % 24}h
+          </p>
+          <p className="text-[11px] font-bold text-ink/50">
+            {shop === 'baeckerei' ? 'Đến quầy tiệm bánh trên phố, bấm „Làm Minijob".' : 'Đến quầy Döner / kiosk trên phố, bấm „Làm Minijob".'} Khách gọi món bằng tiếng Đức: vừa làm vừa luyện nghe.
+          </p>
+        </div>
+      ))}
+      <p className="mt-1 px-1 text-[12px] font-black text-ink/60">Học thêm một nghề (Ausbildung)</p>
+      {TRADES.map((t) => {
+        const enrolled = tradeEnrolled(t.id)
+        const done = tradeDone(t.id)
+        return (
+          <div key={t.id} className={card} data-testid={`job-trade-${t.id}`}>
+            <div className="flex items-center gap-2">
+              <Icon3d name={t.icon} className="h-6 w-6 shrink-0" />
+              <span className="flex-1 text-[14px] leading-tight font-black">
+                {t.de} <span className="text-[12px] opacity-60">· {localize(t.name)}</span>
+              </span>
+              <span className="rounded-full bg-ink/8 px-2 py-0.5 text-[10px] font-black text-ink/70">
+                {done ? 'Có bằng' : enrolled ? `Azubi ${Math.min(tradeCount(t.id), CONFIG.trades.shiftsForExam)}/${CONFIG.trades.shiftsForExam}` : 'Chưa nộp đơn'}
+              </span>
+            </div>
+            <p className="mt-0.5 text-[12px] font-bold text-ink/65">
+              {formatMoney(tradeShiftPay(t.id), 'EUR')}/ca · {CONFIG.trades.hours[0]}–{CONFIG.trades.hours[1]}h · {localize(t.place)}
+            </p>
+            <p className="text-[11px] font-bold text-ink/50">
+              {done ? 'Bạn đã có bằng — mỗi ca được trả lương thợ chính.' : tradeExamReady(t.id) ? `Đủ ca rồi: đến nơi làm để thi ${t.exam} (lệ phí ${CONFIG.trades.examFee} €).` : enrolled ? 'Đến nơi làm, bấm nút học nghề để vào ca.' : 'Đến nơi làm, bấm nút học nghề để viết thư Bewerbung.'}
+            </p>
+          </div>
+        )
+      })}
+      <p className="px-1 text-[11px] font-bold text-ink/50">{localize(L('Ca chính vẫn là ở Sonnenhof / trường đại học.', 'Your main shifts are still at Sonnenhof / the university.'))}</p>
     </div>
   )
 }

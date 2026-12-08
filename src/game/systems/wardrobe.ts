@@ -7,6 +7,7 @@ import { playSfx } from './audio'
 import { bumpFlag } from './conditions'
 import { pay } from './effects'
 import { registerActions } from './actions'
+import { spendGems } from './gems'
 import { useUI } from '../../store/uiStore'
 
 /** Which outfit fields each slot controls (to reset a slot to the default look). */
@@ -33,8 +34,13 @@ export function buyClothing(id: string) {
   const item = getClothing(id)
   const p = usePlayer.getState()
   if (!item || p.wardrobe.includes(id)) return false
-  if (item.currency !== p.currency) return false
-  if (!pay(item.price)) return false
+  if (item.gems) {
+    // 1.53 the diamond wardrobe: any country, paid in diamonds
+    if (!spendGems(item.gems)) return false
+  } else {
+    if (item.currency !== p.currency) return false
+    if (!pay(item.price)) return false
+  }
   p.addClothing(id)
   bumpFlag('stats.clothes')
   wear(id)

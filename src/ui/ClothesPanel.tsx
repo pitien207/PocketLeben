@@ -9,6 +9,7 @@ import { useT, type I18nKey } from '../i18n'
 import { useLocalize } from '../i18n/localized'
 import { usePlayer } from '../store/playerStore'
 import { useUI } from '../store/uiStore'
+import { Icon3d } from './Icon3d'
 import { Tabs } from './kit/Tabs'
 import { Sheet } from './Sheet'
 
@@ -59,6 +60,17 @@ function Photo({ outfit, item, big }: { outfit: Outfit; item: ClothingDef; big: 
   )
 }
 
+/** 1.53 đồng / euro, or diamonds for the diamond wardrobe. */
+function PriceTag({ item }: { item: ClothingDef }) {
+  if (!item.gems) return <>{formatMoney(item.price, item.currency)}</>
+  return (
+    <span className="inline-flex items-center gap-0.5">
+      <Icon3d name="gem-stone" className="h-3.5 w-3.5" />
+      {item.gems}
+    </span>
+  )
+}
+
 type Theme = ClothingTheme | 'all'
 const THEMES: Theme[] = ['all', 'daily', 'sport', 'trad', 'party']
 const groupOf = (c: ClothingDef) => c.group ?? c.id
@@ -71,6 +83,7 @@ export function ClothesPanel() {
   const outfit = usePlayer((s) => s.outfit)
   const wardrobe = usePlayer((s) => s.wardrobe)
   const money = usePlayer((s) => s.money)
+  const gems = usePlayer((s) => s.gems)
   const shopId = (panel?.type === 'clothes' ? panel.shopId : null) as ClothesShopId | null
   const items = useMemo(() => (shopId ? CLOTHES.filter((c) => c.shop === shopId) : []), [shopId])
   const tabs = useMemo(() => TABS.filter((tab) => items.some((i) => TAB_OF[i.slot] === tab)), [items])
@@ -138,9 +151,9 @@ export function ClothesPanel() {
               type="button"
               data-testid="clothes-buy"
               onClick={() => buyClothing(picked.id)}
-              className={`w-full rounded-xl py-1.5 text-sm font-black ${picked.price > money ? 'bg-ink/15 text-ink/50' : 'btn-lacquer'}`}
+              className={`flex w-full items-center justify-center gap-1 rounded-xl py-1.5 text-sm font-black ${(picked.gems ? picked.gems > gems : picked.price > money) ? 'bg-ink/15 text-ink/50' : 'btn-lacquer'}`}
             >
-              {t('shop.buy')} · {formatMoney(picked.price, picked.currency)}
+              {t('shop.buy')} · <PriceTag item={picked} />
             </button>
           )}
         </div>
@@ -161,7 +174,7 @@ export function ClothesPanel() {
                   <TryOn outfit={outfit} item={item} />
                   <span className="line-clamp-2 text-[12px] leading-tight font-extrabold">{localize(item.name)}</span>
                   <span className="text-[11px] font-black text-ink/60">
-                    {mine ? t('clothes.owned') : formatMoney(item.price, item.currency)}
+                    {mine ? t('clothes.owned') : <PriceTag item={item} />}
                     {n > 1 && <span className="font-bold text-ink/45"> · {n} màu</span>}
                   </span>
                 </button>

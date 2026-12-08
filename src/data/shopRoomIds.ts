@@ -34,6 +34,12 @@ export const SHOP_ROOM_IDS = [
   'comTam',
   'banhMiSg',
   'caPheVot',
+  // 1.53 Germany (München, Berlin, Hamburg share one room each; the street spots open them)
+  'deBaeckerei',
+  'deDoener',
+  'deMarkt',
+  'deApotheke',
+  'deSpaeti',
 ] as const
 
 export type ShopRoomId = (typeof SHOP_ROOM_IDS)[number]

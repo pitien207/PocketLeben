@@ -423,19 +423,20 @@ const WG_ACTIONS: SpotAction[] = [
   { id: 'hostel', labelKey: 'action.hostel', icon: 'sleep', action: 'de.hostel', if: { noFlag: 'de.wg' } },
   { id: 'flat', labelKey: 'action.rentFlat', icon: 'door', action: 'de.rentFlat', if: { all: [{ flag: 'job.fulltime' }, { noFlag: 'de.ownFlat' }] } },
 ]
-const AMT_ACTIONS = A('enter', 'action.enter', 'door', 'de.enterBuergeramt')
-const MARKET_ACTIONS: SpotAction[] = [...A('shop', 'action.shop', 'shop', 'de.openShop', 'supermarkt'), { id: 'pfand', labelKey: 'action.pfandReturn', icon: 'bottle', action: 'de.pfandReturn', if: { test: 'pfand.carrying' } }]
-const BAKERY_ACTIONS = A('shop', 'action.shop', 'shop', 'de.openShop', 'baeckerei')
+const AMT_ACTIONS: SpotAction[] = [...A('enter', 'action.enter', 'door', 'de.enterBuergeramt'), { id: 'ausb', labelKey: 'action.tradeIt', icon: 'laptop', action: 'ausb.go', arg: 'fiae', if: { flag: 'de.anmeldung' } }]
+const MARKET_ACTIONS: SpotAction[] = [...A('shop', 'action.shop', 'shop', 'de.openShop', 'supermarkt'), { id: 'enter', labelKey: 'action.enter', icon: 'enter', action: 'shop.enter', arg: 'deMarkt' }, { id: 'pfand', labelKey: 'action.pfandReturn', icon: 'bottle', action: 'de.pfandReturn', if: { test: 'pfand.carrying' } }]
+const BAKERY_ACTIONS: SpotAction[] = [...A('shop', 'action.shop', 'shop', 'de.openShop', 'baeckerei'), { id: 'enter', labelKey: 'action.enter', icon: 'enter', action: 'shop.enter', arg: 'deBaeckerei' }, { id: 'minijob', labelKey: 'action.minijob', icon: 'start', action: 'de.minijob', arg: 'baeckerei' }]
 const ASIA_ACTIONS = A('shop', 'action.shop', 'shop', 'de.openShop', 'asiaMarkt')
-const KIOSK_ACTIONS = A('shop', 'action.shop', 'shop', 'de.openShop', 'imbiss')
+const KIOSK_ACTIONS: SpotAction[] = [...A('shop', 'action.shop', 'shop', 'de.openShop', 'imbiss'), { id: 'enter', labelKey: 'action.enter', icon: 'enter', action: 'shop.enter', arg: 'deDoener' }, { id: 'minijob', labelKey: 'action.minijob', icon: 'start', action: 'de.minijob', arg: 'spaeti' }]
 const FLEA_ACTIONS = A('shop', 'action.shop', 'hanger', 'clothes.open', 'flohmarkt')
-const DE_HOTEL_ACTIONS = A('sleep', 'action.hotelNight', 'sleep', 'de.hotel')
-const HBF_ACTIONS = A('ice', 'action.station', 'ticket', 'de.station')
+const DE_HOTEL_ACTIONS: SpotAction[] = [...A('sleep', 'action.hotelNight', 'sleep', 'de.hotel'), { id: 'ausb', labelKey: 'action.tradeKoch', icon: 'start', action: 'ausb.go', arg: 'koch', if: { flag: 'de.anmeldung' } }]
+const HBF_ACTIONS: SpotAction[] = [...A('ice', 'action.station', 'ticket', 'de.station'), { id: 'ausb', labelKey: 'action.tradeElektro', icon: 'start', action: 'ausb.go', arg: 'elektro', if: { flag: 'de.anmeldung' } }]
 const AUTO_ACTIONS: SpotAction[] = [{ id: 'shop', labelKey: 'action.vehicleShop', icon: 'wheel', action: 'veh.shop', primary: true }, { id: 'gas', labelKey: 'action.refuel', icon: 'shop', action: 'place.gas' }]
 const SWING_ACTIONS = A('swing', 'action.swing', 'swing', 'park.swing')
 const DUCK_ACTIONS = A('ducks', 'action.feedDucks', 'duck', 'park.ducks')
 const EIS_ACTIONS = A('shop', 'action.shop', 'shop', 'park.eis')
-const SEE_ACTIONS = A('shop', 'action.shop', 'shop', 'de.openShop', 'kiosk')
+const SEE_ACTIONS: SpotAction[] = [...A('shop', 'action.shop', 'shop', 'de.openShop', 'kiosk'), { id: 'enter', labelKey: 'action.enter', icon: 'enter', action: 'shop.enter', arg: 'deSpaeti' }, { id: 'minijob', labelKey: 'action.minijob', icon: 'start', action: 'de.minijob', arg: 'spaeti' }]
+const APO_ACTIONS: SpotAction[] = [{ ...({ id: 'enter', labelKey: 'action.enter', icon: 'enter', action: 'shop.enter', arg: 'deApotheke' }), primary: true }]
 const TRAM_ACTIONS: SpotAction[] = [
   ...A('tram', 'action.tramCare', 'tram', 'de.tram', 'careHome'),
   { id: 'uni', labelKey: 'action.tramUni', icon: 'tram', action: 'de.tram', arg: 'university', if: { any: [{ flag: 'visa.path', is: 'studium' }, { flag: 'talked.anna' }] } },
@@ -475,6 +476,7 @@ export const DeCore = memo(function DeCore({ city, doors, spots, park, sights, w
       <ActionSpot id="de-market" nameKey="interact.supermarket" zone={z.market} actions={MARKET_ACTIONS} />
       <ActionSpot id="de-bakery" nameKey="interact.bakery" zone={z.bakery} actions={BAKERY_ACTIONS} />
       <ActionSpot id="de-asia" nameKey="interact.asiaMarkt" zone={z.asia} actions={ASIA_ACTIONS} />
+      {z.apotheke && <ActionSpot id="de-apotheke" name={{ vi: 'Apotheke (nhà thuốc)', en: 'Pharmacy', de: 'Apotheke' }} zone={z.apotheke} actions={APO_ACTIONS} />}
       <ActionSpot id="de-hotel" name={{ vi: 'Khách sạn', en: 'Hotel' }} zone={z.hotel} actions={DE_HOTEL_ACTIONS} />
       <ActionSpot id="de-auto" name={{ vi: 'Cửa hàng xe Auto & Rad', en: 'Auto & Rad' }} zone={z.autohaus} actions={AUTO_ACTIONS} />
       <ActionSpot id="de-kiosk" nameKey="interact.doener" zone={zones.kiosk} actions={KIOSK_ACTIONS} />

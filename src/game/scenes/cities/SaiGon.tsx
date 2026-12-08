@@ -1,6 +1,8 @@
 import { memo, useMemo } from 'react'
 import { SIGHTS } from '../../../data/citySights'
 import { ActiveArea } from '../../components/ActiveArea'
+import { UBahnEntrances } from '../GermanyStreet/UBahnEntrances'
+import { BusStops } from '../shared/BusStops'
 import { Traffic, type VehicleKind } from '../../components/npc/Traffic'
 import { Shapes, type ShapeItem } from '../shared/Shapes'
 import { CityBody, CityCore, CityGround, Crowds, Gulls, sit, walk, Water, type CrowdDef } from './CityParts'
@@ -81,6 +83,9 @@ export const SaiGon = memo(function SaiGon() {
       <CityBody parts={parts} walls={w} />
       <Shapes shapes={far.s} castShadow={false} receiveShadow={false} />
       <CityCore city="saigon" doors={SG_DOORS} spots={SG_SPOTS} sights={SIGHTS.saigon} />
+      {/* 1.53 Metro số 1 entrances + bus line 03 on Lê Lợi */}
+      <UBahnEntrances scene="saigon" />
+      <BusStops scene="saigon" />
       <ActiveArea when={when.leLoi}>
         <Traffic lanes={LE_LOI_LANES} perLane={3} kinds={KINDS} wrapX={ROAD_WRAP_SG} />
       </ActiveArea>

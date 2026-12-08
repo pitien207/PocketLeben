@@ -12,6 +12,7 @@ import { deText } from './deCity'
 import { SCENES } from '../scenes/registry'
 import { say, vnd } from './say'
 import { travelTo } from './travel'
+import { takeFastPass } from './gems'
 
 /**
  * 1.50 Which city is home (`city.home`), which one you are in (`city.now`), domestic flights (`city.fly`), the travel
@@ -155,10 +156,12 @@ export const flightsNow = () => {
 }
 
 /** Buy a ticket and fly (panel ui/DomesticPanel.tsx). */
-export function flyTo(to: CityId): boolean {
+export function flyTo(to: CityId, opts: { fast?: boolean } = {}): boolean {
   const from = currentCity()
   const r = routeBetween(from, to)
-  if (!r || useWorld.getState().scene !== 'airport' || useUI.getState().transition) return false
+  if (!r || useUI.getState().transition) return false
+  if (opts.fast) return flyFast(to)
+  if (useWorld.getState().scene !== 'airport') return false
   if (!flightsNow()) {
     say({ vi: `Hôm nay hết chuyến rồi — chuyến bay nội địa từ 5h đến 21h30.`, en: 'No more domestic flights today.' }, 'info')
     return false
@@ -179,6 +182,42 @@ export function flyTo(to: CityId): boolean {
     minutes: CHECKIN_MIN + r.minutes,
     long: true,
     label: { vi: `✈ ${r.flight}: ${A.name.vi} → ${B.name.vi}`, en: `✈ ${r.flight}: ${A.name.en} → ${B.name.en}` },
+    subtitle: { vi: `Bay ${fmt(r.minutes)} · hạ cánh ${B.airport.vi}`, en: `${r.minutes} min in the air` },
+    onArrive: () => setFlag('city.now', to),
+    onDone: () => say({ vi: `Chào mừng bạn đến ${B.name.vi}!`, en: `Welcome to ${B.name.en}!` }, 'good'),
+  })
+  useCutscene.getState().play({ kind: 'flight', from: { code: A.code, name: A.name }, to: { code: B.code, name: B.name } })
+  return true
+}
+
+/** Scenes a "đi nhanh" ticket can leave from: anywhere in Vietnam except the journeys (planes, transit). */
+export function canFlyFast(scene = useWorld.getState().scene): boolean {
+  const def = SCENES[scene]
+  return def.country === 'vn' && !def.journey && !getFlag('fly.boarded')
+}
+
+/** 1.53 a diamond "đi nhanh" ticket: from anywhere in Vietnam, any hour, no fare and no check-in queue. */
+function flyFast(to: CityId): boolean {
+  const from = currentCity()
+  const r = routeBetween(from, to)
+  if (!r) return false
+  if (!canFlyFast()) {
+    say({ vi: 'Vé đi nhanh chỉ dùng được khi đang ở Việt Nam.', en: 'Fast passes work in Vietnam only.' }, 'info')
+    return false
+  }
+  if (!takeFastPass()) {
+    say({ vi: 'Bạn chưa có vé đi nhanh — mua trong Cửa hàng kim cương.', en: 'No fast pass.' }, 'info')
+    return false
+  }
+  playSfx('stamp')
+  bumpFlag('stats.flights')
+  useUI.getState().closePanel()
+  const A = CITIES[from]
+  const B = CITIES[to]
+  travelTo(B.scene, 'airport', {
+    minutes: r.minutes,
+    long: true,
+    label: { vi: `✈ Đi nhanh: ${A.name.vi} → ${B.name.vi}`, en: `✈ Fast pass: ${A.name.en} → ${B.name.en}` },
     subtitle: { vi: `Bay ${fmt(r.minutes)} · hạ cánh ${B.airport.vi}`, en: `${r.minutes} min in the air` },
     onArrive: () => setFlag('city.now', to),
     onDone: () => say({ vi: `Chào mừng bạn đến ${B.name.vi}!`, en: `Welcome to ${B.name.en}!` }, 'good'),

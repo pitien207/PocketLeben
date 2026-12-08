@@ -4,7 +4,7 @@ import { CITY_PLACES } from '../../../data/cityPlaces'
 import { CITY_EATERIES, type CityEateryId } from '../../../data/cityEateries'
 import { EATERY_DEFS } from '../../../data/eateries'
 import { ITEMS, type ItemId } from '../../../data/items'
-import { NPCS, type NpcDef } from '../../../data/npcs'
+import { NPCS, type NpcDef, type Outfit } from '../../../data/npcs'
 import { SHOP_ROOMS, shopExit, type ShopRoomId } from '../../../data/shopRooms'
 import { SHOPS, type ShopId } from '../../../data/shops'
 import { formatMoney } from '../../../i18n/format'
@@ -1214,7 +1214,178 @@ function cityEatery(id: CityEateryId): () => Ctx {
   }
 }
 
+// --- 1.53 Germany: Bäckerei, Döner, Supermarkt, Apotheke, Späti (one room each, shared by München / Berlin / Hamburg) ---
+
+const DE_CLERKS = {
+  baecker: { skin: '#f6d5c0', hair: '#c98a4a', hairStyle: 'bun', shirt: '#ffffff', shorts: '#3a3a44', shoe: '#2a2224', bag: null, accessory: 'headband', accent: '#f4c04e', top: 'long', bottom: 'pants', apron: '#f4c04e', lashes: true, expression: 'happy' },
+  doener: { skin: '#e3b48f', hair: '#1f1a1a', hairStyle: 'short', shirt: '#ffffff', shorts: '#2a2a30', shoe: '#2a2224', bag: null, accessory: 'cap', accent: '#d4473b', top: 'tee', bottom: 'pants', apron: '#d4473b', expression: 'happy' },
+  kasse: { skin: '#f3cdb4', hair: '#5b3a2c', hairStyle: 'ponytail', shirt: '#d4473b', shorts: '#2c3a5a', shoe: '#ffffff', bag: null, accessory: null, top: 'polo', patternColor: '#ffffff', bottom: 'pants', lashes: true, expression: 'neutral' },
+  apotheker: { skin: '#f8dcc8', hair: '#bdb6bd', hairStyle: 'short', shirt: '#ffffff', shorts: '#3f4a6b', shoe: '#5b4038', bag: null, accessory: 'glasses', top: 'long', bottom: 'pants', expression: 'neutral' },
+  spaeti: { skin: '#eec39f', hair: '#2a2020', hairStyle: 'spiky', shirt: '#2a2a30', shorts: '#3f4a5c', shoe: '#ffffff', bag: null, accessory: 'beanie', accent: '#3f7d5c', top: 'hoodie', bottom: 'pants', expression: 'happy' },
+} satisfies Record<string, Outfit>
+
+/** The counter spot of a German room: buy (de.openShop) + the Minijob where there is one. */
+function deCounter(c: Ctx, at: PointXZ, shop: string, name: Localized, minijob?: 'baeckerei' | 'spaeti', extra: SpotAction[] = []) {
+  const actions: SpotAction[] = [{ id: 'shop', labelKey: 'action.shop', icon: 'shop', action: 'de.openShop', arg: shop, primary: true }, ...extra]
+  if (minijob) actions.push({ id: 'minijob', labelKey: 'action.minijob', icon: 'start', action: 'de.minijob', arg: minijob })
+  c.spots.push({ id: `${c.id}-counter`, name, zone: { x: at.x, z: at.z, halfX: 1.2, halfZ: 0.55 }, actions })
+}
+
+const BREAD = ['#c98a4a', '#e0a95e', '#b8783a', '#d9a066', '#8a5a2a', '#f0c27a']
+
+function deBaeckerei(): Ctx {
+  const c = start('deBaeckerei', { wall: '#f6ead2', wallLow: '#d9b98a', floor: '#e8d8bc', floorAlt: '#d6c19e', trim: '#8a5a2a' }, 'planks')
+  const { b, BK, HW } = c
+  wainscot(b, c.w, c.d, 1.0, '#a8743e', '#f4e2c0')
+  // Bread shelves on the back wall (loaves, rolls, Brezeln), a back counter with the coffee machine
+  shelfUnit(b, -1.6, BK + 0.22, 3.4, 2.3, 4, '#8a5a2a', 'boxes', 21, 0, 0.36, BREAD)
+  counter(b, 2.2, BK + 0.35, 2.2, 0.55, '#e9dcc0', '#8a5a2a', 0.92)
+  b.s.push({ box: [0.42, 0.5, 0.36], at: [2.0, 1.17, BK + 0.35], color: '#2f2f38' }, { box: [0.3, 0.06, 0.2], at: [2.0, 0.96, BK + 0.5], color: '#b9bec6' })
+  for (let i = 0; i < 4; i++) b.s.push({ cyl: [0.045, 0.04, 0.1, 8], at: [2.6 + i * 0.12, 0.97, BK + 0.4], color: '#ffffff' })
+  // The glass counter full of cakes and Brezeln; the baker behind it
+  glassCase(b, -0.9, -0.9, 4.2, 0.62, 1.0, '#f4e2c0', '#8a5a2a', (s, y) => goods(s, 'boxes', 4.0, y, 0.45, 23, ['#f7a8c8', '#f4c04e', '#8a5a2a', '#ffffff', '#d4473b']))
+  for (let i = 0; i < 6; i++) b.s.push({ torus: [0.07, 0.022, 5, 10], at: [-2.6 + i * 0.32, 1.05, -0.9], rot: [Math.PI / 2, 0, 0], color: '#a8652a' })
+  c.npcs.push({ def: helper('deBaeckerei', 'Frau Bauer', DE_CLERKS.baecker), at: { x: -0.9, z: -1.75 }, yaw: 0 })
+  deCounter(c, { x: -0.9, z: -0.05 }, 'baeckerei', { vi: 'Quầy bánh', en: 'Bakery counter', de: 'Theke' }, 'baeckerei')
+  // Two bistro tables by the window, guests with coffee
+  const seats: Seat[] = []
+  for (const [x, z] of [[-3.1, 1.3], [-1.4, 2.2]] as const) {
+    b.s.push({ cyl: [0.32, 0.32, 0.04, 14], at: [x, 0.74, z], color: '#f4f1e8' }, { cyl: [0.04, 0.05, 0.72, 6], at: [x, 0.37, z], color: '#3a3a40' })
+    b.block.push([x, z, 0.36, 0.36])
+    for (const s of [-1, 1]) {
+      b.s.push({ box: [0.38, 0.04, 0.38], at: [x + s * 0.62, 0.45, z], color: '#8a5a2a' }, { box: [0.04, 0.45, 0.38], at: [x + s * 0.8, 0.68, z], color: '#8a5a2a' })
+      seats.push({ x: x + s * 0.62, z, yaw: s > 0 ? -Math.PI / 2 : Math.PI / 2 })
+    }
+  }
+  seat(c, seats, [0, 3], 0, 0.47)
+  wallSign(c, sign('BÄCKEREI', 'Brezeln · Brötchen · Kuchen · seit 1921', '#f4c04e', '#5b3a2a', '#8a5a2a', 5), -1.6, 2.6)
+  sidePoster(c, -1, -1.6, sign('HEUTE', 'Bienenstich 2,50 € · Kaffee 2,20 €', '#3a2f2a', '#ffffff', '#f4c04e', 1.3), 0.9, 1.75)
+  pendant(b, -1.8, -0.9, c.h, 0.7, '#8a5a2a', '#ffe7b0', 0.22)
+  pendant(b, 0.2, -0.9, c.h, 0.7, '#8a5a2a', '#ffe7b0', 0.22)
+  plant(b, HW - 0.45, BK + 1.3, 1.0, 3)
+  c.clocks.push({ at: [HW - 0.04, 2.45, -1.2], rotY: -Math.PI / 2, r: 0.2 })
+  return c
+}
+
+function deDoener(): Ctx {
+  const c = start('deDoener', { wall: '#f4f4f0', wallLow: '#3a7d5c', floor: '#d8d8d4', floorAlt: '#c8c8c2', trim: '#d4473b' }, 'small')
+  const { b, BK, HW } = c
+  // The grill wall: two Döner spits, glowing heaters; the counter with salads under glass
+  for (const x of [-1.6, -0.6]) {
+    b.s.push({ cyl: [0.02, 0.02, 1.3, 5], at: [x, 1.45, BK + 0.55], color: '#b9bec6' })
+    b.s.push({ cyl: [0.16, 0.24, 0.75, 12], at: [x, 1.35, BK + 0.55], color: '#a8652a', grad: [0.8, 1.15] })
+    b.glow.push({ box: [0.5, 0.9, 0.04], at: [x, 1.35, BK + 0.12], color: '#ff7a2c' })
+  }
+  b.s.push({ box: [2.4, 1.1, 0.06], at: [-1.1, 1.35, BK + 0.06], color: '#b9bec6' })
+  glassCase(b, -1.0, -1.0, 3.6, 0.62, 1.0, '#ffffff', '#3a7d5c', (s, y) => goods(s, 'jars', 3.4, y, 0.45, 31, ['#7fc27a', '#d4473b', '#ffffff', '#f4c04e', '#8a5a3a']))
+  c.npcs.push({ def: helper('deDoener', 'Mehmet', DE_CLERKS.doener), at: { x: -1.0, z: -1.85 }, yaw: 0 })
+  deCounter(c, { x: -1.0, z: -0.15 }, 'imbiss', { vi: 'Quầy Döner', en: 'Döner counter', de: 'Theke' }, 'spaeti')
+  // Drinks fridge (Ayran, Cola) and a menu board lit from behind
+  fridge(b, 1.6, BK + 0.33, 0, 0.84, '#f2f2f2', 2.0)
+  fridge(b, 2.5, BK + 0.33, 0, 0.84, '#f2f2f2', 2.0)
+  wallSign(c, sign('DÖNER · DÜRÜM · LAHMACUN', 'Döner 7,50 € · Dürüm 8 € · Ayran 2 €', '#d4473b', '#ffffff', '#ffe08a', 6), -0.6, 3.6, c.h - 0.35)
+  // Standing tables along the left wall
+  b.s.push({ box: [0.4, 0.05, 2.6], at: [-HW + 0.25, 1.05, 1.2], color: '#d4473b' }, { box: [0.05, 1.0, 2.5], at: [-HW + 0.06, 0.52, 1.2], color: '#3a3a40' })
+  b.block.push([-HW + 0.3, 1.2, 0.3, 1.3])
+  c.npcs.push({ def: guest('deDoener', 0, 4), at: { x: -HW + 0.75, z: 0.6 }, yaw: -Math.PI / 2, activity: 'sip' })
+  c.npcs.push({ def: guest('deDoener', 1, 9), at: { x: -HW + 0.75, z: 1.8 }, yaw: -Math.PI / 2, arms: 0.6 })
+  tube(b, -1.0, c.h - 0.05, -0.4, 2.4)
+  tube(b, 1.6, c.h - 0.05, 0.8, 1.6)
+  sidePoster(c, 1, 0.2, sign('ZUM MITNEHMEN?', 'Mang đi hay ăn tại chỗ?', '#3a7d5c', '#ffffff', '#ffffff', 1.3), 0.9, 1.75)
+  return c
+}
+
+function deMarkt(): Ctx {
+  const c = start('deMarkt', { wall: '#f6f6f6', wallLow: '#e4e4e4', floor: '#eef0f2', floorAlt: '#dfe2e6', trim: '#d4473b' }, 'small')
+  const { b, BK, HW } = c
+  // A long wall of fridges at the back, three aisles of shelves
+  for (let i = 0; i < 7; i++) fridge(b, -HW + 0.6 + i * 0.88, BK + 0.33, 0, 0.84, '#f2f2f2', 2.0)
+  b.s.push({ box: [6.2, 0.3, 0.1], at: [-HW + 3.1, 2.25, BK + 0.1], color: '#d4473b' })
+  for (const [x, seed] of [[-3.8, 41], [-1.9, 43], [0.0, 45]] as const) {
+    shelfUnit(b, x - 0.2, -0.2, 3.0, 1.6, 4, '#f2f2f2', ['packs', 'boxes', 'cans', 'bottles'], seed, -Math.PI / 2, 0.36)
+    shelfUnit(b, x + 0.2, -0.2, 3.0, 1.6, 4, '#f2f2f2', ['boxes', 'packs', 'jars', 'cans'], seed + 1, Math.PI / 2, 0.36)
+  }
+  // The Pfand machine on the right wall, lit
+  b.s.push({ box: [0.7, 1.9, 0.6], at: [HW - 0.35, 0.95, BK + 1.0], color: '#3f7d5c' })
+  b.glow.push({ box: [0.04, 0.3, 0.4], at: [HW - 0.68, 1.35, BK + 1.0], color: '#7fe0a8' })
+  b.s.push({ cyl: [0.12, 0.12, 0.05, 12], at: [HW - 0.68, 1.0, BK + 1.0], rot: [0, 0, Math.PI / 2], color: '#2a2a30' })
+  // Checkout: a conveyor, the till, the cashier
+  const kx = 2.3
+  const kz = 1.0
+  counter(b, kx, kz, 2.0, 0.6, '#2f2f38', '#d4473b', 0.85, '#ffffff', Math.PI / 2)
+  b.s.push({ box: [0.4, 0.02, 1.6], at: [kx, 0.87, kz], color: '#1f1f24' })
+  b.s.push({ box: [0.3, 0.22, 0.3], at: [kx, 1.0, kz - 0.7], color: '#2f2f38' })
+  c.npcs.push({ def: helper('deMarkt', 'Kassiererin', DE_CLERKS.kasse), at: { x: kx + 0.75, z: kz - 0.5 }, yaw: -Math.PI / 2, seatY: 0.6 })
+  deCounter(c, { x: kx - 0.9, z: kz }, 'supermarkt', { vi: 'Quầy thu ngân', en: 'Checkout', de: 'Kasse' }, undefined, [{ id: 'pfand', labelKey: 'action.pfandReturn', icon: 'bottle', action: 'de.pfandReturn', if: { test: 'pfand.carrying' } }])
+  c.spots[c.spots.length - 1].zone = { x: kx - 0.95, z: kz, halfX: 0.5, halfZ: 1.0 }
+  c.spots.push({ id: 'deMarkt-pfand', name: { vi: 'Máy trả chai Pfand', en: 'Bottle return', de: 'Pfandautomat' }, zone: { x: HW - 1.2, z: BK + 1.0, halfX: 0.5, halfZ: 0.6 }, actions: [{ id: 'pfand', labelKey: 'action.pfandReturn', icon: 'bottle', action: 'de.pfandReturn', primary: true }] })
+  c.npcs.push({ def: guest('deMarkt', 0, 5), at: { x: -2.85, z: 1.9 }, yaw: Math.PI })
+  c.npcs.push({ def: guest('deMarkt', 1, 11), at: { x: -0.95, z: -1.5 }, yaw: Math.PI / 2 })
+  hangingTubes(c, [-3.0, 0.0, 3.0], [-2.0, 1.2])
+  wallSign(c, sign('SUPERMARKT', 'Mo–Sa 8–22 Uhr · Sonntag geschlossen', '#d4473b', '#ffffff', '#ffffff', 6), -1.5, 3.4, c.h - 0.3)
+  sidePoster(c, -1, 1.6, sign('ANGEBOT', 'Brezel 0,49 € · Apfelschorle 0,89 €', '#f4c04e', '#d4473b', '#d4473b', 1.3), 0.9, 1.75)
+  return c
+}
+
+function deApotheke(): Ctx {
+  const c = start('deApotheke', { wall: '#f3f7f4', wallLow: '#dbe8e0', floor: '#ffffff', floorAlt: '#e6efe9', trim: '#d4473b' }, 'small')
+  const { b, BK, HW } = c
+  const PILLS = ['#d4473b', '#ffffff', '#4f8fd8', '#f4c04e', '#3fae72', '#9b7bd0']
+  // Hundreds of little drawers behind the counter (Apothekerschrank), two shelves of boxes
+  for (let r = 0; r < 6; r++) for (let k = 0; k < 10; k++) b.s.push({ box: [0.28, 0.24, 0.02], at: [-2.6 + k * 0.3, 0.6 + r * 0.28, BK + 0.36], color: (r + k) % 2 ? '#d9c49a' : '#cdb684' })
+  b.s.push({ box: [3.1, 1.8, 0.34], at: [-1.25, 1.3, BK + 0.18], color: '#a8803f' })
+  for (let r = 0; r < 6; r++) for (let k = 0; k < 10; k++) b.s.push({ sphere: [0.018, 6, 4], at: [-2.6 + k * 0.3, 0.6 + r * 0.28, BK + 0.38], color: '#5b3a2a' })
+  shelfUnit(b, 2.0, BK + 0.22, 2.4, 2.3, 5, '#ffffff', 'pills', 51, 0, 0.32, PILLS)
+  // The counter, the pharmacist, the red A lit on the wall
+  counter(b, -0.6, -0.9, 3.6, 0.6, '#ffffff', '#e6efe9', 1.0, '#d4473b')
+  b.s.push({ box: [0.32, 0.24, 0.26], at: [0.6, 1.12, -0.95], color: '#2f2f38' })
+  c.npcs.push({ def: helper('deApotheke', 'Herr Dr. Krämer', DE_CLERKS.apotheker), at: { x: -0.6, z: -1.75 }, yaw: 0 })
+  deCounter(c, { x: -0.6, z: -0.05 }, 'apotheke', { vi: 'Quầy dược sĩ', en: 'Pharmacy counter', de: 'Beratung' })
+  b.s.push({ box: [0.05, 0.75, 0.75], at: [HW - 0.03, 2.3, -0.4], color: '#ffffff' })
+  b.glow.push({ box: [0.04, 0.6, 0.6], at: [HW - 0.06, 2.3, -0.4], color: '#ff4a4a' })
+  // A blood-pressure machine and a chair, a plant
+  b.s.push({ box: [0.5, 1.1, 0.4], at: [-HW + 0.4, 0.55, 0.9], color: '#e8e8ee' }, { box: [0.3, 0.2, 0.02], at: [-HW + 0.61, 0.95, 0.9], color: '#2f2f38' })
+  b.block.push([-HW + 0.4, 0.9, 0.3, 0.25])
+  const bench = chairRow(c, -1, 1.8, 2, '#d4473b')
+  seat(c, bench, [0], 0, 0.45)
+  plant(b, HW - 0.45, BK + 1.6, 1.0, 7)
+  wallSign(c, { title: 'APOTHEKE', subtitle: 'Beratung · Rezepte · Notdienst · Nhà thuốc', background: '#ffffff', border: '#d4473b', color: '#d4473b', accent: '#2f8c7f', aspect: 6.5 }, -1.0, 3.4, c.h - 0.27)
+  sidePoster(c, -1, -1.2, sign('ERKÄLTUNG?', 'Hustensaft · Kräutertee · Vitamine', '#e6efe9', '#2f8c7f', '#2f8c7f', 1.2), 0.85, 1.75)
+  tube(b, -1.2, c.h - 0.05, -0.6, 2.4)
+  return c
+}
+
+function deSpaeti(): Ctx {
+  const c = start('deSpaeti', { wall: '#2f3440', wallLow: '#1f232c', floor: '#8a8f99', floorAlt: '#7a7f89', trim: '#ffd23f' }, 'small', 3.0)
+  const { b, BK, HW } = c
+  // Fridges full of drinks along the back, crates of beer, shelves of snacks; neon on the wall
+  for (let i = 0; i < 5; i++) fridge(b, -HW + 0.6 + i * 0.88, BK + 0.33, 0, 0.84, '#e9e9ef', 1.95)
+  for (let i = 0; i < 3; i++) for (let k = 0; k < 2; k++) b.s.push({ box: [0.42, 0.3, 0.32], at: [-HW + 0.4, 0.15 + i * 0.31, 0.4 + k * 0.36], color: k ? '#3f7d5c' : '#c8322b' })
+  b.block.push([-HW + 0.4, 0.58, 0.24, 0.4])
+  shelfUnit(b, -HW + 0.22, 1.9, 1.6, 1.8, 4, '#3a3a44', ['packs', 'boxes', 'packs', 'jars'], 61, Math.PI / 2, 0.34)
+  // The counter on the right with sweets and lighters, the owner on a stool
+  const kx = 1.9
+  const kz = -0.6
+  counter(b, kx, kz, 2.2, 0.6, '#ffd23f', '#3a3a44', 0.98)
+  const sweets: ShapeItem[] = []
+  goods(sweets, 'packs', 1.8, 1.0, 0.35, 63, ['#ff4fa0', '#ffd23f', '#5ad1ff', '#7fe0a8'])
+  b.s.push(put(sweets, kx, 0, kz))
+  c.npcs.push({ def: helper('deSpaeti', 'Ali', DE_CLERKS.spaeti), at: { x: kx, z: kz - 0.8 }, yaw: 0, seatY: 0.55 })
+  deCounter(c, { x: kx, z: kz + 0.9 }, 'spaeti', { vi: 'Quầy Späti', en: 'Späti counter', de: 'Kasse' }, 'spaeti')
+  b.glow.push({ box: [2.2, 0.1, 0.03], at: [kx - 0.2, 2.5, BK + 0.04], color: '#ff4fa0' }, { box: [1.6, 0.1, 0.03], at: [kx - 0.2, 2.3, BK + 0.04], color: '#5ad1ff' })
+  c.signs.push({ options: sign('SPÄTI', 'Getränke · Snacks · bis Mitternacht', '#1a1026', '#ffd23f', '#ff4fa0', 3.4), width: 1.9, at: [-HW + 0.03, 2.4, -0.6], rotY: Math.PI / 2 })
+  c.npcs.push({ def: guest('deSpaeti', 0, 7), at: { x: -1.2, z: 1.4 }, yaw: Math.PI, activity: 'sip' })
+  pendant(b, kx, kz, c.h, 0.6, '#2f2f38', '#ffe7b0', 0.18)
+  tube(b, -1.6, c.h - 0.05, 0.2, 2.0)
+  return c
+}
+
 const BUILDERS: Record<ShopRoomId, () => Ctx> = {
+  deBaeckerei,
+  deDoener,
+  deMarkt,
+  deApotheke,
+  deSpaeti,
   miQuang: cityEatery('miQuang'),
   banhXeo: cityEatery('banhXeo'),
   haiSan: cityEatery('haiSan'),

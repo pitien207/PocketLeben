@@ -43,7 +43,7 @@ const ROOM_CAP = 25
 /** Scenes everyone shares. Homes, exams and interviews stay private (instances). */
 const PUBLIC_SCENES = new Set(['vietnam', 'danang', 'saigon', 'berlin', 'hamburg', 'hangKhay', 'germany', 'classroom', 'buergeramt', 'university', 'airport', 'careHome'])
 // Private scenes (no room): 1.43 adds the first flight's cabin + München transit (and the back yard, missing since 1.42)
-const ALL_SCENES = new Set([...PUBLIC_SCENES, 'home', 'homeYard', 'examHall', 'embassy', 'wg', 'plane', 'transit', 'ubahn'])
+const ALL_SCENES = new Set([...PUBLIC_SCENES, 'home', 'homeYard', 'examHall', 'embassy', 'wg', 'plane', 'transit', 'ubahn', 'metro'])
 /** 1.41 shop rooms (src/data/shopRoomIds.ts): `shop.<id>`, each one a public room of its own. */
 const SHOP_SCENE = /^shop\.[A-Za-z]{1,24}$/
 const isPublicScene = (scene) => PUBLIC_SCENES.has(scene) || SHOP_SCENE.test(scene)

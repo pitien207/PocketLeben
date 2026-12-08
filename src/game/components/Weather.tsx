@@ -15,6 +15,7 @@ import { weatherState } from '../systems/weather'
 
 const RAIN_BOX = new Vector3(34, 14, 34)
 const PETAL_BOX = new Vector3(26, 7, 26)
+const SNOW_BOX = new Vector3(30, 12, 30)
 
 const WRAP = /* glsl */ `
   vec3 wrapAround(vec3 seed, vec3 box, vec3 center) {
@@ -197,6 +198,69 @@ function Petals({ count }: { count: number }) {
   return <points ref={ref} geometry={geometry} material={material} frustumCulled={false} renderOrder={4} />
 }
 
+const snowVertex = /* glsl */ `
+  uniform float uTime;
+  uniform float uOpacity;
+  uniform float uScale;
+  uniform vec3 uCenter;
+  uniform vec3 uBox;
+  attribute vec3 aSeed;
+  varying float vAlpha;
+  ${WRAP}
+  void main() {
+    vec3 p = wrapAround(aSeed, uBox, uCenter);
+    float speed = 0.7 + aSeed.x * 0.5;
+    p.y = mod(p.y - uTime * speed, uBox.y) + 0.05;
+    p.x += sin(uTime * 0.5 + aSeed.z * 41.0) * 0.5;
+    p.z += cos(uTime * 0.4 + aSeed.x * 17.0) * 0.5;
+    vec4 mv = viewMatrix * vec4(p, 1.0);
+    gl_PointSize = uScale * (0.35 + aSeed.z * 0.4) / max(1.0, -mv.z);
+    gl_Position = projectionMatrix * mv;
+    vAlpha = uOpacity * smoothstep(0.0, 0.3, p.y) * (1.0 - smoothstep(uBox.y - 1.0, uBox.y, p.y));
+  }
+`
+const snowFragment = /* glsl */ `
+  varying float vAlpha;
+  void main() {
+    float d = length(gl_PointCoord - 0.5) * 2.0;
+    if (d > 1.0 || vAlpha < 0.02) discard;
+    gl_FragColor = vec4(1.0, 1.0, 1.0, vAlpha * (1.0 - d * d) * 0.95);
+  }
+`
+
+/** 1.53 snowflakes in a German winter (weatherState.snow). */
+function Snow({ count }: { count: number }) {
+  const dpr = useThree((s) => s.viewport.dpr)
+  const geometry = useMemo(() => {
+    const g = new BufferGeometry()
+    g.setAttribute('position', new BufferAttribute(new Float32Array(count * 3), 3))
+    g.setAttribute('aSeed', new BufferAttribute(seeds(count, 1), 3))
+    return g
+  }, [count])
+  const material = useMemo(
+    () =>
+      new ShaderMaterial({
+        uniforms: { uTime: { value: 0 }, uOpacity: { value: 0 }, uScale: { value: 160 }, uCenter: { value: new Vector3() }, uBox: { value: SNOW_BOX } },
+        vertexShader: snowVertex,
+        fragmentShader: snowFragment,
+        transparent: true,
+        depthWrite: false,
+      }),
+    [],
+  )
+  const ref = useRef<{ visible: boolean } | null>(null)
+  useFrame(({ camera, clock, size }) => {
+    const v = weatherState.snow
+    if (ref.current) ref.current.visible = v > 0.01
+    if (v <= 0.01) return
+    material.uniforms.uTime.value = clock.elapsedTime
+    material.uniforms.uOpacity.value = v
+    material.uniforms.uScale.value = size.height * dpr * 0.2
+    material.uniforms.uCenter.value.copy(viewCenter(camera))
+  })
+  return <points ref={ref} geometry={geometry} material={material} frustumCulled={false} renderOrder={4} />
+}
+
 export function Weather() {
   const quality = useSettings((s) => s.quality)
   const counts = CONFIG.weather.particles[quality]
@@ -204,6 +268,7 @@ export function Weather() {
     <>
       <Rain key={`r${counts.rain}`} count={counts.rain} />
       <Petals key={`p${counts.petals}`} count={counts.petals} />
+      <Snow key={`s${counts.snow}`} count={counts.snow} />
     </>
   )
 }

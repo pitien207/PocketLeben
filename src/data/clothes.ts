@@ -7,7 +7,8 @@ import type { Outfit } from './npcs'
 
 export type ClothingSlot = 'shirt' | 'shorts' | 'shoe' | 'hat' | 'hair' | 'bag' | 'neck' | 'face'
 /** `gift` = not sold anywhere: found as a secret (data/secrets.ts). */
-export type ClothesShopId = 'vnClothes' | 'barber' | 'flohmarkt' | 'tailor' | 'gift'
+/** 1.53 `gems` = the diamond wardrobe (ui/GemShop.tsx → ClothesPanel), priced in diamonds (`gems`). */
+export type ClothesShopId = 'vnClothes' | 'barber' | 'flohmarkt' | 'tailor' | 'gift' | 'gems'
 
 /** 1.52 the filter chips of the shop. */
 export type ClothingTheme = 'daily' | 'sport' | 'trad' | 'party'
@@ -26,6 +27,8 @@ export interface ClothingDef {
   theme?: ClothingTheme
   /** Colour shown in the shop. */
   swatch: string
+  /** 1.53 price in diamonds (shop `gems`; `price` is then 0). */
+  gems?: number
 }
 
 const c = (
@@ -182,7 +185,25 @@ const FIRST_CLOTHES: ClothingDef[] = [
   c('giftHoodie', 'Hoodie Pocket Leben vàng', 'Golden Pocket Leben hoodie', 'shirt', 'gift', 0, { shirt: '#f4c04e', top: 'hoodie' }, '#f4c04e'),
 ]
 
-export const CLOTHES: ClothingDef[] = [...FIRST_CLOTHES, ...MORE_CLOTHES]
+/** 1.53 exclusive items, only for diamonds. */
+const g = (id: string, vi: string, slot: ClothingSlot, gems: number, apply: Partial<Outfit>, swatch: string, theme: ClothingTheme = 'party'): ClothingDef => ({ ...c(id, vi, vi, slot, 'gems', 0, apply, swatch), gems, theme })
+const GEM_CLOTHES: ClothingDef[] = [
+  g('gemAoDaiVang', 'Áo dài gấm vàng trống đồng', 'shirt', 55, { shirt: '#e3b02c', top: 'aoDai', pattern: 'trong-dong', patternColor: '#a8650f' }, '#e3b02c', 'trad'),
+  g('gemNhatBinh', 'Áo Nhật Bình hoa mai', 'shirt', 55, { shirt: '#f4c04e', top: 'nhatBinh', pattern: 'mai', patternColor: '#c8322b' }, '#f4c04e', 'trad'),
+  g('gemGown', 'Váy dạ hội trời sao', 'shirt', 60, { shirt: '#1f2a5a', top: 'gown', pattern: 'trang-sao', patternColor: '#ffe58a' }, '#1f2a5a'),
+  g('gemVarsity', 'Áo khoác Varsity kim cương', 'shirt', 45, { shirt: '#12a6c9', top: 'varsity', patternColor: '#ffffff' }, '#12a6c9', 'sport'),
+  g('gemCrown', 'Vương miện vàng', 'hat', 40, { accessory: 'crown', accent: '#e3b02c' }, '#e3b02c'),
+  g('gemHalo', 'Vầng hào quang', 'hat', 30, { accessory: 'halo', accent: '#ffe58a' }, '#ffe58a'),
+  g('gemUnicorn', 'Sừng kỳ lân cầu vồng', 'hat', 35, { accessory: 'unicorn', accent: '#f7a8c8' }, '#f7a8c8'),
+  g('gemStarGlasses', 'Kính ngôi sao', 'hat', 20, { accessory: 'starGlasses', accent: '#ff3fa4' }, '#ff3fa4'),
+  g('gemAngel', 'Cánh thiên thần trắng', 'bag', 60, { bag: '#ffffff', bagType: 'angel' }, '#ffffff'),
+  g('gemJetpack', 'Ba lô phản lực', 'bag', 70, { bag: '#b9bec6', bagType: 'jetpack' }, '#b9bec6', 'sport'),
+  g('gemHighTop', 'Giày cổ cao ánh kim', 'shoe', 25, { shoe: '#e3b02c', shoeType: 'highTop' }, '#e3b02c', 'sport'),
+  g('gemMedal', 'Huy chương vàng', 'neck', 25, { neck: 'medal', neckColor: '#e3b02c' }, '#e3b02c'),
+  g('gemSparkle', 'Mắt lấp lánh xanh băng', 'face', 15, { eyeShape: 'sparkle', eye: '#12d6f0' }, '#12d6f0'),
+]
+
+export const CLOTHES: ClothingDef[] = [...FIRST_CLOTHES, ...MORE_CLOTHES, ...GEM_CLOTHES]
 const BY_ID = new Map(CLOTHES.map((c) => [c.id, c]))
 /** Older items have no theme: áo dài, bà ba, nón lá … are traditional, the rest everyday. */
 export const themeOf = (c: ClothingDef): ClothingTheme => c.theme ?? (c.shop === 'tailor' || ['aoBaBa', 'aoBaBaHoa', 'aoBaBaDao', 'nonLa', 'khanRan', 'dirndl', 'lederhosen', 'tirolerhut', 'aoThoCam', 'vayThoCam'].includes(c.id) ? 'trad' : c.id.startsWith('gift') ? 'party' : 'daily')
@@ -192,6 +213,7 @@ export const CLOTHES_SHOP_NAMES: Record<ClothesShopId, Localized> = {
   barber: { vi: 'Cắt tóc & trang điểm vỉa hè', en: 'Sidewalk barber & make-up', de: 'Straßenfriseur' },
   flohmarkt: { vi: 'Chợ đồ cũ Flohmarkt', en: 'Flea market', de: 'Flohmarkt' },
   tailor: { vi: 'Tiệm may áo dài Cô Hoa', en: 'Hoa’s áo dài tailor', de: 'Hoas Áo-dài-Schneiderei' },
+  gems: { vi: 'Tủ đồ kim cương', en: 'Diamond wardrobe' },
   gift: { vi: 'Quà khám phá', en: 'Found on your travels', de: 'Fundstücke' },
 }
 

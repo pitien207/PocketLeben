@@ -163,6 +163,154 @@ export const LETTER_SETS = {
       },
     ],
   },
+  // 1.53 — German post (systems/dePost.ts)
+  gezWg: {
+    title: L('Trả lời thư Rundfunkbeitrag', 'Reply to the broadcasting fee letter', 'Antwort an den Beitragsservice'),
+    intro: L(
+      'Beitragsservice đòi bạn đóng phí phát thanh 18,36 €/tháng. Nhưng mỗi căn hộ chỉ đóng MỘT lần — Lena đã đóng cho cả WG. Viết thư báo cho họ.',
+      'The Beitragsservice wants €18.36 a month from you. But each flat pays only ONCE — Lena already pays for the WG. Tell them.',
+    ),
+    passScore: 0.8,
+    parts: [
+      {
+        prompt: L('Tiêu đề thư', 'Subject'),
+        options: [
+          { de: 'Betreff: Ihr Schreiben vom 3. – Wohnung bereits angemeldet', ok: true },
+          { de: 'Betreff: Ich zahle nicht!!!', why: TONE },
+          { de: 'Betreff: Kündigung meines Fernsehers', why: L('Phí tính theo căn hộ, không theo TV', 'The fee is per flat, not per TV', 'Der Beitrag gilt pro Wohnung') },
+        ],
+      },
+      {
+        prompt: L('Lời chào', 'Greeting'),
+        options: [{ de: 'Sehr geehrte Damen und Herren,', ok: true }, { de: 'Hallo GEZ,', why: TONE }, { de: 'Sehr geehrter Damen und Herren,', why: GRAMMAR }],
+      },
+      {
+        prompt: L('Ai đã đóng phí cho căn hộ', 'Who already pays for the flat'),
+        options: [
+          { de: 'für meine Wohnung zahlt bereits meine Mitbewohnerin Lena Hoffmann den Rundfunkbeitrag.', ok: true },
+          { de: 'für meine Wohnung zahlt bereits meine Mitbewohnerin Lena Hoffmann der Rundfunkbeitrag.', why: GRAMMAR },
+          { de: 'ich habe keinen Fernseher, also zahle ich nichts.', why: L('Không có TV vẫn phải đóng — phí tính theo căn hộ', 'No TV still pays — the fee is per flat', 'Auch ohne Fernseher – der Beitrag gilt pro Wohnung') },
+        ],
+      },
+      {
+        prompt: L('Mã số đóng phí của Lena', 'Lena’s contribution number'),
+        options: [
+          { de: 'Ihre Beitragsnummer lautet 482 157 903.', ok: true },
+          { de: 'Ihre Beitragsnummer weiß ich nicht, fragen Sie sie selbst.', why: TONE },
+          { de: 'Ihre Beitragsnummer lautet ist 482 157 903.', why: GRAMMAR },
+        ],
+      },
+      {
+        prompt: L('Đề nghị', 'Request'),
+        options: [
+          { de: 'Bitte bestätigen Sie mir, dass ich keinen eigenen Beitrag zahlen muss.', ok: true },
+          { de: 'Bitte schicken Sie mir mein Geld zurück, sofort.', why: TONE },
+          { de: 'Bitte bestätigen Sie mir, dass ich muss keinen Beitrag zahlen.', why: GRAMMAR },
+        ],
+      },
+      {
+        prompt: L('Lời chào cuối', 'Closing'),
+        options: [{ de: 'Mit freundlichen Grüßen', ok: true }, { de: 'Viele Küsse', why: TONE }, { de: 'Mit freundlichem Grüße', why: GRAMMAR }],
+      },
+    ],
+  },
+  kuendigung: {
+    title: L('Thư Kündigung (hủy hợp đồng)', 'Cancellation letter', 'Kündigungsschreiben'),
+    intro: L(
+      'Tháng tập thử miễn phí ở phòng gym FitFabrik sắp hết — nếu không hủy bằng văn bản, hợp đồng tự gia hạn 24 tháng × 29,90 €. Viết thư Kündigung.',
+      'The free trial month at the FitFabrik gym ends soon — without a written cancellation it renews for 24 months × €29.90. Write the Kündigung.',
+    ),
+    passScore: 0.8,
+    parts: [
+      {
+        prompt: L('Tiêu đề thư', 'Subject'),
+        options: [
+          { de: 'Betreff: Kündigung meiner Mitgliedschaft, Mitgliedsnummer 20-77143', ok: true },
+          { de: 'Betreff: Ich komme nicht mehr', why: L('Phải ghi rõ "Kündigung" và số hội viên', 'Say “Kündigung” and the member number', 'Kündigung und Mitgliedsnummer fehlen') },
+          { de: 'Betreff: Kündigung meinem Mitgliedschaft', why: GRAMMAR },
+        ],
+      },
+      {
+        prompt: L('Lời chào', 'Greeting'),
+        options: [{ de: 'Sehr geehrte Damen und Herren,', ok: true }, { de: 'Hey FitFabrik-Team!', why: TONE }, { de: 'Sehr geehrten Damen und Herren,', why: GRAMMAR }],
+      },
+      {
+        prompt: L('Nói rõ là hủy, đúng hạn', 'Say you cancel, on time'),
+        options: [
+          { de: 'hiermit kündige ich meine Mitgliedschaft fristgerecht zum nächstmöglichen Zeitpunkt.', ok: true },
+          { de: 'vielleicht möchte ich meine Mitgliedschaft eventuell beenden.', why: L('Nói "có lẽ" thì không phải là hủy', '“Maybe” is not a cancellation', '„Vielleicht“ ist keine Kündigung') },
+          { de: 'hiermit ich kündige meine Mitgliedschaft fristgerecht.', why: GRAMMAR },
+        ],
+      },
+      {
+        prompt: L('Đòi xác nhận', 'Ask for confirmation'),
+        options: [
+          { de: 'Bitte bestätigen Sie mir die Kündigung schriftlich.', ok: true },
+          { de: 'Rufen Sie mich nicht an, ich gehe nie ans Telefon.', why: TONE },
+          { de: 'Bitte bestätigen Sie mir die Kündigung schriftlichen.', why: GRAMMAR },
+        ],
+      },
+      {
+        prompt: L('Chuyện tiền', 'About the money'),
+        options: [
+          { de: 'Einer weiteren Abbuchung von meinem Konto widerspreche ich.', ok: true },
+          { de: 'Ich habe kein Geld, deshalb zahle ich nicht.', why: L('Không liên quan — chỉ cần hủy đúng hạn', 'Beside the point — just cancel in time', 'Nicht relevant') },
+          { de: 'Einer weiteren Abbuchung von meinem Konto widerspreche ich nicht.', why: L('Câu này lại cho họ trừ tiền tiếp!', 'This lets them keep charging!', 'Damit erlauben Sie weitere Abbuchungen!') },
+        ],
+      },
+      {
+        prompt: L('Lời chào cuối + chữ ký', 'Closing + signature'),
+        options: [
+          { de: 'Mit freundlichen Grüßen – (Unterschrift)', ok: true },
+          { de: 'Ciao!', why: TONE },
+          { de: 'Mit freundlichen Grüßen (ohne Unterschrift, per WhatsApp)', why: L('Kündigung cần chữ ký, gửi bằng văn bản', 'Needs a signature, in writing', 'Schriftform mit Unterschrift') },
+        ],
+      },
+    ],
+  },
+  ausbBewerbung: {
+    title: L('Thư xin học nghề (Bewerbung)', 'Apprenticeship application', 'Bewerbung um einen Ausbildungsplatz'),
+    intro: L('Ở Đức, học nghề nào cũng bắt đầu bằng một lá thư Bewerbung. Chọn câu đúng ngữ pháp, đúng giọng.', 'Every apprenticeship starts with a Bewerbung. Pick the correct, polite sentence.'),
+    passScore: 0.6,
+    parts: [
+      {
+        prompt: L('Tiêu đề', 'Subject'),
+        options: [
+          { de: 'Bewerbung um einen Ausbildungsplatz ab sofort', ok: true },
+          { de: 'Ich will Job!!!', why: TONE },
+          { de: 'Bewerbung um einen Ausbildungsplatzes', why: GRAMMAR },
+        ],
+      },
+      {
+        prompt: L('Lời chào', 'Greeting'),
+        options: [{ de: 'Sehr geehrte Frau Schmidt,', ok: true }, { de: 'Hi Frau Schmidt :)', why: TONE }, { de: 'Sehr geehrter Frau Schmidt,', why: GRAMMAR }],
+      },
+      {
+        prompt: L('Mở đầu', 'Opening'),
+        options: [
+          { de: 'mit großem Interesse habe ich Ihre Anzeige gelesen.', ok: true },
+          { de: 'mit großem Interesse ich habe Ihre Anzeige gelesen.', why: GRAMMAR },
+          { de: 'ein Freund sagt, Sie zahlen gut.', why: TONE },
+        ],
+      },
+      {
+        prompt: L('Kinh nghiệm của bạn', 'Your experience'),
+        options: [
+          { de: 'In Vietnam habe ich neben der Schule gearbeitet und viel gelernt.', ok: true },
+          { de: 'In Vietnam ich habe neben der Schule gearbeitet.', why: GRAMMAR },
+          { de: 'Ich bin der beste Arbeiter der Welt.', why: LIE },
+        ],
+      },
+      {
+        prompt: L('Kết thư', 'Closing line'),
+        options: [
+          { de: 'Über eine Einladung zum Vorstellungsgespräch freue ich mich sehr.', ok: true },
+          { de: 'Rufen Sie mich an, wenn Sie wollen, oder nicht.', why: TONE },
+          { de: 'Über eine Einladung zum Vorstellungsgespräch freue ich mir sehr.', why: GRAMMAR },
+        ],
+      },
+    ],
+  },
 } satisfies Record<string, LetterSet>
 
 export type LetterSetId = keyof typeof LETTER_SETS
@@ -215,10 +363,14 @@ export interface ClauseDoc {
   title: Localized
   /** What to look for. */
   task: Localized
-  lines: { text: Localized; mark?: Localized }[]
+  /** `de` = the German original shown big (the Localized text becomes a small gloss under it). */
+  lines: { text: Localized; de?: string; mark?: Localized }[]
   /** Wrong taps allowed. */
   mistakes: number
 }
+
+/** A German line with a Vietnamese gloss (en = vi: only vi is shown). */
+const D = (de: string, vi: string, mark?: Localized) => ({ de, text: L(vi, vi), mark })
 
 export const CLAUSE_DOCS = {
   cauNoi: {
@@ -251,6 +403,98 @@ export const CLAUSE_DOCS = {
       { text: L('Hợp đồng lập thành 2 bản tiếng Việt.', 'Two copies, in Vietnamese.') },
     ],
   },
+  // 1.53 — German post and the flat contract (German original + Vietnamese gloss)
+  amtBrief: {
+    title: L('Thư của Bürgeramt', 'Letter from the Bürgeramt', 'Schreiben des Bürgeramts'),
+    task: L('Tìm 3 điều phải làm: thiếu giấy gì, hạn đến khi nào, nộp bằng cách nào.', 'Find the 3 things to do: what is missing, by when, how to send it.'),
+    mistakes: 2,
+    lines: [
+      D('Landeshauptstadt – Bürgeramt, Kreisverwaltungsreferat', 'Ủy ban thành phố – Văn phòng công dân'),
+      D('Betreff: Ihre Anmeldung vom letzten Monat – Anhörung', 'V/v: đăng ký cư trú của bạn tháng trước – thư hỏi ý kiến'),
+      D('Bei Ihrer Anmeldung fehlt die Wohnungsgeberbestätigung.', 'Hồ sơ đăng ký thiếu Giấy xác nhận của chủ nhà.', L('Thiếu giấy: Wohnungsgeberbestätigung (chủ nhà ký)', 'Missing: the landlord’s confirmation')),
+      D('Die Anmeldung ist eine gesetzliche Pflicht (§ 17 BMG).', 'Đăng ký cư trú là nghĩa vụ theo luật.'),
+      D('Bitte reichen Sie das Dokument innerhalb von 14 Tagen nach.', 'Hãy nộp bổ sung trong vòng 14 ngày.', L('Hạn: 14 ngày', 'Deadline: 14 days')),
+      D('Sie können es per Post oder über das Online-Postfach senden.', 'Có thể gửi qua bưu điện hoặc hộp thư trực tuyến.', L('Cách nộp: bưu điện hoặc online', 'How: by post or online')),
+      D('Unsere Sprechzeiten: Mo–Fr 7:30–12:00 Uhr.', 'Giờ tiếp dân: thứ Hai–thứ Sáu 7:30–12:00.'),
+      D('Mit freundlichen Grüßen – Ihr Bürgeramt', 'Trân trọng – Bürgeramt'),
+    ],
+  },
+  gezBescheid: {
+    title: L('Thư Rundfunkbeitrag (căn hộ riêng)', 'Broadcasting fee (own flat)', 'Rundfunkbeitrag'),
+    task: L('Căn hộ riêng thì phải đóng. Tìm 3 thứ: số tiền mỗi quý, hạn đóng, mã số đóng phí.', 'Your own flat must pay. Find: amount per quarter, due date, contribution number.'),
+    mistakes: 2,
+    lines: [
+      D('ARD ZDF Deutschlandradio – Beitragsservice', 'Dịch vụ thu phí phát thanh truyền hình'),
+      D('Anmeldung Ihrer Wohnung zum Rundfunkbeitrag', 'Đăng ký căn hộ của bạn đóng phí phát thanh'),
+      D('Der Beitrag beträgt 18,36 € pro Monat und Wohnung.', 'Phí là 18,36 € mỗi tháng mỗi căn hộ.'),
+      D('Zahlbar vierteljährlich: 55,08 €.', 'Đóng theo quý: 55,08 €.', L('Số tiền: 55,08 € mỗi quý', 'Amount: €55.08 a quarter')),
+      D('Fällig zur Mitte des Quartals, spätestens am 15.', 'Đến hạn giữa quý, chậm nhất ngày 15.', L('Hạn: ngày 15 giữa quý', 'Due: the 15th, mid-quarter')),
+      D('Ihre Beitragsnummer: 517 204 668', 'Mã số đóng phí của bạn: 517 204 668', L('Mã số: luôn ghi khi chuyển khoản', 'Number: write it on every payment')),
+      D('Studierende mit BAföG können eine Befreiung beantragen.', 'Sinh viên nhận BAföG có thể xin miễn.'),
+      D('Bei Fragen: www.rundfunkbeitrag.de', 'Thắc mắc: trang web Rundfunkbeitrag'),
+    ],
+  },
+  mietvertrag: {
+    title: L('Hợp đồng thuê nhà (Mietvertrag)', 'Rental contract', 'Mietvertrag'),
+    task: L('Chủ nhà cài 4 điều khoản trái luật. Tìm hết trước khi ký!', 'The landlord slipped in 4 illegal clauses. Find them all before you sign!'),
+    mistakes: 2,
+    lines: [
+      D('Mietobjekt: 2-Zimmer-Wohnung, 3. OG links, 48 m².', 'Căn hộ 2 phòng, tầng 3 bên trái, 48 m².'),
+      D('Kaltmiete: 560 €, Nebenkosten-Vorauszahlung: 130 €.', 'Tiền nhà: 560 €, tạm ứng phí phụ: 130 €.'),
+      D('Kaution: fünf Monatskaltmieten (2.800 €), sofort bar.', 'Tiền cọc: 5 tháng tiền nhà (2.800 €), trả ngay tiền mặt.', L('Trái luật: cọc tối đa 3 tháng, được trả góp 3 lần', 'Illegal: deposit max 3 months, payable in 3 parts')),
+      D('Der Mieter darf keine Übernachtungsgäste empfangen.', 'Người thuê không được cho khách ngủ lại.', L('Trái luật: không được cấm khách ngủ lại', 'Illegal: guests cannot be banned')),
+      D('Die Hausordnung ist Bestandteil dieses Vertrags.', 'Nội quy tòa nhà là một phần của hợp đồng.'),
+      D('Der Mieter muss alle 2 Jahre alle Räume streichen lassen, egal in welchem Zustand.', 'Người thuê phải sơn lại tất cả phòng mỗi 2 năm, dù tình trạng thế nào.', L('Trái luật: hạn sơn cứng nhắc là vô hiệu', 'Illegal: fixed repainting deadlines are void')),
+      D('Kündigungsfrist für den Mieter: 12 Monate.', 'Thời hạn báo hủy của người thuê: 12 tháng.', L('Trái luật: người thuê chỉ cần báo trước 3 tháng', 'Illegal: tenants give 3 months’ notice')),
+      D('Haustiere (Hund, Katze) nur nach Absprache mit dem Vermieter.', 'Nuôi chó, mèo phải hỏi chủ nhà trước.'),
+      D('Mülltrennung: Papier, Bio, Gelber Sack, Restmüll.', 'Phân loại rác: giấy, rác hữu cơ, túi vàng, rác còn lại.'),
+    ],
+  },
 } satisfies Record<string, ClauseDoc>
 
 export type ClauseDocId = keyof typeof CLAUSE_DOCS
+
+// --- 1.53 German forms: copy a source document into a form (Steuererklärung) -------------------------
+
+export interface DeForm {
+  title: Localized
+  intro: Localized
+  /** The paper you copy from. */
+  source: { head: string; rows: [string, string][] }
+  /** The first option is the right one (shuffled on screen). */
+  fields: { label: string; hint: Localized; options: string[] }[]
+}
+
+export const DE_FORMS = {
+  steuer: {
+    title: L('Khai thuế (Steuererklärung) qua ELSTER', 'Tax return via ELSTER', 'Steuererklärung (ELSTER)'),
+    intro: L(
+      'Chép số liệu từ giấy Lohnsteuerbescheinigung vào ELSTER. Khai đúng thì Finanzamt trả lại tiền thuế đóng dư.',
+      'Copy the numbers from your wage tax certificate into ELSTER. Get them right and the tax office refunds what you overpaid.',
+    ),
+    source: {
+      head: 'Lohnsteuerbescheinigung',
+      rows: [
+        ['Steuer-ID', '58 204 917 336'],
+        ['Steuerklasse', 'I'],
+        ['Bruttoarbeitslohn', '17.880,00 €'],
+        ['Einbehaltene Lohnsteuer', '1.214,00 €'],
+        ['Kirchensteuer', '0,00 € (keine Konfession)'],
+        ['Arbeitsweg', '12 km · 220 Tage'],
+        ['Arbeitsmittel', 'Laptop 499 € · Arbeitsschuhe 89 €'],
+      ],
+    },
+    fields: [
+      { label: 'Steuerliche Identifikationsnummer', hint: L('Mã số thuế', 'Tax ID'), options: ['58 204 917 336', '58 204 971 336', '17.880,00'] },
+      { label: 'Steuerklasse', hint: L('Bậc thuế (độc thân = I)', 'Tax class (single = I)'), options: ['I', 'III', 'V'] },
+      { label: 'Bruttoarbeitslohn', hint: L('Tổng lương trước thuế', 'Gross wages'), options: ['17.880,00 €', '1.214,00 €', '14.880,00 €'] },
+      { label: 'Einbehaltene Lohnsteuer', hint: L('Thuế đã bị trừ', 'Tax already withheld'), options: ['1.214,00 €', '17.880,00 €', '0,00 €'] },
+      { label: 'Religionszugehörigkeit', hint: L('Tôn giáo (đóng thuế nhà thờ?)', 'Religion (church tax?)'), options: ['keine', 'römisch-katholisch', 'evangelisch'] },
+      { label: 'Entfernung Wohnung – Arbeit', hint: L('Quãng đường đi làm (km)', 'Distance to work (km)'), options: ['12 km', '24 km', '220 km'] },
+      { label: 'Arbeitstage', hint: L('Số ngày đi làm', 'Working days'), options: ['220', '365', '12'] },
+      { label: 'Arbeitsmittel', hint: L('Đồ dùng cho công việc', 'Work equipment'), options: ['588 €', '499 €', '1.214 €'] },
+    ],
+  },
+} satisfies Record<string, DeForm>
+
+export type DeFormId = keyof typeof DE_FORMS

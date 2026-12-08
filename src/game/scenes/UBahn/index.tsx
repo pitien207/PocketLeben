@@ -2,7 +2,7 @@ import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { CuboidCollider } from '@react-three/rapier'
 import type { Group } from 'three'
-import { lineInk, TRANSIT_BRAND, U_STATIONS, uPlace, uRouteOf, type Gleis, type URoute, type UStationId } from '../../../data/transit'
+import { lineInk, routeWords, TRANSIT_BRAND, U_STATIONS, uPlace, uRouteOf, type Gleis, type URoute, type UStationId } from '../../../data/transit'
 import { useFlags } from '../../../store/flagsStore'
 import { ActionSpot, type SpotAction } from '../../components/ActionSpot'
 import { NPC } from '../../components/npc/NPC'
@@ -145,7 +145,23 @@ function glowShapes(glass: boolean): ShapeItem[] {
 // --- Signs ---------------------------------------------------------------------------------------------------------------
 
 /** The white-on-blue "U" square, or the green "S" disc. */
-function uLogo(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, kind: 'U' | 'S' = 'U') {
+/** 1.53 the Metro TP.HCM: a white "M" on blue. */
+const METRO_BLUE = '#1f5fae'
+const kindBg = (kind: URoute['kind']) => (kind === 'S' ? '#0b6b3a' : kind === 'M' ? METRO_BLUE : C.mvg)
+
+function uLogo(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, kind: URoute['kind'] = 'U') {
+  if (kind === 'M') {
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(x, y, size, size)
+    ctx.fillStyle = METRO_BLUE
+    ctx.fillRect(x + size * 0.1, y + size * 0.1, size * 0.8, size * 0.8)
+    ctx.fillStyle = '#ffffff'
+    ctx.font = `800 ${size * 0.7}px ${SIGN_SANS}`
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText('M', x + size / 2, y + size * 0.54)
+    return
+  }
   if (kind === 'S') {
     ctx.beginPath()
     ctx.arc(x + size / 2, y + size / 2, size / 2, 0, Math.PI * 2)
@@ -174,9 +190,9 @@ function uLogo(ctx: CanvasRenderingContext2D, x: number, y: number, size: number
   ctx.fillText('U', x + size / 2, y + size * 0.54)
 }
 
-function stationSign(name: string, kind: 'U' | 'S') {
+function stationSign(name: string, kind: URoute['kind']) {
   return (ctx: CanvasRenderingContext2D, W: number, H: number) => {
-    ctx.fillStyle = kind === 'S' ? '#0b6b3a' : C.mvg
+    ctx.fillStyle = kindBg(kind)
     ctx.fillRect(0, 0, W, H)
     ctx.fillStyle = '#ffffff'
     ctx.fillRect(0, H * 0.06, W, H * 0.03)
@@ -257,7 +273,7 @@ function linePlan(here: UStationId) {
     ctx.font = `800 ${H * 0.12}px ${SIGN_SANS}`
     ctx.textAlign = 'left'
     ctx.textBaseline = 'middle'
-    ctx.fillText(`Liniennetz · ${Object.keys(r.colors).join('  ')}`, H * 0.12, H * 0.1)
+    ctx.fillText(`${r.kind === 'M' ? 'Sơ đồ tuyến' : 'Liniennetz'} · ${Object.keys(r.colors).join('  ')}`, H * 0.12, H * 0.1)
     const names = [...[...r.beyond[2]].reverse(), ...r.stations.map((id) => U_STATIONS[id].name), ...r.beyond[1]]
     const y = H * 0.55
     const x0 = W * 0.06
@@ -321,6 +337,7 @@ function poster(title: string, sub: string, bg: string, fg = '#ffffff') {
 }
 
 const POSTERS_BY: Record<string, ReturnType<typeof poster>[]> = {
+  saigon: [poster('Bánh mì', 'Giòn rụm · 20.000đ', '#e9a23b', '#3a1a10'), poster('Phố đi bộ', 'Nguyễn Huệ · tối cuối tuần', '#2a9d8f'), poster('Cà phê sữa đá', 'Uống là ghiền', '#6b3f2a'), poster('Học tiếng Đức', 'Lớp A1 – B1 buổi tối', '#c8102e'), poster('Metro số 1', 'Bến Thành → Suối Tiên', METRO_BLUE), poster('Áo dài', 'May đo trong ngày', '#9b5de5')],
   berlin: [poster('Berlinale', 'Filmfestspiele · Februar', '#c8102e'), poster('Currywurst', 'rot-weiß, immer', '#f2c500', '#3a1a10'), poster('Museumsinsel', '5 Museen · 1 Ticket', '#27407a'), poster('Techno', 'Freitag 23 Uhr – Montag', '#1a1026'), poster('Deutsch lernen', 'Abendkurse A1 – B1', '#2a9d8f'), poster('Zoo Berlin', 'Pandas täglich', '#4d8f6a')],
   hamburg: [poster('Hafengeburtstag', 'Mai · Landungsbrücken', '#1f4f8f'), poster('Fischmarkt', 'Sonntag ab 5 Uhr', '#d4202a'), poster('Elphi', 'Plaza kostenlos', '#3f7f95'), poster('Hamburger Dom', 'dreimal im Jahr', '#9b5de5'), poster('Franzbrötchen', 'frisch & zimtig', '#c98a4a'), poster('Musical', 'Am anderen Elbufer', '#e0a43a', '#3a2a10')],
 }
@@ -338,7 +355,8 @@ function staticLabels(here: UStationId): Label[] {
   const r = uRouteOf(here)
   const labels: Label[] = []
   const posters = POSTERS_BY[r.scene] ?? POSTERS
-  const brandBg = r.kind === 'S' ? '#0b6b3a' : C.mvg
+  const brandBg = kindBg(r.kind)
+  const w = routeWords(r)
   for (const side of [-1, 1]) {
     const z = side * (U.wall - 0.02)
     const rotY = side < 0 ? 0 : Math.PI
@@ -350,8 +368,8 @@ function staticLabels(here: UStationId): Label[] {
   const way = (z: number, g: Gleis) => {
     const ends = r.ends[g]
     const draw = waySign([
-      { text: `Gleis ${g}`, sub: [...new Set(ends.map((e) => e.to))].join(' · '), badges: [...new Set(ends.map((e) => e.line))] },
-      { text: `Ausgang · ${st.exit}`, arrow: '↑' },
+      { text: `${w.gleis} ${g}`, sub: [...new Set(ends.map((e) => e.to))].join(' · '), badges: [...new Set(ends.map((e) => e.line))] },
+      { text: `${w.exit} · ${st.exit}`, arrow: '↑' },
     ], r.colors)
     for (const x of [-5.4, 5.4]) {
       labels.push({ w: 3.4, h: 1.0, at: [x, 3.45, z], rotY: 0, draw })
@@ -361,12 +379,12 @@ function staticLabels(here: UStationId): Label[] {
   way(-2.45, 1)
   way(2.45, 2)
   // the exit over the foot of the stairs
-  const exit = waySign([{ text: 'Ausgang', sub: st.exit, arrow: '↑' }], r.colors, brandBg)
+  const exit = waySign([{ text: w.exit, sub: st.exit, arrow: '↑' }], r.colors, brandBg)
   // 1.52 other lines of this station: change at the east foot of the stairs
   const others = (uPlace(st.place)?.stations ?? []).filter((id) => id !== here)
   if (others.length) {
     const colors = Object.assign({}, ...others.map((id) => uRouteOf(id).colors)) as Record<string, string>
-    const change = waySign(others.map((id) => ({ text: 'Umsteigen', badges: Object.keys(uRouteOf(id).colors), arrow: '→' })), colors)
+    const change = waySign(others.map((id) => ({ text: w.change, badges: Object.keys(uRouteOf(id).colors), arrow: '→' })), colors)
     labels.push({ w: 2.6, h: 0.42 * others.length, at: [U.stairs.x1 + 0.06, 2.15, 0], rotY: Math.PI / 2, draw: change })
   }
   labels.push({ w: 2.6, h: 0.8, at: [U.stairs.x0 - 0.05, 2.9, 0], rotY: -Math.PI / 2, draw: exit })
@@ -395,7 +413,7 @@ function staticLabels(here: UStationId): Label[] {
 }
 
 /** One departure display: line, destination, minutes; the next train under it. */
-function dfiDraw(g: Gleis, text: { line: string; to: string; when: string; next: string }, colors: Record<string, string>) {
+function dfiDraw(g: Gleis, text: { line: string; to: string; when: string; next: string }, colors: Record<string, string>, w: ReturnType<typeof routeWords>) {
   return (ctx: CanvasRenderingContext2D, W: number, H: number) => {
     ctx.fillStyle = '#1d1f24'
     ctx.fillRect(0, 0, W, H)
@@ -423,7 +441,7 @@ function dfiDraw(g: Gleis, text: { line: string; to: string; when: string; next:
     ctx.textAlign = 'left'
     ctx.fillStyle = 'rgba(255,209,102,0.75)'
     ctx.font = `600 ${H * 0.19}px ${SIGN_SANS}`
-    ctx.fillText(`Gleis ${g}  ·  danach ${text.next}`, W * 0.06, H * 0.76)
+    ctx.fillText(`${w.gleis} ${g}  ·  ${w.next} ${text.next}`, W * 0.06, H * 0.76)
   }
 }
 
@@ -434,7 +452,8 @@ function Displays({ route }: { route: URoute }) {
     const tick = () => {
       const parts = ([1, 2] as Gleis[]).map((g) => {
         const t = trainAt(g)
-        const when = t.phase === 'standing' ? 'sofort' : t.eta < 45 ? `${Math.max(1, Math.ceil(t.eta / 30))} min` : `${Math.ceil(t.eta / 30)} min`
+        const w = routeWords(route)
+        const when = t.phase === 'standing' ? w.now : t.eta < 45 ? `${Math.max(1, Math.ceil(t.eta / 30))} ${w.min}` : `${Math.ceil(t.eta / 30)} ${w.min}`
         const shown = t.phase === 'standing' ? t.end : t.phase === 'leaving' || t.phase === 'away' ? t.next : t.end
         const nxt = route.ends[g].length > 1 && shown === t.end ? t.next : shown === t.end ? t.end : t.next
         return `${shown.line}|${shown.to}|${when}|${nxt.line} ${nxt.to}`
@@ -450,7 +469,7 @@ function Displays({ route }: { route: URoute }) {
     const out: Label[] = []
     ;([1, 2] as Gleis[]).forEach((g, i) => {
       const [line = 'U6', to = '', when = '', next = ''] = (rows[i] ?? '').split('|')
-      const draw = dfiDraw(g, { line, to, when, next }, route.colors)
+      const draw = dfiDraw(g, { line, to, when, next }, route.colors, routeWords(route))
       const side = g === 1 ? -1 : 1
       for (const x of [-13, 13]) {
         out.push({ w: 2.6, h: 0.72, at: [x, 3.3, side * 2.6], rotY: side < 0 ? 0 : Math.PI, draw })
@@ -590,8 +609,11 @@ const UBahn = memo(function UBahn() {
     [here],
   )
   const towards = (g: Gleis) => [...new Set(route.ends[g].map((e) => e.to))].join(', ')
-  const spot1 = useMemo(() => ({ vi: `Gleis 1 · hướng ${towards(1)}`, en: `Platform 1 · ${towards(1)}`, de: `Gleis 1 · ${towards(1)}` }), [route])
-  const spot2 = useMemo(() => ({ vi: `Gleis 2 · hướng ${towards(2)}`, en: `Platform 2 · ${towards(2)}`, de: `Gleis 2 · ${towards(2)}` }), [route])
+  const gw = routeWords(route).gleis
+  const spot1 = useMemo(() => ({ vi: `${gw} 1 · hướng ${towards(1)}`, en: `Platform 1 · ${towards(1)}`, de: `Gleis 1 · ${towards(1)}` }), [route])
+  const spot2 = useMemo(() => ({ vi: `${gw} 2 · hướng ${towards(2)}`, en: `Platform 2 · ${towards(2)}`, de: `Gleis 2 · ${towards(2)}` }), [route])
+  // 1.53 the Metro TP.HCM has no MVV / BVG / HVV machines: you pay each ride in đồng
+  const machinesHere = route.kind === 'M' ? [] : MACHINES
   return (
     <>
       <Shapes shapes={hall} />
@@ -601,13 +623,17 @@ const UBahn = memo(function UBahn() {
       </mesh>
       <LabelSheet labels={labels} version={here} ppm={150} />
       <Displays route={route} />
-      <Shapes shapes={machines.s} />
-      <Shapes shapes={machines.glow} material={glowMaterial} castShadow={false} receiveShadow={false} />
-      <LabelSheet labels={machines.labels} version={brand.name} ppm={300} />
-      {MACHINES.map((m, i) => (
+      {machinesHere.length > 0 && (
+        <>
+          <Shapes shapes={machines.s} />
+          <Shapes shapes={machines.glow} material={glowMaterial} castShadow={false} receiveShadow={false} />
+          <LabelSheet labels={machines.labels} version={brand.name} ppm={300} />
+        </>
+      )}
+      {machinesHere.map((m, i) => (
         <CuboidCollider key={`tm${i}`} args={[0.4, 0.9, 0.25]} position={[m.x, 0.9, m.z]} collisionGroups={PROP_GROUPS} />
       ))}
-      {MACHINES.map((m, i) => (
+      {machinesHere.map((m, i) => (
         <ActionSpot key={`tms${i}`} id={`tickets-ubahn-${i}`} name={{ vi: `Máy bán vé ${brand.name}`, en: `${brand.name} ticket machine`, de: 'Fahrkartenautomat' }} zone={ticketMachineZone(m.x, m.z, m.rotY)} actions={TICKET_ACTIONS} priority={2} />
       ))}
       <Train g={1} shapes={train} />

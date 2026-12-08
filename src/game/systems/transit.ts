@@ -5,6 +5,7 @@ import {
   busSpawnKey,
   TRANSIT_BRAND,
   U_STATIONS,
+  routeWords,
   uPlace,
   uRouteOf,
   uSpawnKey,
@@ -100,11 +101,13 @@ export const currentStation = (): UStationId => {
 }
 
 const fareEur = () => CONFIG.transit.fareEur
+/** 1.53 the platform scene of a route: the Metro TP.HCM has its own (country vn). */
+const stationScene = (id: UStationId) => (uRouteOf(id).kind === 'M' ? 'metro' : 'ubahn')
 
 /** 1.52 the transport company where you are (the station's city when you are on a platform). */
 export function transitBrand() {
   const scene = useWorld.getState().scene
-  if (scene === 'ubahn') return TRANSIT_BRAND[uRouteOf(currentStation()).scene]
+  if (scene === 'ubahn' || scene === 'metro') return TRANSIT_BRAND[uRouteOf(currentStation()).scene]
   return TRANSIT_BRAND[scene === 'berlin' || scene === 'hamburg' ? scene : 'germany']
 }
 
@@ -185,10 +188,10 @@ function ubahnEnter(arg?: string) {
   const at = currentStation()
   const id = place.stations.includes(at) ? at : place.stations[0]
   const st = U_STATIONS[id]
-  const kind = `${uRouteOf(id).kind}-Bahn`
+  const kind = routeWords(uRouteOf(id)).kind
   setFlag('ubahn.at', id)
   playSfx('door')
-  travelTo('ubahn', 'default', { minutes: 1, label: { vi: `${kind} ${st.name}`, en: `${kind} ${st.name}`, de: `${kind} ${st.name}` } })
+  travelTo(stationScene(id), 'default', { minutes: 1, label: { vi: `${kind} ${st.name}`, en: `${kind} ${st.name}`, de: `${kind} ${st.name}` } })
   return true
 }
 
@@ -207,7 +210,7 @@ function ubahnChange(arg?: string) {
   const r = uRouteOf(to)
   const lines = Object.keys(r.colors).join(' / ')
   playSfx('door')
-  travelTo('ubahn', 'default', { minutes: 2, label: { vi: `Đổi sang ${lines}`, en: `Change to ${lines}`, de: `Umsteigen: ${lines}` }, onArrive: () => setFlag('ubahn.at', to) })
+  travelTo(stationScene(to), 'default', { minutes: 2, label: { vi: `Đổi sang ${lines}`, en: `Change to ${lines}`, de: `Umsteigen: ${lines}` }, onArrive: () => setFlag('ubahn.at', to) })
   return true
 }
 
@@ -228,7 +231,7 @@ function ubahnBoard(arg?: string) {
     return false
   }
   if (!uStationsAhead(currentStation(), g).length) {
-    say({ vi: `Chuyến này đi ra ngoài bản đồ (${train.end.to}). Sang Gleis ${g === 1 ? 2 : 1} để đi chiều kia.`, en: `This train leaves the map. Take platform ${g === 1 ? 2 : 1}.` }, 'info')
+    say({ vi: `Chuyến này đi ra ngoài bản đồ (${train.end.to}). Sang ${routeWords(uRouteOf(currentStation())).gleis} ${g === 1 ? 2 : 1} để đi chiều kia.`, en: `This train leaves the map. Take platform ${g === 1 ? 2 : 1}.` }, 'info')
     return false
   }
   useUI.getState().openPanel({ type: 'ubahn', gleis: g })
@@ -245,11 +248,11 @@ function ubahnGo(arg?: string) {
   const n = ahead.indexOf(to) + 1
   if (!n) return false
   if (!trainAt(g).doorsOpen) return ubahnBoard(String(g))
-  if (!payRideDe()) return false
+  if (uRouteOf(from).kind === 'M' ? !payFare(CONFIG.transit.metroFareVnd) : !payRideDe()) return false
   const end = trainAt(g).end
   useUI.getState().closePanel()
   bumpFlag('stats.ubahnRides')
-  travelTo('ubahn', `gleis${g}`, {
+  travelTo(stationScene(from), `gleis${g}`, {
     minutes: n * CONFIG.transit.ubahnMinutesPerStop,
     label: { vi: `${end.line} → ${U_STATIONS[to].name}`, en: `${end.line} → ${U_STATIONS[to].name}`, de: `${end.line} → ${U_STATIONS[to].name}` },
     subtitle: { vi: `${n} ga · hướng ${end.to}`, en: `${n} stop(s) · towards ${end.to}`, de: `${n} Station(en) · Richtung ${end.to}` },
@@ -322,7 +325,7 @@ registerActions({
 
 registerTests({
   /** Down in a U-Bahn station. */
-  'ubahn.inside': () => useWorld.getState().scene === 'ubahn',
+  'ubahn.inside': () => useWorld.getState().scene === 'ubahn' || useWorld.getState().scene === 'metro',
   'transit.rodeBus': () => Number(getFlag('stats.busRides') ?? 0) > 0,
   'transit.rodeUbahn': () => Number(getFlag('stats.ubahnRides') ?? 0) > 0,
   /** 1.49 a valid MVV day / week / month pass. */

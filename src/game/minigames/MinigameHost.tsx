@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { CONFIG } from '../../data/config'
-import { LETTER_SETS } from '../../data/paperwork'
+import { DE_FORMS, LETTER_SETS } from '../../data/paperwork'
 import { useT } from '../../i18n'
 import { useLocalize } from '../../i18n/localized'
 import { makeResult, useMinigame, type MinigameResult } from '../../store/minigameStore'
@@ -12,14 +12,16 @@ import { BubbleTeaGame } from './BubbleTea'
 import { DerDieDas } from './DerDieDas'
 import { B1_MODULE_NAMES, B1_MODULES, Exam } from './Exam'
 import { CircleKGame } from './CircleK'
+import { MinijobGame } from './Minijob'
 import { TutorGame } from './JobGames'
 import { ListenGame } from './ListenGame'
-import { ClauseHunt, LetterGame, PortalForm } from './Paperwork'
+import { ClauseHunt, DeFormGame, LetterGame, PortalForm } from './Paperwork'
 import { QaGame } from './QaGame'
 import { SentenceBuilder } from './SentenceBuilder'
 import { TerminHunt } from './TerminHunt'
 import { VocabQuiz } from './VocabQuiz'
 import { PickleballGame } from './pickleball/Pickleball'
+import { TradeGame } from './Trades'
 
 /** Shows the active mini-game, then its result screen; "Tiếp tục" reports back to the caller. */
 export function MinigameHost() {
@@ -106,6 +108,12 @@ export function MinigameHost() {
       case 'clauses':
         game = <ClauseHunt key={active.id} doc={active.doc} onComplete={complete('', 0.99, true)} />
         break
+      case 'trade':
+        game = <TradeGame key={active.id} trade={active.trade} rank={active.rank} exam={active.exam} onComplete={complete(active.exam ? 'Prüfung' : 'Ca học nghề', active.exam ? CONFIG.trades.examPass : CONFIG.trades.shiftPass)} />
+        break
+      case 'deForm':
+        game = <DeFormGame key={active.id} form={active.form} onComplete={complete(localize(DE_FORMS[active.form].title), 0.5)} />
+        break
       case 'circleK':
         game = (
           <CircleKGame
@@ -115,6 +123,9 @@ export function MinigameHost() {
             onDone={(o) => finish({ ...makeResult(o.ok, Math.max(1, o.all), 0.5), value: o.deduct, fraction: o.fraction })}
           />
         )
+        break
+      case 'minijob':
+        game = <MinijobGame key={active.id} shop={active.shop} rank={active.rank} onDone={(o) => finish({ ...makeResult(o.ok, Math.max(1, o.all), 0.5), fraction: o.fraction })} />
         break
       case 'tutor':
         game = <TutorGame key={active.id} rank={active.rank} onComplete={complete(localize({ vi: 'Buổi kèm học', en: 'Tutoring', de: 'Nachhilfe' }), 0.5)} />

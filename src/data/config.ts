@@ -320,7 +320,7 @@ export const CONFIG = {
     drizzleStrength: 0.4,
     rainStrength: 0.85,
     /** Particle counts per quality level. */
-    particles: { high: { rain: 1800, petals: 110 }, low: { rain: 800, petals: 45 } },
+    particles: { high: { rain: 1800, petals: 110, snow: 900 }, low: { rain: 800, petals: 45, snow: 380 } },
     /** Phượng/bằng lăng petals drift down in Vietnam during these hours when it's dry. */
     petalHours: [6, 18.5] as [number, number],
   },
@@ -453,9 +453,57 @@ export const CONFIG = {
     seed: 9999,
   },
 
+  /**
+   * 1.53 side jobs in Germany (systems/grab.ts mode 'de' = Lieferfix by bicycle; systems/deJobs.ts = Minijob at the
+   * Späti / Bäckerei, minigames/Minijob.tsx). Euro.
+   */
+  deJobs: {
+    liefer: { base: 2.6, perMetre: 0.016, tip: 1.6, rainBonus: 0.25, hours: [7, 23] as [number, number] },
+    /** Ranks at these delivery / shift counts: +10 % / +20 % pay. */
+    rankAt: [8, 20],
+    rankBonus: [0, 0.1, 0.2],
+    /** Minijob: euro per hour (Mindestlohn) and the length of one shift. */
+    minijob: { perHour: 12.82, hours: 3, seconds: 90, bakeryHours: [6, 14] as [number, number], spaetiHours: [14, 24] as [number, number] },
+  },
+
+  /**
+   * 1.53 three more Ausbildungen (data/trades.ts, systems/trades.ts, minigames/Trades.tsx). Euro per shift: Azubi pay by
+   * rank (shift count 0 / rankAt[0] / rankAt[1]), Geselle pay after the exam. A shift counts when ≥ shiftPass was right.
+   */
+  trades: {
+    shiftsForExam: 8,
+    rankAt: [3, 6],
+    pay: [42, 48, 55],
+    gesellePay: 96,
+    examFee: 120,
+    examPass: 0.7,
+    shiftPass: 0.5,
+    shiftMinutes: 240,
+    hours: [7, 20] as [number, number],
+  },
+
+  /** 1.53 diamonds (systems/gems.ts, ui/GemShop.tsx): how you earn them and what the shop asks. */
+  gems: {
+    /** Daily login reward by streak day (1st, 2nd … 7th day in a row; after that the last value every day). */
+    login: [5, 5, 6, 7, 8, 10, 15],
+    questMain: 10,
+    questSide: 3,
+    achievement: 5,
+    goldBottle: 2,
+    /** Online pickleball wins: per win, at most `pbDailyCap` rewarded wins per real day. */
+    pbWin: 3,
+    pbDailyCap: 5,
+    /** One "đi nhanh" domestic flight ticket. */
+    fastPass: 15,
+    /** Unlocking one exclusive paint (then every vehicle may use it, money price waived). */
+    paint: 25,
+  },
+
   /** 1.48 Buses (Hà Nội + München) and the München U-Bahn (data/transit.ts, systems/transit.ts). Times in REAL seconds. */
   transit: {
     /** Hà Nội bus ticket (đồng) and the MVV single ticket (euro, bus + U-Bahn). */
+    /** 1.53 one ride on the Metro TP.HCM. */
+    metroFareVnd: 15000,
     busFareVnd: 8_000,
     fareEur: 3.9,
     /** Game minutes per stop ridden. */

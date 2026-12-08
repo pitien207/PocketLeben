@@ -31,7 +31,13 @@ export type Panel =
   /** 1.49 MVV ticket machine: day / week / month passes. */
   | { type: 'tickets' }
   /** 1.50 domestic flights at the airport (ui/DomesticPanel.tsx). */
-  | { type: 'domestic' }
+  | { type: 'domestic'; fast?: boolean }
+  /** 1.53 the diamond shop (ui/GemShop.tsx). */
+  | { type: 'gems'; tab?: string }
+  /** 1.53 the German mailbox (ui/PostPanel.tsx, systems/dePost.ts). */
+  | { type: 'post' }
+  /** 1.53 own flat: ELCH Möbel shop + floor plan (ui/FlatDecorPanel.tsx). */
+  | { type: 'flatDecor' }
   /** 1.51 Germany: choose the city to live in (ui/DeCityPanel.tsx), ICE / plane between the cities (ui/IcePanel.tsx). */
   | { type: 'deCity' }
   | { type: 'ice' }

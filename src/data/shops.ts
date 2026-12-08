@@ -62,6 +62,33 @@ export const SHOPS = {
     items: ['apfelschorle', 'brezel', 'kaffee', 'spaghettiEis'],
     hours: [10, 22],
   },
+  // 1.53 Hàng Khay (systems/hangKhay.ts)
+  sieuThi: {
+    id: 'sieuThi',
+    name: { vi: 'Siêu thị Bờ Hồ', en: 'Lakeside supermarket' },
+    items: ['miGoi', 'banhMi', 'xoi', 'tangLuc', 'nuocMia'],
+    hours: [7, 22],
+  },
+  choHoa: {
+    id: 'choHoa',
+    name: { vi: 'Chợ hoa Bờ Hồ', en: 'Lakeside flower market' },
+    items: ['hoaCuc'],
+    hours: [5, 19],
+  },
+  // 1.53 shop rooms in Germany (shop.deApotheke, shop.deSpaeti)
+  apotheke: {
+    id: 'apotheke',
+    name: { vi: 'Nhà thuốc Apotheke', en: 'Pharmacy', de: 'Apotheke' },
+    items: ['vitamine', 'hustensaft', 'kraeutertee'],
+    hours: [8, 20],
+    closedSunday: true,
+  },
+  spaeti: {
+    id: 'spaeti',
+    name: { vi: 'Späti', en: 'Späti (late-night shop)', de: 'Späti' },
+    items: ['apfelschorle', 'schorle', 'kaffee', 'pizza', 'brezel'],
+    hours: [10, 24],
+  },
   // 1.44 München (scenes/GermanyStreet/MunichLife.tsx)
   hofbraeuhaus: {
     id: 'hofbraeuhaus',
@@ -144,6 +171,11 @@ export const SHOPS = {
   comTam: { id: 'comTam', name: { vi: 'Cơm Tấm Ba Ghiền', en: 'Broken rice' }, items: ['comTam', 'traDa', 'nuocMia'], hours: [6, 22] },
   banhMiSg: { id: 'banhMiSg', name: { vi: 'Bánh Mì Hòa Mã', en: 'Hòa Mã bánh mì' }, items: ['banhMiChao', 'banhMi', 'banhMiXiuMai', 'caPheSua'], hours: [6, 20] },
   caPheVot: { id: 'caPheVot', name: { vi: 'Cà Phê Vợt', en: 'Sock-brewed coffee' }, items: ['bacXiu', 'caPheSua', 'traDa'], hours: [4, 24] },
+  // 1.53 festival booths (data/festivals.ts, components/FestivalDecor.tsx)
+  festTet: { id: 'festTet', name: { vi: 'Phiên chợ Tết', en: 'Tết market' }, items: ['banhChung', 'mutTet'], hours: [7, 23] },
+  festTrungThu: { id: 'festTrungThu', name: { vi: 'Gian bánh trung thu', en: 'Mooncake stall' }, items: ['banhTrung', 'traDa'], hours: [8, 23] },
+  festWiesn: { id: 'festWiesn', name: { vi: 'Lều Oktoberfest', en: 'Oktoberfest tent', de: 'Wiesn-Zelt' }, items: ['wiesnBrezn', 'radler', 'apfelschorle'], hours: [10, 23] },
+  festAdvent: { id: 'festAdvent', name: { vi: 'Chợ Giáng sinh', en: 'Christmas market', de: 'Weihnachtsmarkt' }, items: ['gluehwein', 'lebkuchenherz', 'mandeln'], hours: [11, 22] },
 } satisfies Record<string, ShopDef>
 
 export type ShopId = keyof typeof SHOPS

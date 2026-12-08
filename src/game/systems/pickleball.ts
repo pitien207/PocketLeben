@@ -11,6 +11,7 @@ import { registerActions } from './actions'
 import { closeDialogue } from './dialogue'
 import { playSfx } from './audio'
 import { playerState } from './playerState'
+import { gemsForPickleWin } from './gems'
 import { placeAtSpawn, travelTo } from './travel'
 
 /**
@@ -34,6 +35,7 @@ function record(r: MinigameResult) {
   if (!p) return
   bump('pb.played')
   if (p.won) bump(p.online ? 'pb.wins' : 'pb.botWins')
+  if (p.won && p.online) gemsForPickleWin()
 }
 
 /** Back to the lobby after a match (both modes). */

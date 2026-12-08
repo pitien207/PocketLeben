@@ -20,7 +20,7 @@ import { check, flagNumber, getFlag, germanXpNeeded, setFlag } from './condition
 import { playerState } from './playerState'
 import { formatClock } from './time'
 import { currentObjective, questApplies, questSteps, stepDone } from './watchers'
-import { grabTarget, useGrab } from './grab'
+import { appName, grabTarget, useGrab } from './grab'
 
 /**
  * The step-by-step guide (data in data/guides.ts): which step is next, what blocks it,
@@ -147,7 +147,7 @@ function placeTarget(target: GuideTarget | undefined, scene: SceneId) {
 function withGrab(result: ActiveGuide | null): ActiveGuide | null {
   const t = grabTarget()
   if (!t) return result
-  const text = { vi: `Grab: ${t.label}`, en: `Grab: ${t.label}` }
+  const text = { vi: `${appName()}: ${t.label}`, en: `${appName()}: ${t.label}` }
   const base: ActiveGuide = result ?? { stepId: 'grab', stepText: text, hint: text, blocked: null, point: null, ui: null, destination: null, via: null, chapter: 0, done: 0, total: 0 }
   return { ...base, hint: text, blocked: null, point: { kind: 'at', at: [t.x, 1.6, t.z] }, ui: null, destination: null, via: null }
 }

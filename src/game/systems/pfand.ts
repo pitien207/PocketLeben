@@ -5,6 +5,7 @@ import { registerActions } from './actions'
 import { playSfx } from './audio'
 import { bumpFlag, flagNumber, registerTests, setFlag } from './conditions'
 import { canCarry } from './bag'
+import { gemsForGoldBottles } from './gems'
 import { say } from './say'
 
 /**
@@ -54,6 +55,7 @@ function returnBottles() {
   bumpFlag('stats.bottles', n + g)
   playSfx('coin')
   const euro = money.toFixed(2).replace('.', ',')
+  if (g > 0) gemsForGoldBottles(g)
   if (g > 0) say({ vi: `Máy Pfand kêu "ding ding": ${n} chai + ${g} chai VÀNG → +${euro} €`, en: `${n} bottles + ${g} golden → +${euro} €` }, 'good')
   else pushToast('toast.pfandReturned', 'good', { n, money: euro })
   return true

@@ -200,7 +200,7 @@ const at = (x: number, y: number, z: number): Vec3 => [x, y, z]
 const PARK_GLOW: ShapeItem[] = [18.5, 27.0, 33.0].map((x) => ({ sphere: [0.17, 10, 8], at: [x, LANTERN_HEAD, -5.4], color: '#ffe7a8' }))
 const SWING_ACTIONS: SpotAction[] = [{ id: 'swing', labelKey: 'action.swing', icon: 'swing', action: 'park.swing', primary: true }]
 const DUCKS: SpotAction[] = [{ id: 'ducks', labelKey: 'action.feedDucks', icon: 'duck', action: 'park.ducks', primary: true }]
-const KIOSK_ACTIONS: SpotAction[] = [{ id: 'shop', labelKey: 'action.shop', icon: 'shop', action: 'de.openShop', arg: 'kiosk', primary: true }]
+const KIOSK_ACTIONS: SpotAction[] = [{ id: 'shop', labelKey: 'action.shop', icon: 'shop', action: 'de.openShop', arg: 'kiosk', primary: true }, { id: 'enter', labelKey: 'action.enter', icon: 'enter', action: 'shop.enter', arg: 'deSpaeti' }, { id: 'minijob', labelKey: 'action.minijob', icon: 'start', action: 'de.minijob', arg: 'spaeti' }]
 const EIS_ACTIONS: SpotAction[] = [{ id: 'shop', labelKey: 'action.shop', icon: 'shop', action: 'park.eis', primary: true }]
 
 export const Stadtpark = memo(function Stadtpark() {

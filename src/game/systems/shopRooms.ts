@@ -6,6 +6,7 @@ import { registerActions } from './actions'
 import { registerTests } from './conditions'
 import { playSfx } from './audio'
 import { streetScene } from './city'
+import { deStreet } from './deCity'
 import { say } from './say'
 import { travelTo } from './travel'
 import { dismount, rideHooks, useRide } from './vehicles'
@@ -57,7 +58,8 @@ function leave() {
   const id = shopOfScene(useWorld.getState().scene)
   if (!id) return false
   playSfx('door')
-  travelTo(streetScene(), shopSpawnKey(id), { minutes: 1 })
+  // 1.53 German rooms lead back to the German city you are in
+  travelTo(SHOP_ROOMS[id].country === 'de' ? deStreet() : streetScene(), shopSpawnKey(id), { minutes: 1 })
   return true
 }
 

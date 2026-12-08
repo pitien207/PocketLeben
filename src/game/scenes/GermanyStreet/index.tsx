@@ -240,13 +240,16 @@ const WG_ACTIONS: SpotAction[] = [
   { id: 'hostel', labelKey: 'action.hostel', icon: 'sleep', action: 'de.hostel', if: { noFlag: 'de.wg' } },
   { id: 'flat', labelKey: 'action.rentFlat', icon: 'door', action: 'de.rentFlat', if: { all: [{ flag: 'job.fulltime' }, { noFlag: 'de.ownFlat' }] } },
 ]
-const AMT: SpotAction[] = [{ id: 'enter', labelKey: 'action.enter', icon: 'door', action: 'de.enterBuergeramt', primary: true }]
+const AMT: SpotAction[] = [{ id: 'enter', labelKey: 'action.enter', icon: 'door', action: 'de.enterBuergeramt', primary: true }, { id: 'ausb', labelKey: 'action.tradeIt', icon: 'laptop', action: 'ausb.go', arg: 'fiae', if: { flag: 'de.anmeldung' } }]
 const MARKET: SpotAction[] = [
   { id: 'shop', labelKey: 'action.shop', icon: 'shop', action: 'de.openShop', arg: 'supermarkt', primary: true },
+  { id: 'enter', labelKey: 'action.enter', icon: 'enter', action: 'shop.enter', arg: 'deMarkt' },
   { id: 'pfand', labelKey: 'action.pfandReturn', icon: 'bottle', action: 'de.pfandReturn', if: { test: 'pfand.carrying' } },
 ]
-const BAKERY: SpotAction[] = [{ id: 'shop', labelKey: 'action.shop', icon: 'shop', action: 'de.openShop', arg: 'baeckerei', primary: true }]
-const KIOSK: SpotAction[] = [{ id: 'shop', labelKey: 'action.shop', icon: 'shop', action: 'de.openShop', arg: 'imbiss', primary: true }]
+const BAKERY: SpotAction[] = [{ id: 'shop', labelKey: 'action.shop', icon: 'shop', action: 'de.openShop', arg: 'baeckerei', primary: true }, { id: 'enter', labelKey: 'action.enter', icon: 'enter', action: 'shop.enter', arg: 'deBaeckerei' }, { id: 'minijob', labelKey: 'action.minijob', icon: 'start', action: 'de.minijob', arg: 'baeckerei' }]
+const KIOSK: SpotAction[] = [{ id: 'shop', labelKey: 'action.shop', icon: 'shop', action: 'de.openShop', arg: 'imbiss', primary: true }, { id: 'enter', labelKey: 'action.enter', icon: 'enter', action: 'shop.enter', arg: 'deDoener' }, { id: 'minijob', labelKey: 'action.minijob', icon: 'start', action: 'de.minijob', arg: 'spaeti' }]
+/** 1.53 the Apotheke now has a door (shop room shop.deApotheke). */
+const APOTHEKE: SpotAction[] = [{ ...({ id: 'enter', labelKey: 'action.enter', icon: 'enter', action: 'shop.enter', arg: 'deApotheke' }), primary: true }]
 const TRAM: SpotAction[] = [
   { id: 'tram', labelKey: 'action.tramCare', icon: 'tram', action: 'de.tram', arg: 'careHome', primary: true },
   { id: 'uni', labelKey: 'action.tramUni', icon: 'tram', action: 'de.tram', arg: 'university', if: { any: [{ flag: 'visa.path', is: 'studium' }, { flag: 'talked.anna' }] } },
@@ -313,6 +316,7 @@ const GermanyStreet = memo(function GermanyStreet() {
       <ActionSpot id="de-bakery" nameKey="interact.bakery" zone={{ x: 9.6, z: -3.5, halfX: 0.9, halfZ: 0.9 }} actions={BAKERY} />
       <ActionSpot id="de-kiosk" nameKey="interact.doener" zone={{ x: 9.2, z: 0.9, halfX: 1.2, halfZ: 0.8 }} actions={KIOSK} />
       <ActionSpot id="de-tram" nameKey="interact.tramStop" zone={{ x: 1.6, z: 1.8, halfX: 1.8, halfZ: 0.9 }} actions={TRAM} marker={{ at: at(-0.4, 3.3, 2.2), when: { all: [{ test: 'de.paperworkDone' }, { not: { flag: 'stats.careShifts', atLeast: 1 } }] } }} />
+      <ActionSpot id="de-apotheke" name={{ vi: 'Apotheke (nhà thuốc)', en: 'Pharmacy', de: 'Apotheke' }} zone={{ x: -16.4, z: -3.5, halfX: 1.1, halfZ: 0.9 }} actions={APOTHEKE} />
       <ActionSpot id="de-asia" nameKey="interact.asiaMarkt" zone={{ x: -23.4, z: -3.4, halfX: 2.0, halfZ: 1.0 }} actions={ASIA} />
       <ActionSpot id="de-flea" nameKey="interact.flohmarkt" zone={{ x: 3.5, z: 11.4, halfX: 2.0, halfZ: 1.0 }} actions={FLEA} />
 

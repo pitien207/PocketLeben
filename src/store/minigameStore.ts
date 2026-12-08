@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import type { QaSetId } from '../data/interviews'
-import type { ClauseDocId, LetterSetId } from '../data/paperwork'
+import type { TradeId } from '../data/trades'
+import type { ClauseDocId, DeFormId, LetterSetId } from '../data/paperwork'
 import type { PickleOutcome } from '../game/minigames/pickleball/Pickleball'
 
 export interface MinigameResult {
@@ -49,7 +50,13 @@ export type MinigameSpec =
   | { kind: 'form' }
   /** Find the marked clauses in a document (contract reading, scam signs). */
   | { kind: 'clauses'; doc: ClauseDocId }
+  /** 1.53: copy a German paper into a form (Steuererklärung). */
+  | { kind: 'deForm'; form: DeFormId }
+  /** 1.53 an Ausbildung shift or exam (minigames/Trades.tsx). */
+  | { kind: 'trade'; trade: TradeId; rank: number; exam: boolean }
   | { kind: 'circleK'; night: boolean; rank: number }
+  /** 1.53 a German Minijob shift (game/minigames/Minijob.tsx). */
+  | { kind: 'minijob'; shop: 'baeckerei' | 'spaeti'; rank: number }
   | { kind: 'tutor'; rank: number }
   /** The shift at the bubble-tea shop; `strikes` = early walk-outs so far. */
   | { kind: 'bubbleTea'; rank: number; strikes: number }

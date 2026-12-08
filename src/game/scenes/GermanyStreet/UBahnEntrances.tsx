@@ -24,6 +24,7 @@ function entranceShapes(places: UPlace[]): { s: ShapeItem[]; glow: ShapeItem[] }
   const s: ShapeItem[] = []
   const glow: ShapeItem[] = []
   for (const st of places) {
+    if (st.drawn) continue
     const { x, z, open } = st.street
     const back = z - open * (LEN / 2)
     // granite rim round the hole
@@ -51,7 +52,7 @@ function entranceShapes(places: UPlace[]): { s: ShapeItem[]; glow: ShapeItem[] }
     const pz = z + open * (LEN / 2 - 0.3)
     s.push({ box: [0.22, 3.2, 0.22], at: [px, 1.6, pz], color: '#5d6672' })
     const list = cubes(st)
-    for (const c of list) s.push({ box: [0.86, 0.86, 0.86], at: [px, c.y, pz], color: c.kind === 'S' ? '#0b6b3a' : '#0065ae' }, { box: [0.3, 0.14, 0.3], at: [px, c.y - 0.49, pz], color: '#5d6672' })
+    for (const c of list) s.push({ box: [0.86, 0.86, 0.86], at: [px, c.y, pz], color: c.kind === 'S' ? '#0b6b3a' : c.kind === 'M' ? '#1f5fae' : '#0065ae' }, { box: [0.3, 0.14, 0.3], at: [px, c.y - 0.49, pz], color: '#5d6672' })
     glow.push({ box: [0.7, 0.06, 0.7], at: [px, list[list.length - 1].y + 0.44, pz], color: '#bfe0ff' })
   }
   return { s, glow }
@@ -68,6 +69,17 @@ function uFace(ctx: CanvasRenderingContext2D, W: number, H: number) {
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.fillText('U', W / 2, H * 0.55)
+}
+
+/** 1.53 Metro TP.HCM: a white "M" on blue. */
+function mFace(ctx: CanvasRenderingContext2D, W: number, H: number) {
+  ctx.fillStyle = '#1f5fae'
+  ctx.fillRect(0, 0, W, H)
+  ctx.fillStyle = '#ffffff'
+  ctx.font = `800 ${H * 0.72}px ${SIGN_SANS}`
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText('M', W / 2, H * 0.55)
 }
 
 function sFace(ctx: CanvasRenderingContext2D, W: number, H: number) {
@@ -115,8 +127,9 @@ function labels(places: UPlace[]): Label[] {
     const px = x + WID / 2 + 0.55
     const pz = z + open * (LEN / 2 - 0.3)
     // the four faces of the cube
+    if (st.drawn) continue
     for (const { kind, y } of cubes(st)) {
-      const draw = kind === 'S' ? sFace : uFace
+      const draw = kind === 'S' ? sFace : kind === 'M' ? mFace : uFace
       out.push({ w: 0.8, h: 0.8, at: [px, y, pz + 0.44], rotY: 0, draw })
       out.push({ w: 0.8, h: 0.8, at: [px, y, pz - 0.44], rotY: Math.PI, draw })
       out.push({ w: 0.8, h: 0.8, at: [px + 0.44, y, pz], rotY: Math.PI / 2, draw })
@@ -130,8 +143,8 @@ function labels(places: UPlace[]): Label[] {
   return out
 }
 
-const ENTER = (p: UPlace): SpotAction[] => [{ id: 'ubahn', labelKey: kindsOf(p).length > 1 ? 'action.usEnter' : kindsOf(p)[0] === 'S' ? 'action.sbahnEnter' : 'action.ubahnEnter', icon: 'metro', action: 'ubahn.enter', arg: p.id, primary: true }]
-const nameOf = (p: UPlace) => `${kindsOf(p).map((k) => `${k}-Bahn`).join(' + ')} ${p.name}`
+const ENTER = (p: UPlace): SpotAction[] => [{ id: 'ubahn', labelKey: kindsOf(p)[0] === 'M' ? 'action.metroEnter' : kindsOf(p).length > 1 ? 'action.usEnter' : kindsOf(p)[0] === 'S' ? 'action.sbahnEnter' : 'action.ubahnEnter', icon: 'metro', action: 'ubahn.enter', arg: p.id, primary: true }]
+const nameOf = (p: UPlace) => `${kindsOf(p).map((k) => (k === 'M' ? 'Ga Metro' : `${k}-Bahn`)).join(' + ')} ${p.name}`
 
 export const UBahnEntrances = memo(function UBahnEntrances({ scene }: { scene: string }) {
   const places = useMemo(() => uPlacesIn(scene), [scene])
@@ -143,7 +156,7 @@ export const UBahnEntrances = memo(function UBahnEntrances({ scene }: { scene: s
       <Shapes shapes={s} />
       <Shapes shapes={glow} material={glowMaterial} castShadow={false} receiveShadow={false} />
       <LabelSheet labels={lbl} ppm={160} />
-      {places.map((st) => (
+      {places.filter((st) => !st.drawn).map((st) => (
         <CuboidCollider
           key={`c-${st.id}`}
           args={[WID / 2 + 0.1, 0.6, LEN / 2]}
@@ -151,7 +164,7 @@ export const UBahnEntrances = memo(function UBahnEntrances({ scene }: { scene: s
           collisionGroups={PROP_GROUPS}
         />
       ))}
-      {places.map((st) => (
+      {places.filter((st) => !st.drawn).map((st) => (
         <CuboidCollider key={`p-${st.id}`} args={[0.15, 1.6, 0.15]} position={[st.street.x + WID / 2 + 0.55, 1.6, st.street.z + st.street.open * (LEN / 2 - 0.3)]} collisionGroups={PROP_GROUPS} />
       ))}
       {spots.map((q) => (
